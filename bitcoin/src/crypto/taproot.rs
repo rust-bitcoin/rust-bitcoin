@@ -40,6 +40,10 @@ impl Signature {
             65 => {
                 let (sighash_type, signature) = sl.split_last().expect("Slice len checked == 65");
                 let sighash_type = TapSighashType::from_consensus_u8(*sighash_type)?;
+                // BIP-0341 requires the default sighash type to be implicit.
+                if sighash_type == TapSighashType::Default {
+                    return Err(SigFromSliceError::SighashType(InvalidSighashTypeError(0)));
+                }
                 let signature = secp256k1::schnorr::Signature::from_slice(signature)?;
                 Ok(Signature { signature, sighash_type })
             }
