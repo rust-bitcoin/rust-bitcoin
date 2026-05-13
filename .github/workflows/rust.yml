@@ -12,7 +12,7 @@ permissions: {}
 jobs:
   Test:
     name: Test - ${{ matrix.toolchain }} toolchain, ${{ matrix.dep }} deps
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       contents: read
     env:
@@ -78,7 +78,7 @@ jobs:
           key: ${{ steps.deps-cache.outputs.cache-primary-key }}
 
   Check:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       contents: read
     strategy:
@@ -94,7 +94,7 @@ jobs:
         run: cargo rbmt ${{ matrix.task }}
 
   Generate-API:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       contents: read
     steps:
@@ -131,7 +131,7 @@ jobs:
         run: exit 1
 
   Bench:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       contents: read
     steps:
@@ -144,7 +144,7 @@ jobs:
         run: cargo rbmt run --toolchain stable --lockfile existing -- bench -- --test
 
   Prerelease:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       contents: read
     steps:
@@ -157,7 +157,7 @@ jobs:
         run: cargo rbmt prerelease --baseline "$(git merge-base HEAD "origin/${GITHUB_BASE_REF:-$GITHUB_REF_NAME}")"
 
   Embedded:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       contents: read
     steps:
@@ -181,7 +181,7 @@ jobs:
         run: source ./scripts/env.sh && cargo rbmt run --toolchain nightly --lockfile existing -- run --target thumbv7m-none-eabi --features=alloc,hex
 
   Cross:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       contents: read
     strategy:
@@ -204,7 +204,7 @@ jobs:
 
   # Non cargo-rbmt jobs manage their toolchain version directly.
   Prepare:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       contents: read
     outputs:
@@ -225,7 +225,7 @@ jobs:
 
   Arch32bit:
     name: Test 32-bit version
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       contents: read
     steps:
@@ -256,7 +256,7 @@ jobs:
   ASAN:                         # hashes crate only.
     name: ASAN - nightly toolchain
     needs: Prepare
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       contents: read
     strategy:
@@ -281,7 +281,7 @@ jobs:
 
   Kani:
     name: Kani codegen - stable toolchain
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       contents: read
     steps:
@@ -296,7 +296,7 @@ jobs:
 
   Policy:
     name: Enforce repo policy - stable toolchain
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       contents: read
     strategy:
@@ -315,7 +315,7 @@ jobs:
 
   Re-exports:
     name: Check re-exports - stable toolchain
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       contents: read
     strategy:
@@ -336,7 +336,7 @@ jobs:
 
   Encodable-coverage:
     name: Check Encode fuzz coverage - stable toolchain
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       contents: read
     steps:
@@ -353,7 +353,7 @@ jobs:
 
   DiffMutants:
     name: Check cargo mutants in diff - stable toolchain
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     steps:
       - name: "Checkout repo"
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
