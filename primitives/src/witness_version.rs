@@ -217,15 +217,6 @@ impl<'de> serde::Deserialize<'de> for WitnessVersion {
     }
 }
 
-#[cfg(feature = "arbitrary")]
-impl<'a> Arbitrary<'a> for WitnessVersion {
-    #[inline]
-    fn arbitrary(u: &mut Unstructured<'a>) -> arbitrary::Result<Self> {
-        let version = u.int_in_range(0..=16)?;
-        Ok(Self::try_from(version).expect("range is valid"))
-    }
-}
-
 /// Error types for the SegWit version number.
 pub mod error {
     use core::convert::Infallible;
@@ -306,6 +297,15 @@ pub mod error {
             let Self { invalid: _ } = self;
             None
         }
+    }
+}
+
+#[cfg(feature = "arbitrary")]
+impl<'a> Arbitrary<'a> for WitnessVersion {
+    #[inline]
+    fn arbitrary(u: &mut Unstructured<'a>) -> arbitrary::Result<Self> {
+        let version = u.int_in_range(0..=16)?;
+        Ok(Self::try_from(version).expect("range is valid"))
     }
 }
 
