@@ -1,5 +1,19 @@
 # unreleased
 
+# 0.32.103 - 2026-12-09
+
+- Fix underflow in difficulty adjustment timespan [#7263](https://github.com/rust-bitcoin/rust-bitcoin/pull/7263)
+- Remove unnecessary allocation in `check_witness_commitment` [#7255](https://github.com/rust-bitcoin/rust-bitcoin/pull/7255)
+- Accept small int pushes in `redeem_script` [#7247](https://github.com/rust-bitcoin/rust-bitcoin/pull/7247)
+- Tie `Instruction::push_bytes` return to script lifetime [#7216](https://github.com/rust-bitcoin/rust-bitcoin/pull/7216)
+- Backport: Fix witness commitment check (BIP-141) [#6703](https://github.com/rust-bitcoin/rust-bitcoin/pull/6703)
+- Bump `consensus_encoding` to `1.1` and use prefixed encoders [#6550](https://github.com/rust-bitcoin/rust-bitcoin/pull/6550)
+- Enable `alloc` and `hex` in `encoding` dep [#6659](https://github.com/rust-bitcoin/rust-bitcoin/pull/6659)
+- Backport: `secp256k1` `global-context` feature re-export [#6889](https://github.com/rust-bitcoin/rust-bitcoin/pull/6889)
+- Backport: Exact size encodable to block and transaction [#7052](https://github.com/rust-bitcoin/rust-bitcoin/pull/7052)
+- Backport: `TapTree` tweaks to make it easier to implement an encoder [#7108](https://github.com/rust-bitcoin/rust-bitcoin/pull/7108)
+- Add `consensus_encoding` to `BlockTransactionsRequest` [#6506](https://github.com/rust-bitcoin/rust-bitcoin/pull/6506)
+
 # 0.32.102 - 2026-07-06
 
 - Backport: Make `SendCmpct` idempotent [#6525](https://github.com/rust-bitcoin/rust-bitcoin/pull/6525)
