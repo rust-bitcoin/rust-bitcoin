@@ -301,6 +301,7 @@ dependencies = [
  "bincode",
  "bitcoin-consensus-encoding 1.3.0",
  "bitcoin-internals 0.8.2",
+ "rbmt-test-tools",
  "serde",
  "serde_json",
  "serde_test",
@@ -521,6 +522,11 @@ checksum = "99d9a13982dcf210057a8a78572b2217b667c3beacbf3a0d8b454f6f82837d38"
 dependencies = [
  "getrandom",
 ]
+
+[[package]]
+name = "rbmt-test-tools"
+version = "0.1.0"
+source = "git+https://git.rust-bitcoin.org/satsfy/rust-bitcoin-maintainer-tools?rev=ea3e7411fe0f08359dfbf326898f03246fb11338#ea3e7411fe0f08359dfbf326898f03246fb11338"
 
 [[package]]
 name = "ryu"
