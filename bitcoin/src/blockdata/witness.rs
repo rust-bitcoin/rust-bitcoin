@@ -232,8 +232,8 @@ fn encode_cursor(bytes: &mut [u8], start_of_indices: usize, index: usize, value:
 
 #[inline]
 fn decode_cursor(bytes: &[u8], start_of_indices: usize, index: usize) -> Option<usize> {
-    let start = start_of_indices + index * 4;
-    let end = start + 4;
+    let start = start_of_indices.checked_add(index.checked_mul(4)?)?;
+    let end = start.checked_add(4)?;
     if end > bytes.len() {
         None
     } else {
