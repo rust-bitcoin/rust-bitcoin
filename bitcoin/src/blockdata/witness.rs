@@ -725,6 +725,14 @@ mod test {
     }
 
     #[test]
+    fn get_rejects_index_arithmetic_overflow() {
+        let witness = Witness::from_slice(&[[0x42u8]]);
+        let wrapping_index = usize::MAX / 4 + 1;
+
+        assert_eq!(witness.nth(wrapping_index), None);
+    }
+
+    #[test]
     fn test_push() {
         let mut witness = Witness::default();
         assert_eq!(witness.last(), None);
