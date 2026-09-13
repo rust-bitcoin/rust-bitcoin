@@ -795,6 +795,15 @@ mod test {
     }
 
     #[test]
+    fn nth_rejects_index_arithmetic_overflow() {
+        let witness = Witness::from_slice(&[[0x42u8]]);
+        let wrapping_index = usize::MAX / 4 + 1;
+
+        assert_eq!(witness.nth(wrapping_index), None);
+        assert_eq!(Witness::new().nth(usize::MAX / 4), None);
+    }
+
+    #[test]
     fn test_push_ecdsa_sig() {
         // The very first signature in block 734,958
         let sig_bytes =
