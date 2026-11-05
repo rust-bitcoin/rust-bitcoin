@@ -1147,6 +1147,86 @@ mod tests {
     }
 
     #[test]
+    fn version_message_minimum_length() {
+        // Build a full message, then strip everything past the required portion.
+        let full = VersionMessage::new(
+            ProtocolVersion(70002),
+            ServiceFlags::NETWORK,
+            1_401_217_254,
+            Address::useless(),
+            Address::useless(),
+            42,
+            UserAgent::from_nonstandard(&"test"),
+            100,
+        );
+        let full_encoded = encoding::encode_to_vec(&full);
+        // Required portion: version(4) + services(8) + timestamp(8) + addr_recv(26) = 46 bytes.
+        let payload = &full_encoded[..46];
+
+        let msg: VersionMessage = encoding::decode_from_slice(payload).unwrap();
+        assert_eq!(msg.version.0, 70002);
+        assert_eq!(msg.services, ServiceFlags::NETWORK);
+        assert_eq!(msg.timestamp, 1_401_217_254);
+        assert_eq!(msg.receiver, Address::useless());
+        // Optional fields use protocol defaults.
+        assert_eq!(msg.nonce, 1);
+        assert_eq!(msg.user_agent, UserAgent::from_nonstandard(&""));
+        assert_eq!(msg.start_height, -1);
+        assert!(msg.relay);
+    }
+
+    #[test]
+    fn version_message_through_nonce() {
+        // Message truncated after nonce, user_agent onward defaults.
+        let full = VersionMessage::new(
+            ProtocolVersion(70002),
+            ServiceFlags::NETWORK,
+            42,
+            Address::useless(),
+            Address::useless(),
+            0xdead_beef_dead_beef,
+            UserAgent::from_nonstandard(&"test"),
+            100,
+        );
+        let full_encoded = encoding::encode_to_vec(&full);
+        // Required portion + addr_from + nonce: version(4) + services(8) + timestamp(8) + addr_recv(26) + addr_from(26) + nonce(8) = 80 bytes.
+        let payload = &full_encoded[..80];
+
+        let msg: VersionMessage = encoding::decode_from_slice(payload).unwrap();
+        assert_eq!(msg.receiver, Address::useless());
+        assert_eq!(msg.sender, Address::useless());
+        assert_eq!(msg.nonce, 0xdead_beef_dead_beef);
+        assert_eq!(msg.user_agent, UserAgent::from_nonstandard(&""));
+        assert_eq!(msg.start_height, -1);
+        assert!(msg.relay);
+    }
+
+    #[test]
+    fn version_message_truncated_user_agent_rejected() {
+        // A payload that is long enough for mandatory + addr_from + nonce,
+        // but whose user_agent compact-size prefix claims more bytes than
+        // remain.
+        let full = VersionMessage::new(
+            ProtocolVersion(70002),
+            ServiceFlags::NETWORK,
+            42,
+            Address::useless(),
+            Address::useless(),
+            0xdead_beef_dead_beef,
+            UserAgent::from_nonstandard(&"test"),
+            100,
+        );
+        let full_encoded = encoding::encode_to_vec(&full);
+        // Truncate mid-user_agent, keep the compact-size prefix (1 byte declaring the length)
+        // but drop the string body.
+        let user_agent_offset = 80; // version(4) + services(8) + timestamp(8) + recv(26) + from(26) + nonce(8)
+        let truncated = &full_encoded[..=user_agent_offset]; // just the prefix
+
+        let result: Result<VersionMessage, _> = encoding::decode_from_slice(truncated);
+        assert!(result.is_err());
+    }
+
+    #[test]
     fn reject_message_test() {
         let reject_tx_conflict = hex!("027478121474786e2d6d656d706f6f6c2d636f6e666c69637405df54d3860b3c41806a3546ab48279300affacf4b88591b229141dcf2f47004");
         let reject_tx_nonfinal = hex!("02747840096e6f6e2d66696e616c259bbe6c83db8bbdfca7ca303b19413dc245d9f2371b344ede5f8b1339a5460b");
