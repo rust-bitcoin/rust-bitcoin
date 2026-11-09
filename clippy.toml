@@ -5,3 +5,4 @@ doc-valid-idents = ["SegWit", "OpenSSL"]
 # Run lints on public API whose fix is a breaking change, so that they are fixed before a crate is
 # stabilized. Stable crates get an `#[allow]` instead.
 avoid-breaking-exported-api = false
+trivial-copy-size-limit = 256
