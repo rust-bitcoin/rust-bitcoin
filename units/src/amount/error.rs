@@ -357,7 +357,7 @@ internals::impl_std_error! {
     }
 }
 
-/// An error during amount parsing.
+/// An error during denomination parsing.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum ParseDenominationError {
