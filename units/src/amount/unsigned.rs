@@ -629,7 +629,8 @@ impl FromStr for Amount {
 
     /// Parses a string slice where the slice includes a denomination.
     ///
-    /// If the returned value would be zero or negative zero, then no denomination is required.
+    /// If the returned value would be zero, then no denomination is required. Negative zero is
+    /// rejected.
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         let result = Self::from_str_with_denomination(s);
 
