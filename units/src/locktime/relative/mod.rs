@@ -247,7 +247,8 @@ impl LockTime {
     ///
     /// # Errors
     ///
-    /// Returns an error if this lock is not lock by block count.
+    /// Returns an error if this lock is not lock by block count, or if `chain_tip` is less than
+    /// `utxo_mined_at`.
     #[inline]
     pub fn is_satisfied_by_height(
         self,
@@ -273,7 +274,8 @@ impl LockTime {
     ///
     /// # Errors
     ///
-    /// Returns an error if this lock is not lock by time.
+    /// Returns an error if this lock is not lock by time, or if `chain_tip` is less than
+    /// `utxo_prev_block_mtp`.
     #[inline]
     pub fn is_satisfied_by_time(
         self,
