@@ -427,7 +427,8 @@ internals::impl_std_error! {
 pub struct UnknownDenominationError {
     /// The string that failed to parse.
     pub(super) input: InputString,
-    /// Whether the input was a micro-bitcoin form, which has been deprecated.
+    /// Whether the input was a micro-bitcoin form. These were removed, so the error message gets
+    /// a hint. `Display` cannot look at `input` for this, it is empty without `alloc`.
     pub(super) is_micro_bitcoin: bool,
 }
 
