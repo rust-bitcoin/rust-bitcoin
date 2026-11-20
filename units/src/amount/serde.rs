@@ -84,7 +84,7 @@ mod sealed {
 }
 
 pub mod as_sat {
-    //! Serializes and deserializes [`Amount`] and [`SignedAmount`] as real numbers denominated in satoshi.
+    //! Serializes and deserializes [`Amount`] and [`SignedAmount`] as integers denominated in satoshi.
     //!
     //! Use with `#[serde(with = "amount::serde::as_sat")]`.
     //!
@@ -181,8 +181,8 @@ pub mod as_sat {
     }
 
     pub mod opt {
-        //! Serializes and deserializes [`Option<Amount>`] and [`Option<SignedAmount>`] as real
-        //! numbers denominated in satoshi.
+        //! Serializes and deserializes [`Option<Amount>`] and [`Option<SignedAmount>`] as integers
+        //! denominated in satoshi.
         //!
         //! Use with `#[serde(default, with = "amount::serde::as_sat::opt")]`.
 
@@ -262,7 +262,7 @@ pub mod as_sat {
 
     #[cfg(feature = "alloc")]
     pub mod vec {
-        //! Serializes and deserializes [`Vec<Amount>`] and [`Vec<SignedAmount>`] as real numbers
+        //! Serializes and deserializes [`Vec<Amount>`] and [`Vec<SignedAmount>`] as integers
         //! denominated in satoshi.
         //!
         //! Use with `#[serde(with = "amount::serde::as_sat::vec")]`.
