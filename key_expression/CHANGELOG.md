@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- BIP-0380: Add `key_expression::PublicKeyExpression` for compressed, uncompressed, and BIP-0386
+  x-only public keys with an optional key origin. Supports parsing, canonical formatting, and string
+  serde.
 - Add `bip32::EncodedXpub` and `bip32::EncodedXpriv` to preserve arbitrary extended-key version
   bytes in binary, Base58Check, and serde round trips without assigning them script semantics.
 - BREAKING: Remove `bip32::KeySource` in favor of `bip32::KeyOrigin`. Replace `(fingerprint, path)`
