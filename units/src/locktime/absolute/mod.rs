@@ -271,8 +271,11 @@ impl LockTime {
     /// If `self` is a blockheight based lock then it is checked against `chain_tip_height` and if
     /// `self` is a blocktime based lock it is checked against `chain_tip_mtp`.
     ///
-    /// A 'timelock constraint' refers to the `n` from `n OP_CHECKLOCKTIMEVERIFY`, this constraint
-    /// is satisfied if a transaction with `nLockTime` set to `height`/`time` is valid.
+    /// `self` is a transaction's `nLockTime`. This is not the `n OP_CHECKLOCKTIMEVERIFY` check,
+    /// which compares `n` to `nLockTime` and is what [`Self::is_implied_by`] does.
+    ///
+    /// A height lock is satisfied when `self <= chain_tip_height`, a time lock only when
+    /// `self < chain_tip_mtp`.
     ///
     /// If `chain_tip_height` and `chain_tip_mtp` represent the current chain tip then a
     /// transaction with this locktime can be broadcast for inclusion in the next block.
@@ -293,9 +296,9 @@ impl LockTime {
     /// fn get_height() -> absolute::Height { todo!("return the current block height") }
     /// fn get_time() -> absolute::MedianTimePast { todo!("return the current block MTP") }
     ///
-    /// let n = absolute::LockTime::from_consensus(741521); // `n OP_CHECKLOCKTIMEVERIFY`.
+    /// let n = absolute::LockTime::from_consensus(741521); // The transaction's `nLockTime`.
     /// if n.is_satisfied_in_next_block(get_height(), get_time()) {
-    ///     // Can create and mine a transaction that satisfies the OP_CLTV timelock constraint.
+    ///     // The transaction can be mined in the next block.
     /// }
     /// ```
     #[inline]
