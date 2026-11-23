@@ -200,8 +200,11 @@ impl Weight {
     /// Checked fee rate multiplication.
     ///
     /// Computes the absolute fee amount for a given [`FeeRate`] at this weight. When the resulting
-    /// fee is a non-integer amount, the amount is rounded up, ensuring that the transaction fee is
-    /// enough instead of falling short if rounded down.
+    /// fee is a non-integer amount, the amount is rounded up.
+    ///
+    /// The fee is computed from the exact weight. Bitcoin Core computes fees from the virtual size
+    /// rounded up, so for a weight that is not a multiple of 4 the result can be less than the fee
+    /// Core requires at the same rate. See [`Self::to_vb_ceil`].
     #[inline]
     pub const fn mul_by_fee_rate(self, fee_rate: FeeRate) -> NumOpResult<Amount> {
         fee_rate.mul_by_weight(self)

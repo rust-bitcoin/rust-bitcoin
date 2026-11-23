@@ -245,8 +245,11 @@ impl FeeRate {
     /// Calculates the fee by multiplying this fee rate by weight.
     ///
     /// Computes the absolute fee amount for a given [`Weight`] at this fee rate. When the resulting
-    /// fee is a non-integer amount, the amount is rounded up, ensuring that the transaction fee is
-    /// enough instead of falling short if rounded down.
+    /// fee is a non-integer amount, the amount is rounded up.
+    ///
+    /// The fee is computed from the exact weight. Bitcoin Core computes fees from the virtual size
+    /// rounded up, so for a weight that is not a multiple of 4 the result can be less than the fee
+    /// Core requires at the same rate. See [`Weight::to_vb_ceil`].
     ///
     /// If the calculation would overflow we saturate to [`Amount::MAX`]. Since such a fee can never
     /// be paid this is meaningful as an error case while still removing the possibility of silently
@@ -263,8 +266,11 @@ impl FeeRate {
     /// Checked weight multiplication.
     ///
     /// Computes the absolute fee amount for a given [`Weight`] at this fee rate. When the resulting
-    /// fee is a non-integer amount, the amount is rounded up, ensuring that the transaction fee is
-    /// enough instead of falling short if rounded down.
+    /// fee is a non-integer amount, the amount is rounded up.
+    ///
+    /// The fee is computed from the exact weight. Bitcoin Core computes fees from the virtual size
+    /// rounded up, so for a weight that is not a multiple of 4 the result can be less than the fee
+    /// Core requires at the same rate. See [`Weight::to_vb_ceil`].
     #[inline]
     pub const fn mul_by_weight(self, weight: Weight) -> NumOpResult<Amount> {
         // Keep the fee rate's sat/MvB precision until the final rounding step.
