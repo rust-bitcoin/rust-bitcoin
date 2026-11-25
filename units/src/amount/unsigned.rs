@@ -418,7 +418,7 @@ impl Amount {
     #[inline]
     #[must_use]
     pub const fn checked_add(self, rhs: Self) -> Option<Self> {
-        // Unchecked add ok, adding two values less than `MAX_MONEY` cannot overflow an `i64`.
+        // Unchecked add ok, adding two values less than `MAX_MONEY` cannot overflow a `u64`.
         let Ok(amount) = Self::from_sat(self.to_sat() + rhs.to_sat()) else { return None };
         Some(amount)
     }
