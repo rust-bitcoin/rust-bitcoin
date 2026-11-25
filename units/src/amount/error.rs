@@ -36,7 +36,6 @@ impl fmt::Display for ParseError {
         match self.0 {
             ParseErrorInner::Amount(ref e) => write_err!(f, "invalid amount"; e),
             ParseErrorInner::Denomination(ref e) => write_err!(f, "invalid denomination"; e),
-            // We consider this to not be a source because it currently doesn't contain useful info.
             ParseErrorInner::MissingDenomination(ref e) => write_err!(f, "missing denomination"; e),
         }
     }
@@ -49,8 +48,6 @@ internals::impl_std_error! {
             match self.0 {
                 ParseErrorInner::Amount(ref e) => Some(e),
                 ParseErrorInner::Denomination(ref e) => Some(e),
-                // We consider this to not be a source because it currently doesn't contain useful
-                // info.
                 ParseErrorInner::MissingDenomination(ref e) => Some(e),
             }
         }
