@@ -230,8 +230,8 @@ impl Target {
 
     /// Computes the [`Target`] value from a compact representation.
     ///
-    /// Bitcoin Core parses a negative or overflowing compact value as a zero target. Use
-    /// `.unwrap_or(Target::ZERO)` to match that behavior.
+    /// Bitcoin Core rejects a negative or overflowing compact value and counts its block as zero
+    /// work. Use `.unwrap_or(Target::ZERO)` to match that behavior.
     ///
     /// ref: <https://developer.bitcoin.org/reference/block_chain.html#target-nbits>
     ///
@@ -538,8 +538,8 @@ pub mod error {
     /// Error returned when converting zero [`Work`] or zero [`Target`].
     ///
     /// Zero work conversion divides by zero, and the work of a zero target does not fit in U256
-    /// bits. Bitcoin Core maps both to zero. Use `.unwrap_or(Work::ZERO)` or
-    /// `.unwrap_or(Target::ZERO)` to match that behavior.
+    /// bits. Bitcoin Core counts a zero target as zero work, use `.unwrap_or(Work::ZERO)` to match
+    /// that behavior.
     ///
     /// [`Work`]: super::Work
     /// [`Target`]: super::Target
