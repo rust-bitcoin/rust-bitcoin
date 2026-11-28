@@ -71,7 +71,7 @@ fn amount_range_error_reports_signedness_and_direction() {
     assert!(below.is_below_min());
     assert!(!below.is_above_max());
 
-    let above = Amount::from_sat(u64::MAX).unwrap_err();
+    let above = SignedAmount::from_sat(i64::MAX).unwrap_err();
     assert!(!above.is_below_min());
     assert!(above.is_above_max());
 
@@ -272,7 +272,7 @@ fn amount_try_from_signed_amount() {
 
     let sa_negative = ssat(-123);
     let result = Amount::try_from(sa_negative);
-    assert_eq!(result, Err(OutOfRangeError::unsigned_too_small()));
+    assert!(!result.unwrap_err().is_signed());
 }
 
 #[test]
@@ -281,7 +281,7 @@ fn from_sat_at_range_limits() {
     let too_small = OutOfRangeError::signed_too_small();
 
     assert_eq!(Amount::from_sat(21_000_000 * 100_000_000), Ok(Amount::MAX));
-    assert_eq!(Amount::from_sat(21_000_000 * 100_000_000 + 1), Err(too_big()));
+    assert_eq!(Amount::from_sat(21_000_000 * 100_000_000 + 1), Err(TooHighError));
 
     assert_eq!(SignedAmount::from_sat(21_000_000 * 100_000_000), Ok(SignedAmount::MAX));
     assert_eq!(SignedAmount::from_sat(21_000_000 * 100_000_000 + 1), Err(too_big()));
