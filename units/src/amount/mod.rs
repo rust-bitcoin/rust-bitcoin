@@ -121,7 +121,7 @@ pub use self::unsigned::{AmountDecoder, AmountEncoder};
 ///         Amount::from_sat(sats)?,
 ///     )
 /// }
-/// # Ok::<_, amount::OutOfRangeError>(())
+/// # Ok::<_, amount::TooHighError>(())
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[non_exhaustive]

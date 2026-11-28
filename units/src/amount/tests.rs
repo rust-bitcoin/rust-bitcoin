@@ -235,7 +235,7 @@ fn amount_try_from_signed_amount() {
 
     let sa_negative = ssat(-123);
     let result = Amount::try_from(sa_negative);
-    assert_eq!(result, Err(OutOfRangeError::unsigned_too_small()));
+    assert!(!result.unwrap_err().is_signed());
 }
 
 #[test]
