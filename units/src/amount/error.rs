@@ -159,6 +159,16 @@ impl From<Infallible> for OutOfRangeError {
     fn from(never: Infallible) -> Self { match never {} }
 }
 
+impl From<TooHighError> for OutOfRangeError {
+    #[inline]
+    fn from(e: TooHighError) -> Self { Self::TooHigh(e) }
+}
+
+impl From<TooLowError> for OutOfRangeError {
+    #[inline]
+    fn from(e: TooLowError) -> Self { Self::TooLow(e) }
+}
+
 impl fmt::Display for OutOfRangeError {
     #[inline]
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
@@ -213,7 +223,7 @@ internals::impl_std_error! {
 /// Error returned when an amount is less than the minimum of its type.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TooLowError {
-    is_signed: bool,
+    pub(super) is_signed: bool,
 }
 
 impl TooLowError {
@@ -541,13 +551,11 @@ impl AmountDecoderError {
         Self(AmountDecoderErrorInner::UnexpectedEof(e))
     }
 
-    /// Constructs an out of range ([`Amount::from_sat`]) error.
+    /// Constructs a too high ([`Amount::from_sat`]) error.
     ///
     /// [`Amount::from_sat`]: super::Amount::from_sat
     #[inline]
-    pub(super) fn out_of_range(e: OutOfRangeError) -> Self {
-        Self(AmountDecoderErrorInner::OutOfRange(e))
-    }
+    pub(super) fn too_high(e: TooHighError) -> Self { Self(AmountDecoderErrorInner::TooHigh(e)) }
 }
 
 #[cfg(feature = "encoding")]
@@ -556,7 +564,7 @@ pub(super) enum AmountDecoderErrorInner {
     /// Not enough bytes given to decoder.
     UnexpectedEof(encoding::UnexpectedEofError),
     /// Decoded amount is too big.
-    OutOfRange(OutOfRangeError),
+    TooHigh(TooHighError),
 }
 
 #[cfg(feature = "encoding")]
@@ -573,7 +581,7 @@ impl fmt::Display for AmountDecoderError {
 
         match self.0 {
             E::UnexpectedEof(ref e) => write_err!(f, "decode error"; e),
-            E::OutOfRange(ref e) => write_err!(f, "decode error"; e),
+            E::TooHigh(ref e) => write_err!(f, "decode error"; e),
         }
     }
 }
@@ -587,7 +595,7 @@ internals::impl_std_error! {
 
             match self.0 {
                 E::UnexpectedEof(ref e) => Some(e),
-                E::OutOfRange(ref e) => Some(e),
+                E::TooHigh(ref e) => Some(e),
             }
         }
     }
@@ -758,7 +766,7 @@ mod tests {
 
     #[test]
     fn out_of_range_error_kind() {
-        let e = Amount::from_sat(u64::MAX).unwrap_err();
+        let e = SignedAmount::from_sat(i64::MAX).unwrap_err();
         assert!(e.is_above_max() && !e.is_below_min());
 
         let e = SignedAmount::from_sat(i64::MIN).unwrap_err();
@@ -767,8 +775,11 @@ mod tests {
         assert!(e.is_signed());
 
         let e = SignedAmount::from_sat(-1).unwrap().to_unsigned().unwrap_err();
-        let OutOfRangeError::TooLow(e) = e else { panic!("error should be TooLowError") };
         assert!(!e.is_signed());
+        assert!(OutOfRangeError::from(e).is_below_min());
+
+        let e = Amount::from_sat(u64::MAX).unwrap_err();
+        assert!(OutOfRangeError::from(e).is_above_max());
     }
 
     #[test]
