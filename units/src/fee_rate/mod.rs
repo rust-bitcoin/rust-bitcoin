@@ -20,6 +20,9 @@ mod encapsulate {
     ///
     /// This is an integer newtype representing fee rate. It provides protection
     /// against mixing up the types, conversion functions, and basic formatting.
+    /// The internal unit is satoshis per 1,000,000 virtual bytes, so conversions
+    /// to sat/vB, sat/kvB, or sat/kwu can require rounding. The `floor` and `ceil`
+    /// conversion methods select the rounding direction explicitly.
     ///
     /// NOTE: [`FeeRate`] explicitly does not have any format/display trait implementations, as it
     /// doesn't have a standard unit for measure. Users are expected to format it on their own by
