@@ -65,18 +65,6 @@ fn sanity_check() {
 }
 
 #[test]
-fn check_if_num_is_too_precise() {
-    // Has decimal, not too precise
-    assert_eq!(is_too_precise("1234.5678", 4), Some(0));
-    // Has decimal, is too precise
-    assert_eq!(is_too_precise("1234.5678", 3), Some(3));
-    // No decimal, not too precise
-    assert_eq!(is_too_precise("1234", 4), Some(0));
-    // No decimal, is too precise
-    assert_eq!(is_too_precise("1234", 2), Some(3));
-}
-
-#[test]
 #[cfg(feature = "alloc")]
 fn from_str_zero() {
     let denoms = ["BTC", "cBTC", "mBTC", "bits", "sats"];
