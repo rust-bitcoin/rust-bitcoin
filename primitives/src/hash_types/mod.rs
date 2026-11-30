@@ -98,7 +98,9 @@ macro_rules! impl_serde(
 
         impl<'de> $crate::serde::Deserialize<'de> for $t {
             fn deserialize<D: $crate::serde::Deserializer<'de>>(d: D) -> core::result::Result<$t, D::Error> {
-                use $crate::hash_types::serde_details::{BytesVisitor, HexVisitor};
+                use internals::serde::HexVisitor;
+
+                use $crate::hash_types::serde_details::BytesVisitor;
 
                 if d.is_human_readable() {
                     d.deserialize_str(HexVisitor::<Self>::default())
@@ -127,48 +129,9 @@ pub(in crate::hash_types) use impl_debug;
 /// Functions used by serde impls of all hashes.
 #[cfg(feature = "serde")]
 pub mod serde_details {
-    use core::marker::PhantomData;
-    use core::str::FromStr;
-    use core::{fmt, str};
+    use core::fmt;
 
     use serde::de;
-
-    /// Type used to implement serde traits for hashes as hex strings.
-    pub struct HexVisitor<ValueT>(PhantomData<ValueT>);
-
-    impl<ValueT> Default for HexVisitor<ValueT> {
-        fn default() -> Self { Self(PhantomData) }
-    }
-
-    impl<ValueT> de::Visitor<'_> for HexVisitor<ValueT>
-    where
-        ValueT: FromStr,
-        <ValueT as FromStr>::Err: fmt::Display,
-    {
-        type Value = ValueT;
-
-        fn expecting(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
-            formatter.write_str("an ASCII hex string")
-        }
-
-        fn visit_bytes<E>(self, v: &[u8]) -> core::result::Result<Self::Value, E>
-        where
-            E: de::Error,
-        {
-            if let Ok(hex) = str::from_utf8(v) {
-                hex.parse::<Self::Value>().map_err(E::custom)
-            } else {
-                Err(E::invalid_value(de::Unexpected::Bytes(v), &self))
-            }
-        }
-
-        fn visit_str<E>(self, v: &str) -> core::result::Result<Self::Value, E>
-        where
-            E: de::Error,
-        {
-            v.parse::<Self::Value>().map_err(E::custom)
-        }
-    }
 
     /// Type used to implement serde traits for hashes as bytes.
     pub struct BytesVisitor<const N: usize>();

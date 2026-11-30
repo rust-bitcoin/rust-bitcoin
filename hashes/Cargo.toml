@@ -18,7 +18,7 @@ exclude = ["api", "tests", "contrib"]
 default = ["std", "hex"]
 std = ["alloc", "hex?/std"]
 alloc = ["hex?/alloc"]
-serde = ["dep:serde", "hex"]
+serde = ["dep:serde", "hex", "internals/serde"]
 # Smaller (but slower) implementation of sha256, sha512 and ripemd160
 small-hash = []
 

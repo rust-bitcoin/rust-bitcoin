@@ -450,48 +450,10 @@ macro_rules! hash_newtype_known_attrs {
 #[cfg(feature = "serde")]
 #[doc(hidden)]
 pub mod serde_details {
+    use core::fmt;
     use core::marker::PhantomData;
-    use core::str::FromStr;
-    use core::{fmt, str};
 
     use serde::de;
-
-    /// Type used to implement serde traits for hashes as hex strings.
-    pub struct HexVisitor<ValueT>(PhantomData<ValueT>);
-
-    impl<ValueT> Default for HexVisitor<ValueT> {
-        fn default() -> Self { Self(PhantomData) }
-    }
-
-    impl<ValueT> de::Visitor<'_> for HexVisitor<ValueT>
-    where
-        ValueT: FromStr,
-        <ValueT as FromStr>::Err: fmt::Display,
-    {
-        type Value = ValueT;
-
-        fn expecting(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
-            formatter.write_str("an ASCII hex string")
-        }
-
-        fn visit_bytes<E>(self, v: &[u8]) -> core::result::Result<Self::Value, E>
-        where
-            E: de::Error,
-        {
-            if let Ok(hex) = str::from_utf8(v) {
-                hex.parse::<Self::Value>().map_err(E::custom)
-            } else {
-                Err(E::invalid_value(de::Unexpected::Bytes(v), &self))
-            }
-        }
-
-        fn visit_str<E>(self, v: &str) -> core::result::Result<Self::Value, E>
-        where
-            E: de::Error,
-        {
-            v.parse::<Self::Value>().map_err(E::custom)
-        }
-    }
 
     /// Type used to implement serde traits for hashes as bytes.
     pub struct BytesVisitor<ValueT, const N: usize>(PhantomData<ValueT>);
@@ -523,6 +485,8 @@ pub mod serde_details {
             Ok(<Self::Value as crate::Hash>::from_byte_array(bytes))
         }
     }
+
+    pub use internals::serde::HexVisitor;
 }
 
 /// Implements `Serialize` and `Deserialize` for a new type created with [`crate::hash_newtype`] macro.
