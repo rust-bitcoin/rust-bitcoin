@@ -1024,11 +1024,6 @@ impl fmt::Binary for Version {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result { fmt::Binary::fmt(&self.0, f) }
 }
 
-impl Default for Version {
-    #[inline]
-    fn default() -> Self { Self::NO_SOFT_FORK_SIGNALLING }
-}
-
 #[cfg(feature = "serde")]
 impl Serialize for Version {
     #[inline]
@@ -1410,12 +1405,6 @@ mod tests {
     fn version_to_consensus() {
         let version = Version::from_consensus(1_234_567_890);
         assert_eq!(version.to_consensus(), 1_234_567_890);
-    }
-
-    #[test]
-    fn version_default() {
-        let version = Version::default();
-        assert_eq!(version.to_consensus(), Version::NO_SOFT_FORK_SIGNALLING.to_consensus());
     }
 
     #[test]
