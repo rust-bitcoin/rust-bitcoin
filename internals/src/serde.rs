@@ -44,6 +44,22 @@ where
     }
 }
 
+/// Deserializes bytes as an array of exactly `N` bytes.
+#[derive(Debug, Default)]
+pub struct ByteArrayVisitor<const N: usize> {}
+
+impl<const N: usize> de::Visitor<'_> for ByteArrayVisitor<N> {
+    type Value = [u8; N];
+
+    fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(f, "a sequence of {} bytes", N)
+    }
+
+    fn visit_bytes<E: de::Error>(self, value: &[u8]) -> Result<Self::Value, E> {
+        value.try_into().map_err(|_| E::invalid_length(value.len(), &self))
+    }
+}
+
 /// Implements `serde::Serialize` by way of `Display`.
 ///
 /// `$name` is required to implement `core::fmt::Display`.
@@ -126,5 +142,15 @@ mod tests {
         let invalid_utf8 = BorrowedBytesDeserializer::<Error>::new(b"\xff");
         assert!(invalid_hex.deserialize_str(HexVisitor::<HexByte>::default()).is_err());
         assert!(invalid_utf8.deserialize_str(HexVisitor::<HexByte>::default()).is_err());
+    }
+
+    #[test]
+    fn byte_array_visitor_checks_length() {
+        let bytes = BorrowedBytesDeserializer::<Error>::new(&[1, 2]);
+        assert_eq!(bytes.deserialize_bytes(ByteArrayVisitor::<2>::default()).unwrap(), [1, 2]);
+        for invalid in [&[1][..], &[1, 2, 3][..]] {
+            let bytes = BorrowedBytesDeserializer::<Error>::new(invalid);
+            assert!(bytes.deserialize_bytes(ByteArrayVisitor::<2>::default()).is_err());
+        }
     }
 }
