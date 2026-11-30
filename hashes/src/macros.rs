@@ -453,6 +453,7 @@ pub mod serde_details {
     use core::fmt;
     use core::marker::PhantomData;
 
+    use internals::serde::ByteArrayVisitor;
     use serde::de;
 
     /// Type used to implement serde traits for hashes as bytes.
@@ -477,12 +478,7 @@ pub mod serde_details {
         where
             E: de::Error,
         {
-            let bytes = <[u8; N]>::try_from(v).map_err(|_| {
-                // from_slice only errors on incorrect length
-                E::invalid_length(v.len(), &stringify!(N))
-            })?;
-
-            Ok(<Self::Value as crate::Hash>::from_byte_array(bytes))
+            ByteArrayVisitor::default().visit_bytes(v).map(ValueT::from_byte_array)
         }
     }
 

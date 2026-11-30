@@ -73,35 +73,12 @@ macro_rules! impl_array_newtype_stringify {
             fn deserialize<D: $crate::serde::Deserializer<'de>>(
                 d: D,
             ) -> core::result::Result<$t, D::Error> {
-                use internals::serde::HexVisitor;
+                use internals::serde::{ByteArrayVisitor, HexVisitor};
 
                 if d.is_human_readable() {
                     d.deserialize_str(HexVisitor::<Self>::default())
                 } else {
-                    struct BytesVisitor;
-
-                    impl<'de> $crate::serde::de::Visitor<'de> for BytesVisitor {
-                        type Value = $t;
-
-                        fn expecting(&self, f: &mut core::fmt::Formatter) -> core::fmt::Result {
-                            f.write_str("a bytestring")
-                        }
-
-                        fn visit_bytes<E>(self, v: &[u8]) -> core::result::Result<Self::Value, E>
-                        where
-                            E: $crate::serde::de::Error,
-                        {
-                            if v.len() != $len {
-                                Err(E::invalid_length(v.len(), &stringify!($len)))
-                            } else {
-                                let mut ret = [0; $len];
-                                ret.copy_from_slice(v);
-                                Ok($t(ret))
-                            }
-                        }
-                    }
-
-                    d.deserialize_bytes(BytesVisitor)
+                    d.deserialize_bytes(ByteArrayVisitor::<$len>::default()).map($t)
                 }
             }
         }

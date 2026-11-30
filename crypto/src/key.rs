@@ -1577,32 +1577,13 @@ impl serde::Serialize for FullPublicKey {
 impl<'de> serde::Deserialize<'de> for FullPublicKey {
     #[inline]
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        use internals::serde::HexVisitor;
+        use internals::serde::{ByteArrayVisitor, HexVisitor};
 
         if d.is_human_readable() {
             d.deserialize_str(HexVisitor::<Self>::new("a 66 digits long ASCII hex string"))
         } else {
-            struct BytesVisitor;
-
-            impl serde::de::Visitor<'_> for BytesVisitor {
-                type Value = FullPublicKey;
-
-                #[inline]
-                fn expecting(&self, formatter: &mut core::fmt::Formatter) -> core::fmt::Result {
-                    formatter.write_str("a bytestring")
-                }
-
-                #[inline]
-                fn visit_bytes<E>(self, v: &[u8]) -> Result<Self::Value, E>
-                where
-                    E: serde::de::Error,
-                {
-                    let arr = v.try_into().map_err(E::custom)?;
-                    FullPublicKey::from_bytes(arr).map_err(E::custom)
-                }
-            }
-
-            d.deserialize_bytes(BytesVisitor)
+            d.deserialize_bytes(ByteArrayVisitor::default())
+                .and_then(|bytes| Self::from_bytes(bytes).map_err(serde::de::Error::custom))
         }
     }
 }
