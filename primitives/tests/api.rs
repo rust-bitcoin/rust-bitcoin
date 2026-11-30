@@ -261,7 +261,6 @@ struct Ord {
 /// A struct that includes all types that implement `Default`.
 #[derive(Default, Debug, PartialEq, Eq)] // C-COMMON-TRAITS: `Default` (others just so we can test).
 struct Default {
-    a: block::Version,
     b1: &'static RedeemScript,
     b2: &'static ScriptPubKey,
     b3: &'static ScriptSig,
@@ -557,7 +556,6 @@ fn p_arbitrary() {
 fn p_default_change() {
     let got: Default = Default::default();
     let want = Default {
-        a: block::Version::NO_SOFT_FORK_SIGNALLING,
         b1: RedeemScript::from_bytes(&[]),
         b2: ScriptPubKey::from_bytes(&[]),
         b3: ScriptSig::from_bytes(&[]),
