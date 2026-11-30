@@ -1,7 +1,48 @@
 //! Contains extensions of `serde` and internal reexports.
 
+use core::marker::PhantomData;
+use core::str::FromStr;
+use core::{fmt, str};
+
 #[doc(hidden)]
 pub use serde::{de, ser, Deserialize, Deserializer, Serialize, Serializer};
+
+/// Deserializes a hex string or its UTF-8 bytes using [`FromStr`].
+#[derive(Debug)]
+pub struct HexVisitor<T> {
+    expecting: &'static str,
+    marker: PhantomData<T>,
+}
+
+impl<T> HexVisitor<T> {
+    /// Constructs a visitor with the given description of the expected input.
+    pub const fn new(expecting: &'static str) -> Self { Self { expecting, marker: PhantomData } }
+}
+
+impl<T> Default for HexVisitor<T> {
+    fn default() -> Self { Self::new("an ASCII hex string") }
+}
+
+impl<T> de::Visitor<'_> for HexVisitor<T>
+where
+    T: FromStr,
+    T::Err: fmt::Display,
+{
+    type Value = T;
+
+    fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result { f.write_str(self.expecting) }
+
+    fn visit_str<E: de::Error>(self, value: &str) -> Result<T, E> {
+        value.parse().map_err(E::custom)
+    }
+
+    fn visit_bytes<E: de::Error>(self, value: &[u8]) -> Result<T, E> {
+        match str::from_utf8(value) {
+            Ok(value) => self.visit_str(value),
+            Err(_) => Err(E::invalid_value(de::Unexpected::Bytes(value), &self)),
+        }
+    }
+}
 
 /// Implements `serde::Serialize` by way of `Display`.
 ///
@@ -31,25 +72,9 @@ macro_rules! serde_string_deserialize_impl {
             where
                 D: $crate::serde::de::Deserializer<'de>,
             {
-                use core::fmt::Formatter;
+                use internals::serde::HexVisitor;
 
-                struct Visitor;
-                impl<'de> $crate::serde::de::Visitor<'de> for Visitor {
-                    type Value = $name;
-
-                    fn expecting(&self, f: &mut Formatter) -> core::fmt::Result {
-                        f.write_str($expecting)
-                    }
-
-                    fn visit_str<E>(self, v: &str) -> core::result::Result<Self::Value, E>
-                    where
-                        E: $crate::serde::de::Error,
-                    {
-                        v.parse::<$name>().map_err(E::custom)
-                    }
-                }
-
-                deserializer.deserialize_str(Visitor)
+                deserializer.deserialize_str(HexVisitor::<$name>::new($expecting))
             }
         }
     };
@@ -74,5 +99,32 @@ pub fn cautious_size_hint<T>(hint: Option<usize>) -> usize {
     match MAX_PREALLOC_BYTES.checked_div(core::mem::size_of::<T>()) {
         Some(max) => hint.unwrap_or(0).min(max),
         None => 0,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::serde::de::value::{BorrowedBytesDeserializer, Error, StrDeserializer};
+
+    struct HexByte(u8);
+
+    impl FromStr for HexByte {
+        type Err = core::num::ParseIntError;
+
+        fn from_str(s: &str) -> Result<Self, Self::Err> { u8::from_str_radix(s, 16).map(Self) }
+    }
+
+    #[test]
+    fn hex_visitor_accepts_strings_and_utf8_bytes() {
+        let text = StrDeserializer::<Error>::new("2a");
+        let bytes = BorrowedBytesDeserializer::<Error>::new(b"2A");
+        assert_eq!(text.deserialize_str(HexVisitor::<HexByte>::default()).unwrap().0, 0x2a);
+        assert_eq!(bytes.deserialize_str(HexVisitor::<HexByte>::default()).unwrap().0, 0x2a);
+
+        let invalid_hex = StrDeserializer::<Error>::new("2z");
+        let invalid_utf8 = BorrowedBytesDeserializer::<Error>::new(b"\xff");
+        assert!(invalid_hex.deserialize_str(HexVisitor::<HexByte>::default()).is_err());
+        assert!(invalid_utf8.deserialize_str(HexVisitor::<HexByte>::default()).is_err());
     }
 }

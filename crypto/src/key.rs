@@ -1530,38 +1530,10 @@ impl serde::Serialize for LegacyPublicKey {
 impl<'de> serde::Deserialize<'de> for LegacyPublicKey {
     #[inline]
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        use internals::serde::HexVisitor;
+
         if d.is_human_readable() {
-            struct HexVisitor;
-
-            impl serde::de::Visitor<'_> for HexVisitor {
-                type Value = LegacyPublicKey;
-
-                #[inline]
-                fn expecting(&self, formatter: &mut core::fmt::Formatter) -> core::fmt::Result {
-                    formatter.write_str("an ASCII hex string")
-                }
-
-                #[inline]
-                fn visit_bytes<E>(self, v: &[u8]) -> Result<Self::Value, E>
-                where
-                    E: serde::de::Error,
-                {
-                    if let Ok(hex) = core::str::from_utf8(v) {
-                        hex.parse::<LegacyPublicKey>().map_err(E::custom)
-                    } else {
-                        Err(E::invalid_value(::serde::de::Unexpected::Bytes(v), &self))
-                    }
-                }
-
-                #[inline]
-                fn visit_str<E>(self, v: &str) -> Result<Self::Value, E>
-                where
-                    E: serde::de::Error,
-                {
-                    v.parse::<LegacyPublicKey>().map_err(E::custom)
-                }
-            }
-            d.deserialize_str(HexVisitor)
+            d.deserialize_str(HexVisitor::<Self>::default())
         } else {
             struct BytesVisitor;
 
@@ -1605,38 +1577,10 @@ impl serde::Serialize for FullPublicKey {
 impl<'de> serde::Deserialize<'de> for FullPublicKey {
     #[inline]
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        use internals::serde::HexVisitor;
+
         if d.is_human_readable() {
-            struct HexVisitor;
-
-            impl serde::de::Visitor<'_> for HexVisitor {
-                type Value = FullPublicKey;
-
-                #[inline]
-                fn expecting(&self, formatter: &mut core::fmt::Formatter) -> core::fmt::Result {
-                    formatter.write_str("a 66 digits long ASCII hex string")
-                }
-
-                #[inline]
-                fn visit_bytes<E>(self, v: &[u8]) -> Result<Self::Value, E>
-                where
-                    E: serde::de::Error,
-                {
-                    if let Ok(hex) = core::str::from_utf8(v) {
-                        hex.parse::<FullPublicKey>().map_err(E::custom)
-                    } else {
-                        Err(E::invalid_value(::serde::de::Unexpected::Bytes(v), &self))
-                    }
-                }
-
-                #[inline]
-                fn visit_str<E>(self, v: &str) -> Result<Self::Value, E>
-                where
-                    E: serde::de::Error,
-                {
-                    v.parse::<FullPublicKey>().map_err(E::custom)
-                }
-            }
-            d.deserialize_str(HexVisitor)
+            d.deserialize_str(HexVisitor::<Self>::new("a 66 digits long ASCII hex string"))
         } else {
             struct BytesVisitor;
 
