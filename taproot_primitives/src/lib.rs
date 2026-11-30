@@ -160,9 +160,6 @@ hash_newtype! {
 
 #[cfg(feature = "hex")]
 hashes::impl_hex_for_newtype!(TapTweakHash);
-#[cfg(feature = "serde")]
-#[cfg(feature = "hex")]
-hashes::impl_serde_for_newtype!(TapTweakHash);
 
 impl From<TapLeafHash> for TapNodeHash {
     fn from(leaf: TapLeafHash) -> Self { Self::from_byte_array(leaf.to_byte_array()) }
@@ -193,6 +190,41 @@ impl TapTweakHash {
         }
         let inner = sha256t::Hash::<TapTweakTag>::from_engine(eng);
         Self::from_byte_array(inner.to_byte_array())
+    }
+}
+
+#[cfg(feature = "serde")]
+#[cfg(feature = "hex")]
+impl serde::Serialize for TapTweakHash {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        if s.is_human_readable() {
+            s.collect_str(self)
+        } else {
+            s.serialize_bytes(self.as_byte_array())
+        }
+    }
+}
+
+#[cfg(feature = "serde")]
+#[cfg(feature = "hex")]
+impl<'de> serde::Deserialize<'de> for TapTweakHash {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        use hashes::macros::serde_details::{BytesVisitor, HexVisitor};
+        use serde::de::{Error as _, Unexpected};
+
+        let hash = if d.is_human_readable() {
+            d.deserialize_str(HexVisitor::<Self>::default())
+        } else {
+            d.deserialize_bytes(BytesVisitor::<Self, { <Self as hashes::Hash>::LEN }>::default())
+        }?;
+
+        Scalar::from_be_bytes(hash.to_byte_array()).map_err(|_| {
+            D::Error::invalid_value(
+                Unexpected::Bytes(hash.as_byte_array()),
+                &"a valid secp256k1 scalar",
+            )
+        })?;
+        Ok(hash)
     }
 }
 
