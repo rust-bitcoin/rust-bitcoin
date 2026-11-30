@@ -4,9 +4,8 @@
 #[cfg(feature = "hex")]
 use alloc::string::String;
 use core::marker::PhantomData;
-use core::ops::{
-    Bound, Index, Range, RangeFrom, RangeFull, RangeInclusive, RangeTo, RangeToInclusive,
-};
+use core::ops::Index;
+use core::slice::SliceIndex;
 
 #[cfg(feature = "arbitrary")]
 use arbitrary::{Arbitrary, Unstructured};
@@ -361,29 +360,14 @@ impl<'a, T> Arbitrary<'a> for &'a Script<T> {
     }
 }
 
-macro_rules! delegate_index {
-    ($($type:ty),* $(,)?) => {
-        $(
-            /// Script subslicing operation - read [slicing safety](#slicing-safety)!
-            impl<T> Index<$type> for Script<T> {
-                type Output = Self;
+/// Script subslicing operation - read [slicing safety](#slicing-safety)!
+impl<T, I> Index<I> for Script<T>
+where
+    I: SliceIndex<[u8], Output = [u8]>,
+{
+    type Output = Self;
 
-                #[inline]
-                #[track_caller]
-                fn index(&self, index: $type) -> &Self::Output {
-                    Self::from_bytes(&self.as_bytes()[index])
-                }
-            }
-        )*
-    }
+    #[inline]
+    #[track_caller]
+    fn index(&self, index: I) -> &Self::Output { Self::from_bytes(&self.as_bytes()[index]) }
 }
-
-delegate_index!(
-    Range<usize>,
-    RangeFrom<usize>,
-    RangeTo<usize>,
-    RangeFull,
-    RangeInclusive<usize>,
-    RangeToInclusive<usize>,
-    (Bound<usize>, Bound<usize>)
-);
