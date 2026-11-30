@@ -44,6 +44,32 @@ where
     }
 }
 
+/// Deserializes bytes with a fallible slice conversion.
+#[derive(Debug)]
+pub struct BytesVisitor<F> {
+    expecting: &'static str,
+    parse: F,
+}
+
+impl<F> BytesVisitor<F> {
+    /// Constructs a visitor with an input description and a function that parses the bytes.
+    pub const fn new(expecting: &'static str, parse: F) -> Self { Self { expecting, parse } }
+}
+
+impl<T, ParseError, F> de::Visitor<'_> for BytesVisitor<F>
+where
+    F: FnOnce(&[u8]) -> Result<T, ParseError>,
+    ParseError: fmt::Display,
+{
+    type Value = T;
+
+    fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result { f.write_str(self.expecting) }
+
+    fn visit_bytes<E: de::Error>(self, value: &[u8]) -> Result<T, E> {
+        (self.parse)(value).map_err(E::custom)
+    }
+}
+
 /// Deserializes bytes as an array of exactly `N` bytes.
 #[derive(Debug, Default)]
 pub struct ByteArrayVisitor<const N: usize> {}
@@ -152,5 +178,18 @@ mod tests {
             let bytes = BorrowedBytesDeserializer::<Error>::new(invalid);
             assert!(bytes.deserialize_bytes(ByteArrayVisitor::<2>::default()).is_err());
         }
+    }
+
+    #[test]
+    fn bytes_visitor_uses_the_slice_parser() {
+        let visitor = || {
+            BytesVisitor::new("nonempty bytes", |bytes: &[u8]| {
+                bytes.first().copied().ok_or("empty bytes")
+            })
+        };
+        let bytes = BorrowedBytesDeserializer::<Error>::new(&[1, 2]);
+        assert_eq!(bytes.deserialize_bytes(visitor()).unwrap(), 1);
+        let empty = BorrowedBytesDeserializer::<Error>::new(&[]);
+        assert!(empty.deserialize_bytes(visitor()).is_err());
     }
 }

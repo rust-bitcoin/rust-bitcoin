@@ -1530,31 +1530,12 @@ impl serde::Serialize for LegacyPublicKey {
 impl<'de> serde::Deserialize<'de> for LegacyPublicKey {
     #[inline]
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        use internals::serde::HexVisitor;
+        use internals::serde::{BytesVisitor, HexVisitor};
 
         if d.is_human_readable() {
             d.deserialize_str(HexVisitor::<Self>::default())
         } else {
-            struct BytesVisitor;
-
-            impl serde::de::Visitor<'_> for BytesVisitor {
-                type Value = LegacyPublicKey;
-
-                #[inline]
-                fn expecting(&self, formatter: &mut core::fmt::Formatter) -> core::fmt::Result {
-                    formatter.write_str("a bytestring")
-                }
-
-                #[inline]
-                fn visit_bytes<E>(self, v: &[u8]) -> Result<Self::Value, E>
-                where
-                    E: serde::de::Error,
-                {
-                    LegacyPublicKey::from_slice(v).map_err(E::custom)
-                }
-            }
-
-            d.deserialize_bytes(BytesVisitor)
+            d.deserialize_bytes(BytesVisitor::new("a bytestring", Self::from_slice))
         }
     }
 }
