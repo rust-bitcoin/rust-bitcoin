@@ -5,9 +5,12 @@
 #![cfg(feature = "serde")]
 
 use bitcoin_consensus_encoding::{
-    ArrayDecoder, ArrayEncoder, Decode, Decoder, DecoderStatus, Encode, UnexpectedEofError,
+    serde_as_consensus, ArrayDecoder, ArrayEncoder, Decode, Decoder, DecoderStatus, Encode,
+    UnexpectedEofError,
 };
+use serde::de::value::{Error, StrDeserializer};
 
+#[derive(Debug)]
 struct TestArray<const N: usize>([u8; N]);
 
 impl<const N: usize> Encode for TestArray<N> {
@@ -49,4 +52,16 @@ fn serialize_array_bytes_as_hex_json() {
     let value = WithConsensus(TestArray([0xef, 0xbe, 0xad, 0xde]));
 
     assert_eq!(serde_json::to_string(&value).unwrap(), "\"efbeadde\"");
+}
+
+#[test]
+fn deserialize_array_hex_reports_consensus_decode_errors() {
+    for (hex, expected) in [
+        ("efbead", "invalid consensus encoding"),
+        ("efbeadde00", "trailing bytes after consensus-encoded value"),
+    ] {
+        let deserializer = StrDeserializer::<Error>::new(hex);
+        let error = serde_as_consensus::deserialize::<TestArray<4>, _>(deserializer).unwrap_err();
+        assert_eq!(error.to_string(), expected, "hex input: {hex}");
+    }
 }
