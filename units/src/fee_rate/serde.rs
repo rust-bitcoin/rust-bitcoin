@@ -180,11 +180,19 @@ pub mod as_sat_per_vb_floor {
     #[inline]
     pub fn deserialize<'d, D: Deserializer<'d>>(d: D) -> Result<FeeRate, D::Error> {
         let sat = u64::deserialize(d)?;
-        FeeRate::from_per_vb(
-            Amount::from_sat(sat).map_err(|_| serde::de::Error::custom("amount out of range"))?,
-        )
+        FeeRate::from_per_vb(Amount::from_sat(sat).map_err(|_| {
+            serde::de::Error::invalid_value(
+                serde::de::Unexpected::Unsigned(sat),
+                &"a non-negative integer number of satoshis up to 2 100 000 000 000 000",
+            )
+        })?)
         .into_result()
-        .map_err(|_| serde::de::Error::custom("fee rate too big for sats/vb"))
+        .map_err(|_| {
+            serde::de::Error::invalid_value(
+                serde::de::Unexpected::Unsigned(sat),
+                &"a non-negative integer number of satoshis up to 2 100 000 000 000 000",
+            )
+        })
     }
 
     pub mod opt {
@@ -320,11 +328,19 @@ pub mod as_sat_per_vb_ceil {
     #[inline]
     pub fn deserialize<'d, D: Deserializer<'d>>(d: D) -> Result<FeeRate, D::Error> {
         let sat = u64::deserialize(d)?;
-        FeeRate::from_per_vb(
-            Amount::from_sat(sat).map_err(|_| serde::de::Error::custom("amount out of range"))?,
-        )
+        FeeRate::from_per_vb(Amount::from_sat(sat).map_err(|_| {
+            serde::de::Error::invalid_value(
+                serde::de::Unexpected::Unsigned(sat),
+                &"a non-negative integer sat value less than 21M BTC",
+            )
+        })?)
         .into_result()
-        .map_err(|_| serde::de::Error::custom("fee rate too big for sats/vb"))
+        .map_err(|_| {
+            serde::de::Error::invalid_value(
+                serde::de::Unexpected::Unsigned(sat),
+                &"a non-negative integer up to 18446744073709",
+            )
+        })
     }
 
     pub mod opt {

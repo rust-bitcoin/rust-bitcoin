@@ -378,7 +378,12 @@ pub mod as_btc {
             .map_err(DisplayFullError)
             .map_err(serde::de::Error::custom)?;
 
-        A::try_from(amount).map_err(serde::de::Error::custom)
+        A::try_from(amount).map_err(|_| {
+            serde::de::Error::invalid_value(
+                serde::de::Unexpected::Float(btc),
+                &"a non-negative amount up to 21M BTC",
+            )
+        })
     }
 
     pub mod opt {
@@ -564,7 +569,12 @@ pub mod as_str {
             .map_err(DisplayFullError)
             .map_err(serde::de::Error::custom)?;
 
-        A::try_from(amount).map_err(serde::de::Error::custom)
+        A::try_from(amount).map_err(|_| {
+            serde::de::Error::invalid_value(
+                serde::de::Unexpected::Str(&btc),
+                &"a non-negative amount up to 21M BTC",
+            )
+        })
     }
 
     pub mod opt {
