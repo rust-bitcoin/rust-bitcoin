@@ -572,6 +572,17 @@ fn parsing_rejects_malformed_numeric_separators() {
 }
 
 #[test]
+fn parsing_satoshi_leading_dot_zeros() {
+    use super::Denomination as D;
+
+    let p = Amount::from_str_in;
+    let sp = SignedAmount::from_str_in;
+
+    assert_eq!(p(".0", D::Satoshi), Ok(Amount::ZERO));
+    assert_eq!(sp("-.0", D::Satoshi), Ok(SignedAmount::ZERO));
+}
+
+#[test]
 #[cfg(feature = "alloc")]
 fn to_string() {
     use super::Denomination as D;
