@@ -841,7 +841,7 @@ impl<'de> serde::Deserialize<'de> for NodeInfo {
             type Value = NodeInfo;
 
             fn expecting(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
-                formatter.write_str("Taproot tree in DFS walk order")
+                formatter.write_str("a Taproot tree as depth/leaf pairs in DFS order")
             }
 
             fn visit_seq<A>(self, mut seq: A) -> Result<Self::Value, A::Error>
@@ -855,10 +855,12 @@ impl<'de> serde::Deserialize<'de> for NodeInfo {
                     .unwrap_or(0)
                     .min(TAPROOT_CONTROL_MAX_NODE_COUNT); // no more than 128 nodes
                 let mut builder = TaprootBuilder::with_capacity(size);
+                let mut elements_read = 0;
                 while let Some(depth) = seq.next_element()? {
-                    let tap_leaf: TapLeaf = seq
-                        .next_element()?
-                        .ok_or_else(|| serde::de::Error::custom("missing tap_leaf"))?;
+                    let tap_leaf: TapLeaf = seq.next_element()?.ok_or_else(|| {
+                        serde::de::Error::invalid_length(elements_read + 1, &self)
+                    })?;
+                    elements_read += 2;
                     match tap_leaf {
                         TapLeaf::Script(script, ver) => {
                             builder =
@@ -1805,6 +1807,24 @@ mod test {
             assert!(ctrl_block
                 .verify_taproot_commitment(output_key.to_x_only_public_key(), &ver_script.0))
         }
+    }
+
+    #[test]
+    #[cfg(feature = "serde")]
+    fn node_info_serde_missing_leaf() {
+        serde_test::assert_de_tokens_error::<serde_test::Readable<NodeInfo>>(
+            &[
+                Token::Seq { len: None },
+                Token::U64(1),
+                Token::TupleVariant { name: "TapLeaf", variant: "Script", len: 2 },
+                Token::Str("51"),
+                Token::U8(192),
+                Token::TupleVariantEnd,
+                Token::U64(1),
+                Token::SeqEnd,
+            ],
+            "invalid length 3, expected a Taproot tree as depth/leaf pairs in DFS order",
+        );
     }
 
     #[test]
