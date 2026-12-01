@@ -1535,7 +1535,10 @@ impl<'de> serde::Deserialize<'de> for LegacyPublicKey {
         if d.is_human_readable() {
             d.deserialize_str(HexVisitor::<Self>::default())
         } else {
-            d.deserialize_bytes(BytesVisitor::new("a bytestring", Self::from_slice))
+            d.deserialize_bytes(BytesVisitor::new(
+                "a 33-byte or 65-byte public key bytestring",
+                Self::from_slice,
+            ))
         }
     }
 }
