@@ -1563,8 +1563,13 @@ impl<'de> serde::Deserialize<'de> for FullPublicKey {
         if d.is_human_readable() {
             d.deserialize_str(HexVisitor::<Self>::new("a 66 digits long ASCII hex string"))
         } else {
-            d.deserialize_bytes(ByteArrayVisitor::default())
-                .and_then(|bytes| Self::from_bytes(bytes).map_err(serde::de::Error::custom))
+            let bytes = d.deserialize_bytes(ByteArrayVisitor::default())?;
+            Self::from_bytes(bytes).map_err(|_| {
+                serde::de::Error::invalid_value(
+                    serde::de::Unexpected::Bytes(&bytes),
+                    &"a valid compressed public key",
+                )
+            })
         }
     }
 }

@@ -409,8 +409,13 @@ impl<'de> serde::Deserialize<'de> for LockTime {
     where
         D: serde::Deserializer<'de>,
     {
-        u32::deserialize(deserializer)
-            .and_then(|n| Self::from_consensus(n).map_err(serde::de::Error::custom))
+        let n = u32::deserialize(deserializer)?;
+        Self::from_consensus(n).map_err(|_| {
+            serde::de::Error::invalid_value(
+                serde::de::Unexpected::Unsigned(n.into()),
+                &"a sequence number with the relative-locktime disable flag clear",
+            )
+        })
     }
 }
 

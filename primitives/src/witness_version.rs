@@ -213,7 +213,12 @@ impl<'de> serde::Deserialize<'de> for WitnessVersion {
         D: serde::Deserializer<'de>,
     {
         let version = u8::deserialize(deserializer)?;
-        Self::try_from(version).map_err(serde::de::Error::custom)
+        Self::try_from(version).map_err(|_| {
+            serde::de::Error::invalid_value(
+                serde::de::Unexpected::Unsigned(version.into()),
+                &"a non-negative integer in the range 0..=16",
+            )
+        })
     }
 }
 
