@@ -81,7 +81,8 @@ The `std` cargo feature is enabled by default. To build this project without the
 library, use the `--no-default-features` flag or set `default-features = false` in your dependency
 declaration when adding it to your project.
 
-For embedded device examples, see [`bitcoin/embedded`](https://github.com/rust-bitcoin/rust-bitcoin/tree/master/bitcoin/embedded)
+For embedded device examples, see [`bitcoin/embedded`](https://github.com/rust-bitcoin/rust-bitcoin/tree/master/bitcoin/embedded),
+[`primitives/embedded`](https://github.com/rust-bitcoin/rust-bitcoin/tree/master/primitives/embedded)
 or [`hashes/embedded`](https://github.com/rust-bitcoin/rust-bitcoin/tree/master/hashes/embedded).
 
 ## External dependencies
