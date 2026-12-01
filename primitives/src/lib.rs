@@ -69,10 +69,12 @@ extern crate std;
 #[cfg(feature = "arbitrary")]
 pub extern crate arbitrary;
 pub extern crate encoding;
+pub extern crate hashes;
 #[cfg(feature = "hex")]
 pub extern crate hex;
 #[cfg(feature = "serde")]
 pub extern crate serde;
+pub extern crate units;
 
 mod hash_types;
 
