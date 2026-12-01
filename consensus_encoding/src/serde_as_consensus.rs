@@ -18,6 +18,7 @@ use hex::DisplayHex as _;
 use internals::serde::BytesVisitor;
 use serde::{de, Deserializer, Serializer};
 
+use crate::error::{DecodeError, FromHexErrorInner};
 use crate::{Decode, Encode, Encoder as _};
 
 /// Serializes a type as a consensus-encoded hex string.
@@ -71,12 +72,28 @@ where
         use serde::Deserialize;
 
         let hex_str = String::deserialize(d)?;
-        crate::decode_from_hex(&hex_str)
-            .map_err(|_| de::Error::custom("failed to decode hex string"))
+        crate::decode_from_hex(&hex_str).map_err(|err| match &err.0 {
+            FromHexErrorInner::OddLength(err) => de::Error::invalid_length(
+                err.length(),
+                &"a hex string with an even number of digits",
+            ),
+            FromHexErrorInner::InvalidChar(_) => de::Error::invalid_value(
+                de::Unexpected::Str(&hex_str),
+                &"a string containing only valid hexadecimal characters",
+            ),
+            FromHexErrorInner::Decode(err) => de::Error::custom(decode_error_message(err)),
+        })
     } else {
         d.deserialize_bytes(BytesVisitor::new("a byte array", |bytes: &[u8]| {
-            crate::decode_from_slice(bytes).map_err(|_| "failed to decode from bytes")
+            crate::decode_from_slice(bytes).map_err(|err| decode_error_message(&err))
         }))
+    }
+}
+
+fn decode_error_message<E>(err: &DecodeError<E>) -> &'static str {
+    match err {
+        DecodeError::Parse(_) => "invalid consensus encoding",
+        DecodeError::Unconsumed(_) => "trailing bytes after consensus-encoded value",
     }
 }
 
