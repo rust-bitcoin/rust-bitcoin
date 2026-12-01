@@ -1280,7 +1280,7 @@ impl<'de> serde::Deserialize<'de> for WifKey {
                 E: serde::de::Error,
             {
                 if let Ok(s) = core::str::from_utf8(v) {
-                    s.parse::<WifKey>().map_err(E::custom)
+                    self.visit_str(s)
                 } else {
                     Err(E::invalid_value(::serde::de::Unexpected::Bytes(v), &self))
                 }
