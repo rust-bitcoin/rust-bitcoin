@@ -20,6 +20,7 @@ use self::error::ParseError;
 #[cfg(doc)]
 use crate::absolute;
 use crate::parse_int::{self, PrefixedHexError, UnprefixedHexError};
+use crate::{BlockMtp, BlockTime};
 
 #[rustfmt::skip]                // Keep public re-exports separate.
 #[doc(no_inline)]
@@ -659,8 +660,8 @@ impl MedianTimePast {
     /// be monotonically increasing, and the MTP of the first 11 blocks exceeds `500_000_000`
     /// for every real-life chain, this error typically cannot be hit in practice.
     #[inline]
-    pub fn new(timestamps: [crate::BlockTime; 11]) -> Result<Self, ConversionError> {
-        crate::BlockMtp::new(timestamps).try_into()
+    pub fn new(timestamps: [BlockTime; 11]) -> Result<Self, ConversionError> {
+        BlockMtp::new(timestamps).try_into()
     }
 
     /// Constructs a new [`MedianTimePast`] from a prefixed hex string.
@@ -1069,8 +1070,6 @@ mod tests {
 
     #[test]
     fn valid_chain_computes_mtp() {
-        use crate::BlockTime;
-
         let mut timestamps = [
             BlockTime::from_u32(500_000_010),
             BlockTime::from_u32(500_000_003),

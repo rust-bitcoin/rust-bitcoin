@@ -95,7 +95,7 @@ impl LockTime {
     /// ```
     #[inline]
     pub fn from_consensus(n: u32) -> Result<Self, DisabledLockTimeError> {
-        let sequence = crate::Sequence::from_consensus(n);
+        let sequence = Sequence::from_consensus(n);
         sequence.to_relative_lock_time().ok_or(DisabledLockTimeError(n))
     }
 
@@ -477,8 +477,8 @@ impl NumberOfBlocks {
     #[inline]
     pub fn is_satisfied_by(
         self,
-        chain_tip: crate::BlockHeight,
-        utxo_mined_at: Option<crate::BlockHeight>,
+        chain_tip: BlockHeight,
+        utxo_mined_at: Option<BlockHeight>,
     ) -> Result<bool, InvalidHeightError> {
         utxo_mined_at.map_or(
             // We want 0-value relative timelocks to be able to go into transactions in the
@@ -628,8 +628,8 @@ impl NumberOf512Seconds {
     #[inline]
     pub fn is_satisfied_by(
         self,
-        chain_tip: crate::BlockMtp,
-        utxo_prev_block_mtp: Option<crate::BlockMtp>,
+        chain_tip: BlockMtp,
+        utxo_prev_block_mtp: Option<BlockMtp>,
     ) -> Result<bool, InvalidTimeError> {
         utxo_prev_block_mtp.map_or(
             // We want 0-value relative timelocks to be able to go into transactions in the
@@ -1170,7 +1170,7 @@ mod tests {
     fn parent_child_can_be_mined_in_the_same_block_lock_by_time_if_zero() {
         let height_lock = LockTime::Time(NumberOf512Seconds::ZERO);
         // Value is meaningless, we only check that lock is ZERO.
-        let chain_state = crate::BlockMtp::from_u32(83_176_862);
+        let chain_state = BlockMtp::from_u32(83_176_862);
 
         assert!(height_lock.is_satisfied_by_time(chain_state, None).unwrap());
     }
@@ -1179,7 +1179,7 @@ mod tests {
     fn parent_child_cannot_be_mined_in_the_same_block_lock_by_time_if_non_zero() {
         let height_lock = LockTime::from_512_second_intervals(1);
         // Value is meaningless, we only check that lock is ZERO.
-        let chain_state = crate::BlockMtp::from_u32(83_176_862);
+        let chain_state = BlockMtp::from_u32(83_176_862);
 
         assert!(!height_lock.is_satisfied_by_time(chain_state, None).unwrap());
     }
