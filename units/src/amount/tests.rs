@@ -592,6 +592,53 @@ fn parsing_satoshi_numeric_separators() {
 }
 
 #[test]
+fn parsing_satoshi_decimal_errors() {
+    use super::Denomination as D;
+
+    let p = Amount::from_str_in;
+
+    assert_eq!(
+        p("1.0a", D::Satoshi),
+        Err(amt_err(ParseAmountErrorInner::InvalidCharacter(InvalidCharacterError {
+            invalid_char: 'a',
+            position: 3
+        })))
+    );
+    assert_eq!(
+        p(".1", D::Satoshi),
+        Err(amt_err(ParseAmountErrorInner::TooPrecise(TooPreciseError { position: 1 })))
+    );
+    assert_eq!(
+        p("1.0.0", D::Satoshi),
+        Err(amt_err(ParseAmountErrorInner::InvalidCharacter(InvalidCharacterError {
+            invalid_char: '.',
+            position: 3
+        })))
+    );
+    assert_eq!(
+        p("1._0", D::Satoshi),
+        Err(amt_err(ParseAmountErrorInner::BadPosition(BadPositionError {
+            char: '_',
+            position: 2
+        })))
+    );
+    assert_eq!(
+        p("1.0__0", D::Satoshi),
+        Err(amt_err(ParseAmountErrorInner::BadPosition(BadPositionError {
+            char: '_',
+            position: 4
+        })))
+    );
+    assert_eq!(
+        p("1.0_", D::Satoshi),
+        Err(amt_err(ParseAmountErrorInner::BadPosition(BadPositionError {
+            char: '_',
+            position: 3
+        })))
+    );
+}
+
+#[test]
 #[cfg(feature = "alloc")]
 fn to_string() {
     use super::Denomination as D;
