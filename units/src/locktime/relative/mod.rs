@@ -1168,20 +1168,20 @@ mod tests {
 
     #[test]
     fn parent_child_can_be_mined_in_the_same_block_lock_by_time_if_zero() {
-        let height_lock = LockTime::Time(NumberOf512Seconds::ZERO);
+        let time_lock = LockTime::Time(NumberOf512Seconds::ZERO);
         // Value is meaningless, we only check that lock is ZERO.
         let chain_state = crate::BlockMtp::from_u32(83_176_862);
 
-        assert!(height_lock.is_satisfied_by_time(chain_state, None).unwrap());
+        assert!(time_lock.is_satisfied_by_time(chain_state, None).unwrap());
     }
 
     #[test]
     fn parent_child_cannot_be_mined_in_the_same_block_lock_by_time_if_non_zero() {
-        let height_lock = LockTime::from_512_second_intervals(1);
+        let time_lock = LockTime::from_512_second_intervals(1);
         // Value is meaningless, we only check that lock is ZERO.
         let chain_state = crate::BlockMtp::from_u32(83_176_862);
 
-        assert!(!height_lock.is_satisfied_by_time(chain_state, None).unwrap());
+        assert!(!time_lock.is_satisfied_by_time(chain_state, None).unwrap());
     }
 
     #[test]
