@@ -294,9 +294,8 @@ fn parse_signed_to_satoshi(
                     position: (i - 1) + usize::from(is_negative),
                 })
                 .map_err(InnerParseError::BadPosition),
-            // Zeros after the decimal dot do not add precision to denominations without decimals.
-            ('0', _) if max_decimals == 0 && decimals.is_some() =>
-                prev_char = Some(PrevChar::Digit),
+            // Zeros past the precision of the denomination do not change the value.
+            ('0', _) if decimals == Some(max_decimals) => prev_char = Some(PrevChar::Digit),
             // A valid digit.
             ('0'..='9', _) => {
                 // Do `value = 10 * value + digit`, catching overflows.
