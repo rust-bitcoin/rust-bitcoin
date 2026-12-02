@@ -583,6 +583,15 @@ fn parsing_satoshi_leading_dot_zeros() {
 }
 
 #[test]
+fn parsing_satoshi_numeric_separators() {
+    use super::Denomination as D;
+
+    let p = Amount::from_str_in;
+
+    assert_eq!(p("1.0_0", D::Satoshi), Ok(sat(1)));
+}
+
+#[test]
 #[cfg(feature = "alloc")]
 fn to_string() {
     use super::Denomination as D;
