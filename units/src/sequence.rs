@@ -504,12 +504,12 @@ mod tests {
         assert!(seq_relative.is_relative_lock_time());
         assert!(!seq_max.is_relative_lock_time());
 
-        let seq_height_locked = Sequence(0x0039_9999);
+        let seq_count_locked = Sequence(0x0039_9999);
         let seq_time_locked = Sequence(0x0040_0000);
-        assert!(seq_height_locked.is_block_count_locked());
+        assert!(seq_count_locked.is_block_count_locked());
         assert!(seq_time_locked.is_time_locked());
         assert!(!seq_time_locked.is_block_count_locked());
-        assert!(!seq_height_locked.is_time_locked());
+        assert!(!seq_count_locked.is_time_locked());
     }
 
     #[test]
@@ -547,7 +547,7 @@ mod tests {
     }
 
     #[test]
-    fn sequence_from_height() {
+    fn sequence_from_count() {
         // Check near the boundaries
         assert_eq!(Sequence::from_block_count(0), Sequence(0));
         assert_eq!(Sequence::from_block_count(1), Sequence(1));
