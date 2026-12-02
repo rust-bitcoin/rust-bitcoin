@@ -639,6 +639,28 @@ fn parsing_satoshi_decimal_errors() {
 }
 
 #[test]
+fn parsing_zeros_past_precision() {
+    use super::Denomination as D;
+
+    let p = Amount::from_str_in;
+    let sp = SignedAmount::from_str_in;
+
+    assert_eq!(p("1.000000000", D::Bitcoin), Ok(sat(100_000_000)));
+    assert_eq!(p("1.00000000_0", D::Bitcoin), Ok(sat(100_000_000)));
+    assert_eq!(sp("-1.000000000", D::Bitcoin), Ok(ssat(-100_000_000)));
+    assert_eq!(p("1.000000", D::MilliBitcoin), Ok(sat(100_000)));
+    assert_eq!(p("1.000", D::Bit), Ok(sat(100)));
+    assert_eq!(
+        p("1.000000001", D::Bitcoin),
+        Err(amt_err(ParseAmountErrorInner::TooPrecise(TooPreciseError { position: 10 })))
+    );
+    assert_eq!(
+        p("1.0000000001", D::Bitcoin),
+        Err(amt_err(ParseAmountErrorInner::TooPrecise(TooPreciseError { position: 11 })))
+    );
+}
+
+#[test]
 #[cfg(feature = "alloc")]
 fn to_string() {
     use super::Denomination as D;
