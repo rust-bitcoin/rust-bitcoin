@@ -24,7 +24,7 @@ CRATES="$(cd "$SCAN_DIR" && cargo metadata --no-deps --format-version 1 | jq -j 
 
 for crate in $CRATES;
 do
-	if echo "$crate" | grep -qE "$excluded_crates";
+	if grep -qE "$excluded_crates" <<< "$crate";
 	then
 		continue
 	fi

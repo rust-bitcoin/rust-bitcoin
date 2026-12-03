@@ -11,7 +11,7 @@ target_features="$(rustc --print target-features | awk '{ if ($1 == "") { exit 0
 for crate in $CRATES;
 do
 	# The secp256k1 crate cannot be miri-checked because of FFI, so we have to exclude it
-	if cargo tree --manifest-path "$crate/Cargo.toml" | grep -q secp256k1;
+	if cargo tree --manifest-path "$crate/Cargo.toml" | grep secp256k1 >/dev/null;
 	then
 		echo "$crate depends on secp256k1, skipping..." >&2
 		continue
