@@ -35,13 +35,15 @@ const MAX_LEN: usize = 65; // 64 for sig, 1B sighash flag
 
 /// A BIP-0340-0341 serialized Taproot signature with the corresponding hash type.
 #[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
-#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Signature {
     /// The underlying schnorr signature.
     pub signature: secp256k1::schnorr::Signature,
     /// The corresponding hash type.
     pub sighash_type: TapSighashType,
 }
+
+#[cfg(feature = "serde")]
+crate::serde_util::impl_signature_serde!(Signature, MAX_LEN);
 
 impl Signature {
     /// Deserializes the signature from a slice.
