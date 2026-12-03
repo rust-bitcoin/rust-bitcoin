@@ -18,7 +18,7 @@ default = ["std", "hex"]
 std = ["alloc", "base58/std", "hashes/std", "hex?/std", "internals/std", "network/std", "primitives/std", "secp256k1/std", "serde?/std"]
 rand = ["secp256k1/rand"]
 alloc = ["base58/alloc", "hashes/alloc", "hex?/alloc", "internals/alloc", "network/alloc", "primitives/alloc", "secp256k1/alloc", "serde?/alloc"]
-serde = ["dep:serde", "hashes/serde", "internals/serde", "secp256k1/serde"]
+serde = ["dep:hex", "dep:serde", "hashes/serde", "internals/serde", "secp256k1/serde"]
 arbitrary = ["dep:arbitrary", "secp256k1/arbitrary"]
 hex = ["dep:hex", "hashes/hex", "primitives/hex"]
 

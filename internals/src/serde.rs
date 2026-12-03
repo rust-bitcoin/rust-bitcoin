@@ -46,7 +46,7 @@ where
 
 /// Deserializes bytes with a fallible slice conversion.
 #[derive(Debug)]
-pub struct BytesVisitor<F> {
+pub struct BytesVisitor<F, const MAX_LEN: usize = 0> {
     expecting: &'static str,
     parse: F,
 }
@@ -54,9 +54,15 @@ pub struct BytesVisitor<F> {
 impl<F> BytesVisitor<F> {
     /// Constructs a visitor with an input description and a function that parses the bytes.
     pub const fn new(expecting: &'static str, parse: F) -> Self { Self { expecting, parse } }
+
+    /// Limits the byte length and accepts byte sequences of up to `N` bytes.
+    /// A zero limit keeps the visitor in its original unbounded slice mode.
+    pub fn with_max_len<const N: usize>(self) -> BytesVisitor<F, N> {
+        BytesVisitor { expecting: self.expecting, parse: self.parse }
+    }
 }
 
-impl<T, ParseError, F> de::Visitor<'_> for BytesVisitor<F>
+impl<T, ParseError, F, const MAX_LEN: usize> de::Visitor<'_> for BytesVisitor<F, MAX_LEN>
 where
     F: FnOnce(&[u8]) -> Result<T, ParseError>,
     ParseError: fmt::Display,
@@ -66,6 +72,9 @@ where
     fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result { f.write_str(self.expecting) }
 
     fn visit_bytes<E: de::Error>(self, value: &[u8]) -> Result<T, E> {
+        if MAX_LEN != 0 && value.len() > MAX_LEN {
+            return Err(E::invalid_length(value.len(), &self));
+        }
         (self.parse)(value).map_err(E::custom)
     }
 }
