@@ -1821,6 +1821,31 @@ mod test {
 
     #[test]
     #[cfg(feature = "serde")]
+    fn tap_tweak_hash_serde_scalar_range() {
+        use serde_test::{assert_de_tokens_error, Compact, Readable};
+
+        const MAX_SCALAR: &str = "fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364140";
+        const MAX_SCALAR_BYTES: [u8; 32] = hex::hex!(MAX_SCALAR);
+        const CURVE_ORDER: &str =
+            "fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141";
+        const INVALID_SCALAR: &str = "invalid value: byte array, expected a valid secp256k1 scalar";
+
+        let hash = TapTweakHash::from_byte_array(MAX_SCALAR_BYTES);
+        assert_tokens(&hash.readable(), &[Token::Str(MAX_SCALAR)]);
+        assert_tokens(&hash.compact(), &[Token::Bytes(&MAX_SCALAR_BYTES)]);
+
+        assert_de_tokens_error::<Readable<TapTweakHash>>(
+            &[Token::Str(CURVE_ORDER)],
+            INVALID_SCALAR,
+        );
+        assert_de_tokens_error::<Compact<TapTweakHash>>(
+            &[Token::Bytes(&secp256k1::constants::CURVE_ORDER)],
+            INVALID_SCALAR,
+        );
+    }
+
+    #[test]
+    #[cfg(feature = "serde")]
     fn merkle_branch_serde() {
         let hash1 = TapNodeHash::from_byte_array(
             "03ba2a4dcd914fed29a1c630c7e811271b081a0e2f2f52cf1c197583dfd46c1b"
