@@ -638,7 +638,30 @@ impl LegacyPublicKey {
         Self::from_secp_uncompressed(key)
     }
 
-    /// Serializes the public key to bytes.
+    /// Serializes the public key in its compressed or uncompressed form.
+    ///
+    /// The returned [`SerializedLegacyPublicKey`] can be used as a sort key to order public keys
+    /// lexicographically by their serialized bytes, as Bitcoin Core does for `sortedmulti()`.
+    /// When all keys are compressed, this gives [BIP-0067] ordering.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// # #[cfg(feature = "hex")] {
+    /// use bitcoin_crypto::key::LegacyPublicKey;
+    ///
+    /// let pk = |s: &str| s.parse::<LegacyPublicKey>().unwrap();
+    /// let even = pk("028bde91b10013e08949a318018fedbd896534a549a278e220169ee2a36517c7aa");
+    /// let odd = pk("038f47dcd43ba6d97fc9ed2e3bba09b175a45fac55f0683e8cf771e8ced4572354");
+    /// let uncompressed = pk("04c4b0bbb339aa236bff38dbe6a451e111972a7909a126bc424013cba2ec33bc38e98ac269ffe028345c31ac8d0a365f29c8f7e7cfccac72f84e1acd02bc554f35");
+    ///
+    /// let mut keys = [uncompressed, odd, even];
+    /// keys.sort_unstable_by_key(|key| key.serialize());
+    /// assert_eq!(keys, [even, odd, uncompressed]);
+    /// # }
+    /// ```
+    ///
+    /// [BIP-0067]: <https://github.com/bitcoin/bips/blob/master/bip-0067.mediawiki>
     #[inline]
     pub fn serialize(self) -> SerializedLegacyPublicKey {
         if self.compressed() {
@@ -758,6 +781,8 @@ impl LegacyPublicKey {
     /// assert_eq!(unsorted, sorted);
     /// # }
     /// ```
+    #[deprecated(since = "TBD", note = "use `LegacyPublicKey::serialize` instead")]
+    #[allow(deprecated_in_future)]
     #[inline]
     pub fn to_sort_key(self) -> SortKey {
         let buf = ArrayVec::from_slice(&self.serialize());
@@ -863,6 +888,7 @@ impl fmt::Display for LegacyPublicKey {
 }
 
 /// An opaque return type for [`LegacyPublicKey::to_sort_key`].
+#[deprecated(since = "TBD", note = "use `SerializedLegacyPublicKey` instead")]
 #[derive(Debug, Hash, PartialEq, Eq, PartialOrd, Ord, Clone, Copy)]
 pub struct SortKey(ArrayVec<u8, 65>);
 
@@ -925,7 +951,6 @@ impl FullPublicKey {
     /// As the type name suggests, the key is serialized in compressed format.
     ///
     /// Note that this can be used as a sort key to get BIP-0067-compliant sorting.
-    /// That's why this type doesn't have the `to_sort_key` method - it would duplicate this one.
     #[inline]
     pub fn to_bytes(self) -> [u8; 33] { self.to_inner().serialize() }
 
@@ -2311,24 +2336,20 @@ mod tests {
 
     #[test]
     #[cfg(feature = "hex")]
-    fn pubkey_to_sort_key() {
+    fn pubkey_serialize() {
         let key1 = "02ff12471208c14bd580709cb2358d98975247d8765f92bc25eab3b2763ed605f8"
             .parse::<LegacyPublicKey>()
             .unwrap();
         let key2 = key1.with_compressedness(false);
-        let arrayvec1 = ArrayVec::from_slice(
-            &hex::decode_to_array::<33>(
-                "02ff12471208c14bd580709cb2358d98975247d8765f92bc25eab3b2763ed605f8",
-            )
-            .unwrap(),
-        );
-        let expected1 = SortKey(arrayvec1);
-        let arrayvec2 = ArrayVec::from_slice(&hex::decode_to_array::<65>(
+        let expected1 = hex::decode_to_array::<33>(
+            "02ff12471208c14bd580709cb2358d98975247d8765f92bc25eab3b2763ed605f8",
+        )
+        .unwrap();
+        let expected2 = hex::decode_to_array::<65>(
             "04ff12471208c14bd580709cb2358d98975247d8765f92bc25eab3b2763ed605f81794e7f3d5e420641a3bc690067df5541470c966cbca8c694bf39aa16d836918",
-        ).unwrap());
-        let expected2 = SortKey(arrayvec2);
-        assert_eq!(key1.to_sort_key(), expected1);
-        assert_eq!(key2.to_sort_key(), expected2);
+        ).unwrap();
+        assert_eq!(&*key1.serialize(), &expected1);
+        assert_eq!(&*key2.serialize(), &expected2);
     }
 
     #[test]
@@ -2438,7 +2459,7 @@ mod tests {
             },
         ];
         for mut vector in vectors {
-            vector.input.sort_by_cached_key(|k| LegacyPublicKey::to_sort_key(*k));
+            vector.input.sort_by_cached_key(|key| key.serialize());
             assert_eq!(vector.input, vector.expect);
         }
     }
