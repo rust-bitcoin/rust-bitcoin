@@ -580,7 +580,7 @@ impl crate::serde::Serialize for U256 {
 #[cfg(feature = "serde")]
 impl<'de> crate::serde::Deserialize<'de> for U256 {
     fn deserialize<D: crate::serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        use crate::serde::de;
+        use crate::serde::{de, ByteArrayVisitor};
 
         if d.is_human_readable() {
             struct HexVisitor;
@@ -606,25 +606,7 @@ impl<'de> crate::serde::Deserialize<'de> for U256 {
             }
             d.deserialize_str(HexVisitor)
         } else {
-            struct BytesVisitor;
-
-            impl de::Visitor<'_> for BytesVisitor {
-                type Value = U256;
-
-                fn expecting(&self, f: &mut core::fmt::Formatter) -> core::fmt::Result {
-                    f.write_str("a sequence of bytes")
-                }
-
-                fn visit_bytes<E>(self, v: &[u8]) -> Result<Self::Value, E>
-                where
-                    E: de::Error,
-                {
-                    let b = v.try_into().map_err(|_| de::Error::invalid_length(v.len(), &self))?;
-                    Ok(U256::from_be_bytes(b))
-                }
-            }
-
-            d.deserialize_bytes(BytesVisitor)
+            d.deserialize_bytes(ByteArrayVisitor::default()).map(Self::from_be_bytes)
         }
     }
 }

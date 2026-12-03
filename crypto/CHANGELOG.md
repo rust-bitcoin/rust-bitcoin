@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Change the Serde representation of ECDSA and Taproot signatures to their Bitcoin
+  signature encoding, expressed as hex strings in human-readable formats and bytes
+  in binary formats. Previously stored Serde data uses the two-field struct format.
+
 ## [0.4.0] - 2026-11-03
 
 - Remove uses of `Index` on `secp256k1::SecretKey` [#6871](https://github.com/rust-bitcoin/rust-bitcoin/pull/6871)

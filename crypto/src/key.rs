@@ -96,12 +96,8 @@ mod x_only_public_key {
 }
 
 mod keypair {
-    #[cfg(feature = "serde")]
-    use serde::{Deserialize, Serialize};
-
     /// A Bitcoin secret and public key pair.
     #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
-    #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
     pub struct Keypair(secp256k1::Keypair);
 
     impl Keypair {
@@ -253,9 +249,6 @@ mod tweaked_public_key {
 }
 
 mod tweaked_keypair {
-    #[cfg(feature = "serde")]
-    use serde::{Deserialize, Serialize};
-
     use super::Keypair;
 
     /// Tweaked BIP-0340 key pair.
@@ -275,8 +268,6 @@ mod tweaked_keypair {
     /// # }
     /// ```
     #[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
-    #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-    #[cfg_attr(feature = "serde", serde(transparent))]
     pub struct TweakedKeypair(Keypair);
 
     impl TweakedKeypair {
@@ -1251,6 +1242,30 @@ impl FromStr for WifKey {
 }
 
 #[cfg(feature = "serde")]
+impl serde::Serialize for Keypair {
+    #[inline]
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        self.as_inner().serialize(s)
+    }
+}
+
+#[cfg(feature = "serde")]
+impl<'de> serde::Deserialize<'de> for Keypair {
+    #[inline]
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        secp256k1::Keypair::deserialize(d).map(Self::from_secp)
+    }
+}
+
+#[cfg(feature = "serde")]
+impl serde::Serialize for TweakedKeypair {
+    #[inline]
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        self.as_keypair().serialize(s)
+    }
+}
+
+#[cfg(feature = "serde")]
 #[cfg(feature = "alloc")]
 impl serde::Serialize for WifKey {
     #[inline]
@@ -1530,59 +1545,12 @@ impl serde::Serialize for LegacyPublicKey {
 impl<'de> serde::Deserialize<'de> for LegacyPublicKey {
     #[inline]
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        use internals::serde::{BytesVisitor, HexVisitor};
+
         if d.is_human_readable() {
-            struct HexVisitor;
-
-            impl serde::de::Visitor<'_> for HexVisitor {
-                type Value = LegacyPublicKey;
-
-                #[inline]
-                fn expecting(&self, formatter: &mut core::fmt::Formatter) -> core::fmt::Result {
-                    formatter.write_str("an ASCII hex string")
-                }
-
-                #[inline]
-                fn visit_bytes<E>(self, v: &[u8]) -> Result<Self::Value, E>
-                where
-                    E: serde::de::Error,
-                {
-                    if let Ok(hex) = core::str::from_utf8(v) {
-                        hex.parse::<LegacyPublicKey>().map_err(E::custom)
-                    } else {
-                        Err(E::invalid_value(::serde::de::Unexpected::Bytes(v), &self))
-                    }
-                }
-
-                #[inline]
-                fn visit_str<E>(self, v: &str) -> Result<Self::Value, E>
-                where
-                    E: serde::de::Error,
-                {
-                    v.parse::<LegacyPublicKey>().map_err(E::custom)
-                }
-            }
-            d.deserialize_str(HexVisitor)
+            d.deserialize_str(HexVisitor::<Self>::default())
         } else {
-            struct BytesVisitor;
-
-            impl serde::de::Visitor<'_> for BytesVisitor {
-                type Value = LegacyPublicKey;
-
-                #[inline]
-                fn expecting(&self, formatter: &mut core::fmt::Formatter) -> core::fmt::Result {
-                    formatter.write_str("a bytestring")
-                }
-
-                #[inline]
-                fn visit_bytes<E>(self, v: &[u8]) -> Result<Self::Value, E>
-                where
-                    E: serde::de::Error,
-                {
-                    LegacyPublicKey::from_slice(v).map_err(E::custom)
-                }
-            }
-
-            d.deserialize_bytes(BytesVisitor)
+            d.deserialize_bytes(BytesVisitor::new("a bytestring", Self::from_slice))
         }
     }
 }
@@ -1605,60 +1573,13 @@ impl serde::Serialize for FullPublicKey {
 impl<'de> serde::Deserialize<'de> for FullPublicKey {
     #[inline]
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        use internals::serde::{ByteArrayVisitor, HexVisitor};
+
         if d.is_human_readable() {
-            struct HexVisitor;
-
-            impl serde::de::Visitor<'_> for HexVisitor {
-                type Value = FullPublicKey;
-
-                #[inline]
-                fn expecting(&self, formatter: &mut core::fmt::Formatter) -> core::fmt::Result {
-                    formatter.write_str("a 66 digits long ASCII hex string")
-                }
-
-                #[inline]
-                fn visit_bytes<E>(self, v: &[u8]) -> Result<Self::Value, E>
-                where
-                    E: serde::de::Error,
-                {
-                    if let Ok(hex) = core::str::from_utf8(v) {
-                        hex.parse::<FullPublicKey>().map_err(E::custom)
-                    } else {
-                        Err(E::invalid_value(::serde::de::Unexpected::Bytes(v), &self))
-                    }
-                }
-
-                #[inline]
-                fn visit_str<E>(self, v: &str) -> Result<Self::Value, E>
-                where
-                    E: serde::de::Error,
-                {
-                    v.parse::<FullPublicKey>().map_err(E::custom)
-                }
-            }
-            d.deserialize_str(HexVisitor)
+            d.deserialize_str(HexVisitor::<Self>::new("a 66 digits long ASCII hex string"))
         } else {
-            struct BytesVisitor;
-
-            impl serde::de::Visitor<'_> for BytesVisitor {
-                type Value = FullPublicKey;
-
-                #[inline]
-                fn expecting(&self, formatter: &mut core::fmt::Formatter) -> core::fmt::Result {
-                    formatter.write_str("a bytestring")
-                }
-
-                #[inline]
-                fn visit_bytes<E>(self, v: &[u8]) -> Result<Self::Value, E>
-                where
-                    E: serde::de::Error,
-                {
-                    let arr = v.try_into().map_err(E::custom)?;
-                    FullPublicKey::from_bytes(arr).map_err(E::custom)
-                }
-            }
-
-            d.deserialize_bytes(BytesVisitor)
+            d.deserialize_bytes(ByteArrayVisitor::default())
+                .and_then(|bytes| Self::from_bytes(bytes).map_err(serde::de::Error::custom))
         }
     }
 }

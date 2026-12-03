@@ -18,7 +18,7 @@ default = ["std", "hex"]
 std = ["alloc", "base58/std", "hashes/std", "hex?/std", "internals/std", "network/std", "primitives/std", "secp256k1/std", "serde?/std"]
 rand = ["secp256k1/rand"]
 alloc = ["base58/alloc", "hashes/alloc", "hex?/alloc", "internals/alloc", "network/alloc", "primitives/alloc", "secp256k1/alloc", "serde?/alloc"]
-serde = ["dep:serde", "hashes/serde", "internals/serde", "secp256k1/serde"]
+serde = ["dep:hex", "dep:serde", "hashes/serde", "internals/serde", "secp256k1/serde"]
 arbitrary = ["dep:arbitrary", "secp256k1/arbitrary"]
 hex = ["dep:hex", "hashes/hex", "primitives/hex"]
 
@@ -33,9 +33,10 @@ secp256k1 = { version = "0.33.0", default-features = false }
 
 arbitrary = { version = "1.4.1", optional = true }
 hex = { package = "hex-conservative", version = "1.1.0", default-features = false, optional = true }
-serde = { version = "1.0.195", default-features = false, features = ["derive"], optional = true }
+serde = { version = "1.0.195", default-features = false, optional = true }
 
 [dev-dependencies]
+serde = { version = "1.0.195", default-features = false, features = ["derive"] }
 serde_test = "1.0.19"
 
 [package.metadata.docs.rs]
