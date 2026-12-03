@@ -84,7 +84,7 @@ impl std::error::Error for IsSatisfiedByError {
 /// [`is_satisfied_by_height`]: super::LockTime::is_satisfied_by_height
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum IsSatisfiedByHeightError {
-    /// Satisfaction of the lock height value failed.
+    /// Satisfaction of the lock count value failed.
     Satisfaction(InvalidHeightError),
     /// Tried to satisfy a lock by time locktime using a block height.
     Incompatible(IncompatibleHeightError),
@@ -184,7 +184,7 @@ impl std::error::Error for IsSatisfiedByTimeError {
     }
 }
 
-/// Error returned when [`is_satisfied_by_time`] fails with a block height.
+/// Error returned when [`is_satisfied_by_time`] fails with a block count.
 ///
 /// [`is_satisfied_by_time`]: super::LockTime::is_satisfied_by_time
 #[derive(Debug, Clone, PartialEq, Eq)]
