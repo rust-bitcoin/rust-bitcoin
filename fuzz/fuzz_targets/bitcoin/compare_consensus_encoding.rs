@@ -164,6 +164,22 @@ fn v1_network_message_should_skip(data: &[u8]) -> bool {
         .is_some_and(|command| MASTER_ONLY.contains(&command.trim_end_matches('\0')))
 }
 
+/// Returns `true` if `data`, interpreted as a `Reject` message, has a message
+/// type other than "tx" or "block".
+///
+/// The new decoder omits the hash for messages that don't carry extra transaction
+/// or block data. The old bitcoin 0.32 decoder always expects a 32-byte hash,
+/// so this comparison would always fail on these inputs.
+fn reject_should_skip(data: &[u8]) -> bool {
+    (|| -> Option<bool> {
+        let mut rest = data;
+        let msg_len = read_compact_size(&mut rest)? as usize;
+        let message = std::str::from_utf8(rest.get(..msg_len)?).ok()?;
+        Some(message != "tx" && message != "block")
+    })()
+    .unwrap_or(false)
+}
+
 #[rustfmt::skip] // rustfmt butchers all of these with inconsistent newlines.
 fn do_test(data: &[u8]) {
     compare_encoding!(data, Block);
@@ -210,7 +226,9 @@ fn do_test(data: &[u8]) {
     compare_encoding!(data, p2p::message_filter::GetCFilters, bitcoin_0_32::p2p::message_filter::GetCFilters);
     compare_encoding!(data, p2p::message_filter::FilterHash, bitcoin_0_32::bip158::FilterHash);
     compare_encoding!(data, p2p::message_filter::FilterHeader, bitcoin_0_32::bip158::FilterHeader);
-    compare_encoding!(data, p2p::message_network::Reject, bitcoin_0_32::p2p::message_network::Reject);
+    if !reject_should_skip(data) {
+        compare_encoding!(data, p2p::message_network::Reject, bitcoin_0_32::p2p::message_network::Reject);
+    }
     compare_encoding!(data, p2p::message_network::RejectReason, bitcoin_0_32::p2p::message_network::RejectReason);
     compare_encoding!(data, p2p::message_network::VersionMessage, bitcoin_0_32::p2p::message_network::VersionMessage);
 
