@@ -99,6 +99,11 @@ Note, can use this exact doc format.
 E.g for any `units::Foo`, there will be a `primitives::Foo`, and `bitcoin::Foo`. This goes for all
 types and modules.
 
+This makes `bitcoin` a facade over `primitives` and `units`, so its API stays continuous while code
+moves into the smaller crates. The mirrored paths do not replace the crate re-exports required by
+[pub extern crates](#pub-extern-crates): `primitives` also re-exports `units`, and `bitcoin`
+re-exports `primitives`.
+
 For these three crates:
 
 - Non-error re-exports use `doc(inline)`.
