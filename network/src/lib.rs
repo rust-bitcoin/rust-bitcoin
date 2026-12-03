@@ -214,7 +214,8 @@ impl<'de> Deserialize<'de> for Network {
             where
                 E: serde::de::Error,
             {
-                Network::from_str(value).map_err(E::custom)
+                Network::from_str(value)
+                    .map_err(|_| E::invalid_value(serde::de::Unexpected::Str(value), &self))
             }
         }
 

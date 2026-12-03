@@ -13,11 +13,12 @@
 //! In non-human-readable formats (like bincode), raw bytes are used.
 
 use core::fmt;
-use core::marker::PhantomData;
 
 use hex::DisplayHex as _;
+use internals::serde::BytesVisitor;
 use serde::{de, Deserializer, Serializer};
 
+use crate::error::{DecodeError, FromHexErrorInner};
 use crate::{Decode, Encode, Encoder as _};
 
 /// Serializes a type as a consensus-encoded hex string.
@@ -71,40 +72,28 @@ where
         use serde::Deserialize;
 
         let hex_str = String::deserialize(d)?;
-        crate::decode_from_hex(&hex_str)
-            .map_err(|_| de::Error::custom("failed to decode hex string"))
+        crate::decode_from_hex(&hex_str).map_err(|err| match &err.0 {
+            FromHexErrorInner::OddLength(err) => de::Error::invalid_length(
+                err.length(),
+                &"a hex string with an even number of digits",
+            ),
+            FromHexErrorInner::InvalidChar(_) => de::Error::invalid_value(
+                de::Unexpected::Str(&hex_str),
+                &"a string containing only valid hexadecimal characters",
+            ),
+            FromHexErrorInner::Decode(err) => de::Error::custom(decode_error_message(err)),
+        })
     } else {
-        // For non-human-readable formats, deserialize from bytes
-        struct BytesVisitor<T>(PhantomData<T>);
+        d.deserialize_bytes(BytesVisitor::new("a byte array", |bytes: &[u8]| {
+            crate::decode_from_slice(bytes).map_err(|err| decode_error_message(&err))
+        }))
+    }
+}
 
-        impl<'de, T> serde::de::Visitor<'de> for BytesVisitor<T>
-        where
-            T: Decode,
-        {
-            type Value = T;
-
-            fn expecting(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
-                formatter.write_str("a byte array")
-            }
-
-            fn visit_bytes<E>(self, v: &[u8]) -> Result<Self::Value, E>
-            where
-                E: serde::de::Error,
-            {
-                crate::decode_from_slice(v)
-                    .map_err(|_| serde::de::Error::custom("failed to decode from bytes"))
-            }
-
-            fn visit_byte_buf<E>(self, v: alloc::vec::Vec<u8>) -> Result<Self::Value, E>
-            where
-                E: serde::de::Error,
-            {
-                crate::decode_from_slice(&v)
-                    .map_err(|_| serde::de::Error::custom("failed to decode from bytes"))
-            }
-        }
-
-        d.deserialize_bytes(BytesVisitor(PhantomData))
+fn decode_error_message<E>(err: &DecodeError<E>) -> &'static str {
+    match err {
+        DecodeError::Parse(_) => "invalid consensus encoding",
+        DecodeError::Unconsumed(_) => "trailing bytes after consensus-encoded value",
     }
 }
 
