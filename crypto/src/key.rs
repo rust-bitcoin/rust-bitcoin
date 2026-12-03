@@ -370,6 +370,28 @@ impl Borrow<[u8]> for SerializedLegacyPublicKey {
     fn borrow(&self) -> &[u8] { self }
 }
 
+#[cfg(feature = "hex")]
+impl fmt::Display for SerializedLegacyPublicKey {
+    #[inline]
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result { fmt::LowerHex::fmt(self, f) }
+}
+
+#[cfg(feature = "hex")]
+impl fmt::LowerHex for SerializedLegacyPublicKey {
+    #[inline]
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        fmt::LowerHex::fmt(&self.as_hex(), f)
+    }
+}
+
+#[cfg(feature = "hex")]
+impl fmt::UpperHex for SerializedLegacyPublicKey {
+    #[inline]
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        fmt::UpperHex::fmt(&self.as_hex(), f)
+    }
+}
+
 impl XOnlyPublicKey {
     /// Constructs an x-only public key from a keypair.
     ///
@@ -859,7 +881,7 @@ impl From<FullPublicKey> for LegacyPublicKey {
 #[cfg(feature = "hex")]
 impl fmt::Display for LegacyPublicKey {
     #[inline]
-    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result { self.serialize().as_hex().fmt(f) }
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result { self.serialize().fmt(f) }
 }
 
 /// An opaque return type for [`LegacyPublicKey::to_sort_key`].
@@ -1743,8 +1765,28 @@ impl From<&Self> for SerializedXOnlyPublicKey {
 #[cfg(feature = "hex")]
 impl fmt::Debug for SerializedXOnlyPublicKey {
     #[inline]
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        self.as_byte_array().as_hex().fmt(f)
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result { fmt::Display::fmt(self, f) }
+}
+
+#[cfg(feature = "hex")]
+impl fmt::Display for SerializedXOnlyPublicKey {
+    #[inline]
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result { fmt::LowerHex::fmt(self, f) }
+}
+
+#[cfg(feature = "hex")]
+impl fmt::LowerHex for SerializedXOnlyPublicKey {
+    #[inline]
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        fmt::LowerHex::fmt(&self.as_byte_array().as_hex(), f)
+    }
+}
+
+#[cfg(feature = "hex")]
+impl fmt::UpperHex for SerializedXOnlyPublicKey {
+    #[inline]
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        fmt::UpperHex::fmt(&self.as_byte_array().as_hex(), f)
     }
 }
 
