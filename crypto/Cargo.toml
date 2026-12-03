@@ -33,9 +33,10 @@ secp256k1 = { version = "0.33.0", default-features = false }
 
 arbitrary = { version = "1.4.1", optional = true }
 hex = { package = "hex-conservative", version = "1.1.0", default-features = false, optional = true }
-serde = { version = "1.0.195", default-features = false, features = ["derive"], optional = true }
+serde = { version = "1.0.195", default-features = false, optional = true }
 
 [dev-dependencies]
+serde = { version = "1.0.195", default-features = false, features = ["derive"] }
 serde_test = "1.0.19"
 
 [package.metadata.docs.rs]
