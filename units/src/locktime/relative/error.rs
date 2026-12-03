@@ -8,6 +8,7 @@ use core::fmt;
 use internals::write_err;
 
 use super::{NumberOf512Seconds, NumberOfBlocks};
+use crate::{BlockHeight, BlockMtp};
 
 /// Error returned when a sequence number is parsed as a lock time, but its
 /// "disable" flag is set.
@@ -254,9 +255,9 @@ impl std::error::Error for TimeOverflowError {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct InvalidHeightError {
     /// The `chain_tip` argument.
-    pub(crate) chain_tip: crate::BlockHeight,
+    pub(crate) chain_tip: BlockHeight,
     /// The `utxo_mined_at` argument.
-    pub(crate) utxo_mined_at: crate::BlockHeight,
+    pub(crate) utxo_mined_at: BlockHeight,
 }
 
 impl From<Infallible> for InvalidHeightError {
@@ -287,9 +288,9 @@ impl std::error::Error for InvalidHeightError {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct InvalidTimeError {
     /// The `chain_tip` argument.
-    pub(crate) chain_tip: crate::BlockMtp,
+    pub(crate) chain_tip: BlockMtp,
     /// The `utxo_prev_block_mtp` argument.
-    pub(crate) utxo_prev_block_mtp: crate::BlockMtp,
+    pub(crate) utxo_prev_block_mtp: BlockMtp,
 }
 
 impl From<Infallible> for InvalidTimeError {
