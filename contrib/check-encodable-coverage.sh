@@ -121,8 +121,8 @@ find_missing_types() {
     local missing=""
 
     for type in $new_types; do
-        if ! echo "$fuzz_types" | grep -qw "$type"; then
-            if [ -z "$exclusions" ] || ! echo "$exclusions" | grep -qw "$type"; then
+        if ! grep -qw "$type" <<< "$fuzz_types"; then
+            if [ -z "$exclusions" ] || ! grep -qw "$type" <<< "$exclusions"; then
                 missing="$missing $type"
             fi
         fi
