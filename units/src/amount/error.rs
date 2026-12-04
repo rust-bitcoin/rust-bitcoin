@@ -158,18 +158,18 @@ impl OutOfRangeError {
 
     #[cfg(test)]
     #[inline]
-    pub(crate) fn too_small() -> Self {
+    pub(crate) fn signed_too_small() -> Self {
         Self {
-            // implied - negative() is used for the other
+            // implied - unsigned_too_small() is used for the other
             is_signed: true,
             is_greater_than_max: false,
         }
     }
 
     #[inline]
-    pub(crate) fn negative() -> Self {
+    pub(crate) fn unsigned_too_small() -> Self {
         Self {
-            // implied - too_small() is used for the other
+            // implied - signed_too_small() is used for the other
             is_signed: false,
             is_greater_than_max: false,
         }
