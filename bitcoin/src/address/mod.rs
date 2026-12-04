@@ -1322,6 +1322,56 @@ mod tests {
     }
 
     #[test]
+    fn is_related_to_pubkey_witness_versions() {
+        let pubkey = "0347ff3dacd07a1f43805ec6808e801505a6e18245178609972a68afbc2777ff2b"
+            .parse::<PublicKey>()
+            .unwrap();
+        let xonly = XOnlyPublicKey::from(pubkey);
+
+        for version in [WitnessVersion::V0, WitnessVersion::V1, WitnessVersion::V13] {
+            let address = |bytes: &[u8]| {
+                let program = WitnessProgram::new(version, bytes).unwrap();
+                Address::from_witness_program(program, KnownHrp::Mainnet)
+            };
+            let key_hash_address = address(pubkey.pubkey_hash().as_byte_array());
+            assert_eq!(
+                key_hash_address.is_related_to_pubkey(&pubkey),
+                version == WitnessVersion::V0
+            );
+
+            let xonly_address = address(&xonly.serialize());
+            assert_eq!(xonly_address.is_related_to_pubkey(&pubkey), version == WitnessVersion::V1);
+            assert_eq!(
+                xonly_address.is_related_to_xonly_pubkey(&xonly),
+                version == WitnessVersion::V1
+            );
+        }
+    }
+
+    #[test]
+    fn is_related_to_pubkey_mismatched_hash() {
+        let pubkey = "0347ff3dacd07a1f43805ec6808e801505a6e18245178609972a68afbc2777ff2b"
+            .parse::<PublicKey>()
+            .unwrap();
+        let key_hash = pubkey.pubkey_hash();
+        let p2sh = Address::p2sh_from_hash(
+            ScriptHash::from_byte_array(key_hash.to_byte_array()),
+            Network::Bitcoin,
+        );
+        assert!(!p2sh.is_related_to_pubkey(&pubkey));
+
+        let redeem_hash = segwit_redeem_hash(&key_hash);
+        let p2pkh = Address::p2pkh(
+            PubkeyHash::from_byte_array(redeem_hash.to_byte_array()),
+            Network::Bitcoin,
+        );
+        assert!(!p2pkh.is_related_to_pubkey(&pubkey));
+        let program = WitnessProgram::new(WitnessVersion::V0, redeem_hash.as_byte_array()).unwrap();
+        assert!(!Address::from_witness_program(program, KnownHrp::Mainnet)
+            .is_related_to_pubkey(&pubkey));
+    }
+
+    #[test]
     fn test_fail_address_from_script() {
         use crate::witness_program;
 
