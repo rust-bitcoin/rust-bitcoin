@@ -619,7 +619,7 @@ fn p_consistent_exports_units_types() {
 fn p_consistent_exports_units_amount() {
     use bitcoin_primitives::amount::{
         Amount, Denomination, Display, OutOfRangeError, ParseAmountError, ParseDenominationError,
-        ParseError, SignedAmount,
+        ParseError, SignedAmount, TooHighError, TooLowError,
     };
 }
 
@@ -629,7 +629,7 @@ fn p_consistent_exports_units_amount_error() {
     use bitcoin_primitives::amount::error::{
         InvalidCharacterError, MissingDenominationError, MissingDigitsError, OutOfRangeError,
         ParseAmountError, ParseDenominationError, ParseError, PossiblyConfusingDenominationError,
-        TooPreciseError, UnknownDenominationError,
+        TooHighError, TooLowError, TooPreciseError, UnknownDenominationError,
     };
 }
 

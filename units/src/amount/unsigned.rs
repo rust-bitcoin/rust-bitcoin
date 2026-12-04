@@ -17,13 +17,13 @@ use super::error::AmountDecoderError;
 use super::error::{ParseAmountErrorInner, ParseErrorInner};
 use super::{
     parse_signed_to_satoshi, split_amount_and_denomination, Denomination, Display, DisplayStyle,
-    OutOfRangeError, ParseAmountError, ParseError, SignedAmount,
+    OutOfRangeError, ParseAmountError, ParseError, SignedAmount, TooHighError, TooLowError,
 };
 use crate::result::{MathErrorKind, MathOp, NumOpError as E, NumOpResult};
 use crate::{parse_int, FeeRate, Weight};
 
 mod encapsulate {
-    use super::OutOfRangeError;
+    use super::TooHighError;
 
     /// An amount.
     ///
@@ -85,12 +85,12 @@ mod encapsulate {
         /// # let sat = 100_000;
         /// let amount = Amount::from_sat(sat)?;
         /// assert_eq!(amount.to_sat(), sat);
-        /// # Ok::<_, amount::OutOfRangeError>(())
+        /// # Ok::<_, amount::TooHighError>(())
         /// ```
         #[inline]
-        pub const fn from_sat(satoshi: u64) -> Result<Self, OutOfRangeError> {
+        pub const fn from_sat(satoshi: u64) -> Result<Self, TooHighError> {
             if satoshi > Self::MAX.to_sat() {
-                Err(OutOfRangeError { is_signed: false, is_greater_than_max: true })
+                Err(TooHighError)
             } else {
                 Ok(Self(satoshi))
             }
@@ -204,11 +204,14 @@ impl Amount {
         let (is_neg, amount) =
             parse_signed_to_satoshi(s, denom).map_err(|error| error.convert(false))?;
         if is_neg {
-            return Err(OutOfRangeError::negative())
+            return Err(OutOfRangeError::unsigned_too_small())
                 .map_err(ParseAmountErrorInner::OutOfRange)
                 .map_err(ParseAmountError);
         }
-        Self::try_from(amount).map_err(ParseAmountErrorInner::OutOfRange).map_err(ParseAmountError)
+        Self::try_from(amount)
+            .map_err(OutOfRangeError::TooLow)
+            .map_err(ParseAmountErrorInner::OutOfRange)
+            .map_err(ParseAmountError)
     }
 
     /// Parses amounts with denomination suffix as produced by [`Self::to_string_with_denomination`]
@@ -246,7 +249,7 @@ impl Amount {
     /// # use bitcoin_units::amount::{self, Amount, Denomination};
     /// let amount = Amount::from_sat(100_000)?;
     /// assert_eq!(amount.to_float_in(Denomination::Bitcoin), 0.001);
-    /// # Ok::<_, amount::OutOfRangeError>(())
+    /// # Ok::<_, amount::TooHighError>(())
     /// ```
     #[inline]
     #[cfg(feature = "alloc")]
@@ -267,7 +270,7 @@ impl Amount {
     /// # use bitcoin_units::amount::{self, Amount, Denomination};
     /// let amount = Amount::from_sat(100_000)?;
     /// assert_eq!(amount.to_btc(), amount.to_float_in(Denomination::Bitcoin));
-    /// # Ok::<_, amount::OutOfRangeError>(())
+    /// # Ok::<_, amount::TooHighError>(())
     /// ```
     #[inline]
     #[cfg(feature = "alloc")]
@@ -286,7 +289,7 @@ impl Amount {
     #[cfg(feature = "alloc")]
     pub fn from_float_in(value: f64, denom: Denomination) -> Result<Self, ParseAmountError> {
         if value < 0.0 {
-            return Err(OutOfRangeError::negative())
+            return Err(OutOfRangeError::unsigned_too_small())
                 .map_err(ParseAmountErrorInner::OutOfRange)
                 .map_err(ParseAmountError);
         }
@@ -306,7 +309,10 @@ impl Amount {
         let amount = parse_int::hex_u64_prefixed(s)
             .map_err(ParseAmountErrorInner::PrefixedHex)
             .map_err(ParseAmountError)?;
-        Self::from_sat(amount).map_err(ParseAmountErrorInner::OutOfRange).map_err(ParseAmountError)
+        Self::from_sat(amount)
+            .map_err(OutOfRangeError::TooHigh)
+            .map_err(ParseAmountErrorInner::OutOfRange)
+            .map_err(ParseAmountError)
     }
 
     /// Constructs a new [`Amount`] from an unprefixed hex string.
@@ -320,7 +326,10 @@ impl Amount {
         let amount = parse_int::hex_u64_unprefixed(s)
             .map_err(ParseAmountErrorInner::UnprefixedHex)
             .map_err(ParseAmountError)?;
-        Self::from_sat(amount).map_err(ParseAmountErrorInner::OutOfRange).map_err(ParseAmountError)
+        Self::from_sat(amount)
+            .map_err(OutOfRangeError::TooHigh)
+            .map_err(ParseAmountErrorInner::OutOfRange)
+            .map_err(ParseAmountError)
     }
 
     /// Constructs a new object that implements [`fmt::Display`] in the given [`Denomination`].
@@ -336,7 +345,7 @@ impl Amount {
     /// let mut output = String::new();
     /// let _ = write!(&mut output, "{}", amount.display_in(Denomination::Bitcoin));
     /// assert_eq!(output, "0.1");
-    /// # Ok::<_, amount::OutOfRangeError>(())
+    /// # Ok::<_, amount::TooHighError>(())
     /// ```
     #[inline]
     #[must_use]
@@ -373,7 +382,7 @@ impl Amount {
     /// # use bitcoin_units::amount::{self, Amount, Denomination};
     /// let amount = Amount::from_sat(10_000_000)?;
     /// assert_eq!(amount.to_string_in(Denomination::Bitcoin), "0.1");
-    /// # Ok::<_, amount::OutOfRangeError>(())
+    /// # Ok::<_, amount::TooHighError>(())
     /// ```
     #[inline]
     #[cfg(feature = "alloc")]
@@ -388,7 +397,7 @@ impl Amount {
     /// # use bitcoin_units::amount::{self, Amount, Denomination};
     /// let amount = Amount::from_sat(10_000_000)?;
     /// assert_eq!(amount.to_string_with_denomination(Denomination::Bitcoin), "0.1 BTC");
-    /// # Ok::<_, amount::OutOfRangeError>(())
+    /// # Ok::<_, amount::TooHighError>(())
     /// ```
     #[inline]
     #[cfg(feature = "alloc")]
@@ -507,7 +516,7 @@ impl Amount {
     /// let weight = Weight::from_wu(200);
     /// let fee_rate = amount.div_by_weight_ceil(weight).expect("valid fee rate");
     /// assert_eq!(fee_rate, FeeRate::from_sat_per_kwu_u32(50));
-    /// # Ok::<_, amount::OutOfRangeError>(())
+    /// # Ok::<_, amount::TooHighError>(())
     /// ```
     #[inline]
     pub const fn div_by_weight_ceil(self, weight: Weight) -> NumOpResult<FeeRate> {
@@ -633,7 +642,7 @@ impl FromStr for Amount {
 }
 
 impl TryFrom<SignedAmount> for Amount {
-    type Error = OutOfRangeError;
+    type Error = TooLowError;
 
     #[inline]
     fn try_from(value: SignedAmount) -> Result<Self, Self::Error> { value.to_unsigned() }
@@ -679,7 +688,7 @@ crate::decoder_newtype! {
     fn end(result: Result<[u8; 8], encoding::UnexpectedEofError>) -> Result<Amount, AmountDecoderError> {
         let value = result.map_err(AmountDecoderError::eof)?;
         let a = u64::from_le_bytes(value);
-        Amount::from_sat(a).map_err(AmountDecoderError::out_of_range)
+        Amount::from_sat(a).map_err(AmountDecoderError::too_high)
     }
 }
 
