@@ -530,7 +530,7 @@ impl SignedAmount {
     #[allow(clippy::missing_panics_doc)]
     pub fn to_unsigned(self) -> Result<Amount, OutOfRangeError> {
         if self.is_negative() {
-            Err(OutOfRangeError::negative())
+            Err(OutOfRangeError::unsigned_too_small())
         } else {
             // Cast ok, checked not negative above.
             Ok(Amount::from_sat(self.to_sat() as u64)

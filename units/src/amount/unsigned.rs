@@ -204,7 +204,7 @@ impl Amount {
         let (is_neg, amount) =
             parse_signed_to_satoshi(s, denom).map_err(|error| error.convert(false))?;
         if is_neg {
-            return Err(OutOfRangeError::negative())
+            return Err(OutOfRangeError::unsigned_too_small())
                 .map_err(ParseAmountErrorInner::OutOfRange)
                 .map_err(ParseAmountError);
         }
@@ -286,7 +286,7 @@ impl Amount {
     #[cfg(feature = "alloc")]
     pub fn from_float_in(value: f64, denom: Denomination) -> Result<Self, ParseAmountError> {
         if value < 0.0 {
-            return Err(OutOfRangeError::negative())
+            return Err(OutOfRangeError::unsigned_too_small())
                 .map_err(ParseAmountErrorInner::OutOfRange)
                 .map_err(ParseAmountError);
         }
