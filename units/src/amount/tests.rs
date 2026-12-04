@@ -98,7 +98,7 @@ fn from_str_zero() {
             Err(e) => assert_eq!(
                 e,
                 ParseError(ParseErrorInner::Amount(ParseAmountError(
-                    ParseAmountErrorInner::OutOfRange(OutOfRangeError::negative())
+                    ParseAmountErrorInner::OutOfRange(OutOfRangeError::unsigned_too_small())
                 )))
             ),
             Ok(_) => panic!("unsigned amount from {}", s),
@@ -279,7 +279,7 @@ fn amount_try_from_signed_amount() {
 #[test]
 fn from_sat_at_range_limits() {
     let too_big = OutOfRangeError::too_big;
-    let too_small = OutOfRangeError::too_small();
+    let too_small = OutOfRangeError::signed_too_small();
 
     assert_eq!(Amount::from_sat(21_000_000 * 100_000_000), Ok(Amount::MAX));
     assert_eq!(Amount::from_sat(21_000_000 * 100_000_000 + 1), Err(too_big(false)));
@@ -542,7 +542,7 @@ fn floating_point() {
     );
     assert_eq!(
         sf(-184_467_440_738.0, D::Bitcoin),
-        Err(amt_err(ParseAmountErrorInner::OutOfRange(OutOfRangeError::too_small())))
+        Err(amt_err(ParseAmountErrorInner::OutOfRange(OutOfRangeError::signed_too_small())))
     );
     assert_eq!(
         f(18_446_744_073_709_551_617.0, D::Satoshi),
@@ -1063,10 +1063,13 @@ fn from_str() {
         }))),
     );
 
-    case("-1 BTC", &Err(parse_err(ParseAmountErrorInner::OutOfRange(OutOfRangeError::negative()))));
+    case(
+        "-1 BTC",
+        &Err(parse_err(ParseAmountErrorInner::OutOfRange(OutOfRangeError::unsigned_too_small()))),
+    );
     case(
         "-0.0 BTC",
-        &Err(parse_err(ParseAmountErrorInner::OutOfRange(OutOfRangeError::negative()))),
+        &Err(parse_err(ParseAmountErrorInner::OutOfRange(OutOfRangeError::unsigned_too_small()))),
     );
     case(
         "0.123456789 BTC",
@@ -1086,7 +1089,7 @@ fn from_str() {
     );
     scase(
         "-21000001 BTC",
-        &Err(parse_err(ParseAmountErrorInner::OutOfRange(OutOfRangeError::too_small()))),
+        &Err(parse_err(ParseAmountErrorInner::OutOfRange(OutOfRangeError::signed_too_small()))),
     );
     scase(
         "21000001 BTC",
@@ -1094,7 +1097,7 @@ fn from_str() {
     );
     scase(
         "-2100000000000001 SAT",
-        &Err(parse_err(ParseAmountErrorInner::OutOfRange(OutOfRangeError::too_small()))),
+        &Err(parse_err(ParseAmountErrorInner::OutOfRange(OutOfRangeError::signed_too_small()))),
     );
     scase(
         "2100000000000001 SAT",
@@ -1247,7 +1250,7 @@ fn to_from_string_in() {
     // Test an overflow bug in `abs()`
     assert_eq!(
         sa_str(&SignedAmount::MIN.to_string_in(D::Satoshi), D::Bit),
-        Err(amt_err(ParseAmountErrorInner::OutOfRange(OutOfRangeError::too_small())))
+        Err(amt_err(ParseAmountErrorInner::OutOfRange(OutOfRangeError::signed_too_small())))
     );
 }
 
