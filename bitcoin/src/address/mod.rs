@@ -632,27 +632,27 @@ impl Address {
     /// ```
     pub fn to_qr_uri(&self) -> String { format!("bitcoin:{:#}", self) }
 
-    /// Returns true if the given pubkey is directly related to the address payload.
+    /// Returns `true` if the given public key matches this address.
     ///
-    /// This is determined by directly comparing the address payload with either the
-    /// hash of the given public key or the segwit redeem hash generated from the
-    /// given key. For taproot addresses, the supplied key is assumed to be tweaked
+    /// Checks the public key hash for P2PKH and P2WPKH, the hash of the P2WPKH redeem
+    /// script for P2SH, and the already-tweaked output key for Taproot. Returns `false`
+    /// for all other address types.
     pub fn is_related_to_pubkey(&self, pubkey: &PublicKey) -> bool {
-        let pubkey_hash = pubkey.pubkey_hash();
         let payload = self.payload_as_bytes();
-        let xonly_pubkey = XOnlyPublicKey::from(pubkey.inner);
-
-        (*pubkey_hash.as_byte_array() == *payload)
-            || (xonly_pubkey.serialize() == *payload)
-            || (*segwit_redeem_hash(&pubkey_hash).as_byte_array() == *payload)
+        match self.address_type() {
+            Some(AddressType::P2pkh | AddressType::P2wpkh) =>
+                payload == pubkey.pubkey_hash().as_byte_array(),
+            Some(AddressType::P2sh) =>
+                payload == segwit_redeem_hash(&pubkey.pubkey_hash()).as_byte_array(),
+            Some(AddressType::P2tr) => payload == XOnlyPublicKey::from(pubkey.inner).serialize(),
+            Some(AddressType::P2wsh | AddressType::P2a) | None => false,
+        }
     }
 
-    /// Returns true if the supplied xonly public key can be used to derive the address.
-    ///
-    /// This will only work for Taproot addresses. The Public Key is
-    /// assumed to have already been tweaked.
+    /// Returns `true` if this is a Taproot address with the supplied, already-tweaked output key.
     pub fn is_related_to_xonly_pubkey(&self, xonly_pubkey: &XOnlyPublicKey) -> bool {
-        xonly_pubkey.serialize() == *self.payload_as_bytes()
+        self.address_type() == Some(AddressType::P2tr)
+            && self.payload_as_bytes() == xonly_pubkey.serialize()
     }
 
     /// Returns true if the address creates a particular script
