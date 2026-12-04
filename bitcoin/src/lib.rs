@@ -178,7 +178,13 @@ pub type PublicKey = LegacyPublicKey;
 
 // Re-export modules directly from lower level crates
 #[doc(inline)]
-pub use key_expression::bip32;
+pub use ::key_expression::bip32;
+
+/// Key expressions for output descriptors.
+pub mod key_expression {
+    #[doc(inline)]
+    pub use ::key_expression::{ParsePublicKeyExpressionError, PublicKeyExpression};
+}
 
 #[doc(inline)]
 pub use crate::{
