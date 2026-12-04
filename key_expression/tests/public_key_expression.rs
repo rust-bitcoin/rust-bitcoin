@@ -2,7 +2,7 @@
 
 #![cfg(feature = "alloc")]
 
-use bitcoin_key_expression::key_expression::{ParsePublicKeyExpressionError, PublicKeyExpression};
+use bitcoin_key_expression::{ParsePublicKeyExpressionError, PublicKeyExpression};
 
 // These fixtures encode the secp256k1 generator from SEC 2 §2.4.1 and its negation.
 // https://www.secg.org/sec2-v2.pdf#page=13

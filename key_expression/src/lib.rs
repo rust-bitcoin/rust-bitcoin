@@ -39,4 +39,8 @@ include!("../include/newtype.rs");
 
 pub mod bip32;
 #[cfg(feature = "alloc")]
-pub mod key_expression;
+mod key_expression;
+
+#[cfg(feature = "alloc")]
+#[doc(inline)]
+pub use self::key_expression::{ParsePublicKeyExpressionError, PublicKeyExpression};

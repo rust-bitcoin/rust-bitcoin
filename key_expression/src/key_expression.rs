@@ -15,11 +15,8 @@ use arbitrary::{Arbitrary, Unstructured};
 use crypto::key::LegacyPublicKey;
 use crypto::secp256k1::XOnlyPublicKey;
 
-use crate::bip32::{KeyOrigin, RelativeDerivationPath};
-
-#[rustfmt::skip] // Keep the public re-export separate.
-#[doc(no_inline)]
 pub use self::error::ParsePublicKeyExpressionError;
+use crate::bip32::{KeyOrigin, RelativeDerivationPath};
 
 /// A single public key with optional origin information.
 ///
@@ -37,7 +34,7 @@ pub use self::error::ParsePublicKeyExpressionError;
 /// The example uses the secp256k1 generator from [SEC 2 §2.4.1] and a synthetic origin.
 ///
 /// ```
-/// use bitcoin_key_expression::key_expression::{ParsePublicKeyExpressionError, PublicKeyExpression};
+/// use bitcoin_key_expression::{ParsePublicKeyExpressionError, PublicKeyExpression};
 ///
 /// let key_hex = "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798";
 /// let expression: PublicKeyExpression = format!("[d34db33f/84h/0/1]{key_hex}").parse()?;
@@ -164,8 +161,7 @@ impl<'a> Arbitrary<'a> for PublicKeyExpression {
     }
 }
 
-/// Errors parsing key expressions.
-pub mod error {
+mod error {
     use core::convert::Infallible;
     use core::fmt;
 
