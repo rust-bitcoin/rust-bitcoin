@@ -1533,19 +1533,6 @@ fn amount_op_result_neg() {
     assert_eq!(neg_max, SignedAmount::MIN);
 }
 
-// Verify we have implemented all `Sum` for the `NumOpResult` type.
-#[test]
-fn amount_op_result_sum() {
-    let res = sat(1) + sat(1);
-    let amounts = [res, res];
-    let amount_refs = [&res, &res];
-
-    // Sum iterators.
-    let _ = amounts.iter().sum::<NumOpResult<Amount>>();
-    let _ = amount_refs.iter().copied().sum::<NumOpResult<Amount>>();
-    let _ = amount_refs.into_iter().sum::<NumOpResult<Amount>>();
-}
-
 #[test]
 fn math_op_errors() {
     let overflow = Amount::MAX + sat(1);

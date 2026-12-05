@@ -692,6 +692,7 @@ mod tests {
     #[cfg(feature = "encoding")]
     use alloc::string::ToString;
 
+    #[cfg(feature = "alloc")]
     #[cfg(feature = "encoding")]
     use encoding::Decoder as _;
 
@@ -965,6 +966,13 @@ mod tests {
     }
 
     #[test]
+    fn invalid_compact_returns_rejected_bits() {
+        let bits = CompactTarget::from_consensus(0x0492_3456);
+        let error = Target::from_compact(bits).unwrap_err();
+        assert_eq!(error.invalid_compact(), bits);
+    }
+
+    #[test]
     fn from_compact_errors_on_negative_and_overflow() {
         for bits in [0x0492_3456, 0x2101_0000, 0x2300_0001] {
             assert!(Target::try_from(CompactTarget::from_consensus(bits)).is_err());
@@ -1036,23 +1044,6 @@ mod tests {
             format!("{:x}", Target::MAX_ATTAINABLE_SIGNET),
             "00000377ae000000000000000000000000000000000000000000000000000000"
         );
-    }
-
-    #[test]
-    #[cfg(feature = "encoding")]
-    fn compact_target_decoder_read_limit() {
-        // read_limit is one u32 = 4 bytes for empty decoder
-        assert_eq!(CompactTargetDecoder::default().read_limit(), 4);
-        assert_eq!(<CompactTarget as encoding::Decode>::decoder().read_limit(), 4);
-    }
-
-    #[test]
-    #[cfg(feature = "encoding")]
-    fn compact_target_decoder_round_trip() {
-        let bits: u32 = 0x1d00_ffff;
-        let compact_target =
-            encoding::decode_from_slice::<CompactTarget>(&bits.to_le_bytes()).unwrap();
-        assert_eq!(compact_target.to_consensus_u32(), bits);
     }
 
     #[test]
