@@ -906,6 +906,22 @@ mod tests {
     }
 
     #[test]
+    fn height_and_mtp_from_u32_at_threshold() {
+        assert_eq!(Height::from_u32(499_999_999), Ok(Height::MAX));
+        assert_eq!(
+            Height::from_u32(500_000_000),
+            Err(ConversionError::invalid_height(500_000_000))
+        );
+
+        assert_eq!(MedianTimePast::from_u32(500_000_000), Ok(MedianTimePast::MIN));
+        assert_eq!(
+            MedianTimePast::from_u32(499_999_999),
+            Err(ConversionError::invalid_time(499_999_999))
+        );
+        assert_eq!(MedianTimePast::from_u32(u32::MAX), Ok(MedianTimePast::MAX));
+    }
+
+    #[test]
     fn parses_correctly_to_height_or_time() {
         let lock_by_height = LockTime::from_consensus(750_000);
 
