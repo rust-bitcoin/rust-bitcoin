@@ -759,6 +759,24 @@ mod tests {
     }
 
     #[test]
+    fn from_seconds_at_range_limits() {
+        let max_seconds = u32::from(u16::MAX) * 512;
+        let max = LockTime::from_512_second_intervals(u16::MAX);
+
+        assert_eq!(LockTime::from_seconds_ceil(max_seconds), Ok(max));
+        assert_eq!(
+            LockTime::from_seconds_ceil(max_seconds + 1),
+            Err(TimeOverflowError { seconds: max_seconds + 1 })
+        );
+
+        assert_eq!(LockTime::from_seconds_floor(max_seconds + 511), Ok(max));
+        assert_eq!(
+            LockTime::from_seconds_floor(max_seconds + 512),
+            Err(TimeOverflowError { seconds: max_seconds + 512 })
+        );
+    }
+
+    #[test]
     fn parses_correctly_to_height_or_time() {
         let height1 = NumberOfBlocks::from_count(10);
         let height2 = NumberOfBlocks::from_count(11);
