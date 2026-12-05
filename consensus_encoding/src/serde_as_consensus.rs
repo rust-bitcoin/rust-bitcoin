@@ -13,9 +13,9 @@
 //! In non-human-readable formats (like bincode), raw bytes are used.
 
 use core::fmt;
-use core::marker::PhantomData;
 
 use hex::DisplayHex as _;
+use internals::serde::BytesVisitor;
 use serde::{de, Deserializer, Serializer};
 
 use crate::{Decode, Encode, Encoder as _};
@@ -74,37 +74,9 @@ where
         crate::decode_from_hex(&hex_str)
             .map_err(|_| de::Error::custom("failed to decode hex string"))
     } else {
-        // For non-human-readable formats, deserialize from bytes
-        struct BytesVisitor<T>(PhantomData<T>);
-
-        impl<'de, T> serde::de::Visitor<'de> for BytesVisitor<T>
-        where
-            T: Decode,
-        {
-            type Value = T;
-
-            fn expecting(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
-                formatter.write_str("a byte array")
-            }
-
-            fn visit_bytes<E>(self, v: &[u8]) -> Result<Self::Value, E>
-            where
-                E: serde::de::Error,
-            {
-                crate::decode_from_slice(v)
-                    .map_err(|_| serde::de::Error::custom("failed to decode from bytes"))
-            }
-
-            fn visit_byte_buf<E>(self, v: alloc::vec::Vec<u8>) -> Result<Self::Value, E>
-            where
-                E: serde::de::Error,
-            {
-                crate::decode_from_slice(&v)
-                    .map_err(|_| serde::de::Error::custom("failed to decode from bytes"))
-            }
-        }
-
-        d.deserialize_bytes(BytesVisitor(PhantomData))
+        d.deserialize_bytes(BytesVisitor::new("a byte array", |bytes: &[u8]| {
+            crate::decode_from_slice(bytes).map_err(|_| "failed to decode from bytes")
+        }))
     }
 }
 
