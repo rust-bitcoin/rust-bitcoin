@@ -158,7 +158,7 @@ impl Network {
 
 impl fmt::Display for Network {
     fn fmt(&self, f: &mut core::fmt::Formatter) -> core::fmt::Result {
-        write!(f, "{}", self.as_display_str())
+        f.pad(self.as_display_str())
     }
 }
 
@@ -356,6 +356,18 @@ mod tests {
         assert_eq!("regtest".parse::<Network>().unwrap(), Network::Regtest);
         assert_eq!("signet".parse::<Network>().unwrap(), Network::Signet);
         assert!("fakenet".parse::<Network>().is_err());
+    }
+
+    #[test]
+    #[cfg(feature = "std")]
+    fn display_padding() {
+        use std::format;
+
+        let network = Network::Bitcoin;
+        assert_eq!(format!("{network:>10}"), "   bitcoin");
+        assert_eq!(format!("{network:<10}"), "bitcoin   ");
+        assert_eq!(format!("{network:*^11}"), "**bitcoin**");
+        assert_eq!(format!("{network:>6.3}"), "   bit");
     }
 
     #[test]
