@@ -1172,24 +1172,10 @@ impl<'de> Deserialize<'de> for OutPoint {
         D: Deserializer<'de>,
     {
         if deserializer.is_human_readable() {
-            struct StringVisitor;
+            use internals::serde::HexVisitor;
 
-            impl de::Visitor<'_> for StringVisitor {
-                type Value = OutPoint;
-
-                fn expecting(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
-                    formatter.write_str("a string in format 'txid:vout'")
-                }
-
-                fn visit_str<E>(self, value: &str) -> Result<OutPoint, E>
-                where
-                    E: de::Error,
-                {
-                    value.parse::<OutPoint>().map_err(de::Error::custom)
-                }
-            }
-
-            deserializer.deserialize_str(StringVisitor)
+            deserializer
+                .deserialize_str(HexVisitor::<Self>::new("a string in format 'txid:vout'"))
         } else {
             struct OutPointVisitor;
 
