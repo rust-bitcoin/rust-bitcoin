@@ -254,7 +254,7 @@ mod tweaked_public_key {
 
 mod tweaked_keypair {
     #[cfg(feature = "serde")]
-    use serde::{Deserialize, Serialize};
+    use serde::Serialize;
 
     use super::Keypair;
 
@@ -275,7 +275,7 @@ mod tweaked_keypair {
     /// # }
     /// ```
     #[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
-    #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
+    #[cfg_attr(feature = "serde", derive(Serialize))]
     #[cfg_attr(feature = "serde", serde(transparent))]
     pub struct TweakedKeypair(Keypair);
 
