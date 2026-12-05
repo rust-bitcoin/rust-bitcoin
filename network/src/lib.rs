@@ -46,7 +46,6 @@ pub use self::error::ParseNetworkError;
 
 /// What kind of network we are on.
 #[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
-#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub enum NetworkKind {
     /// Bitcoin Mainnet.
     Main,
@@ -65,6 +64,50 @@ impl From<Network> for NetworkKind {
             Network::Bitcoin => Self::Main,
             Network::Testnet(_) | Network::Signet | Network::Regtest => Self::Test,
         }
+    }
+}
+
+#[cfg(feature = "serde")]
+impl Serialize for NetworkKind {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: Serializer,
+    {
+        serializer.serialize_str(match self {
+            Self::Main => "Main",
+            Self::Test => "Test",
+        })
+    }
+}
+
+#[cfg(feature = "serde")]
+impl<'de> Deserialize<'de> for NetworkKind {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        struct NetworkKindVisitor;
+
+        impl Visitor<'_> for NetworkKindVisitor {
+            type Value = NetworkKind;
+
+            fn expecting(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
+                formatter.write_str("a valid network kind")
+            }
+
+            fn visit_str<E>(self, value: &str) -> Result<NetworkKind, E>
+            where
+                E: serde::de::Error,
+            {
+                match value {
+                    "Main" => Ok(NetworkKind::Main),
+                    "Test" => Ok(NetworkKind::Test),
+                    _ => Err(E::invalid_value(serde::de::Unexpected::Str(value), &self)),
+                }
+            }
+        }
+
+        deserializer.deserialize_str(NetworkKindVisitor)
     }
 }
 
