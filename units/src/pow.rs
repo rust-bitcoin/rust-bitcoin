@@ -965,6 +965,13 @@ mod tests {
     }
 
     #[test]
+    fn invalid_compact_returns_rejected_bits() {
+        let bits = CompactTarget::from_consensus(0x0492_3456);
+        let error = Target::from_compact(bits).unwrap_err();
+        assert_eq!(error.invalid_compact(), bits);
+    }
+
+    #[test]
     fn from_compact_errors_on_negative_and_overflow() {
         for bits in [0x0492_3456, 0x2101_0000, 0x2300_0001] {
             assert!(Target::try_from(CompactTarget::from_consensus(bits)).is_err());
