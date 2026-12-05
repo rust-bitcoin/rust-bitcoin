@@ -68,8 +68,8 @@ impl Weight {
 
     /// Constructs a new [`Weight`] from kilo weight units returning [`None`] if an overflow occurred.
     #[inline]
-    pub const fn from_kwu(wu: u64) -> Option<Self> {
-        let Some(wu) = wu.checked_mul(1000) else { return None };
+    pub const fn from_kwu(kwu: u64) -> Option<Self> {
+        let Some(wu) = kwu.checked_mul(1000) else { return None };
         Some(Self::from_wu(wu))
     }
 
