@@ -212,14 +212,11 @@ impl From<Infallible> for TooPreciseError {
 impl fmt::Display for TooPreciseError {
     #[inline]
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        match self.position {
-            0 => f.write_str("the amount is less than 1 satoshi but it's not zero"),
-            pos => write!(
-                f,
-                "the digits starting from position {} represent a sub-satoshi amount",
-                pos
-            ),
-        }
+        write!(
+            f,
+            "the digits starting from position {} represent a sub-satoshi amount",
+            self.position
+        )
     }
 }
 
