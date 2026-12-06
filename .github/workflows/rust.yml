@@ -179,6 +179,18 @@ jobs:
       - name: "Run hashes/embedded with alloc and hex"
         working-directory: hashes/embedded
         run: source ./scripts/env.sh && cargo rbmt run --toolchain nightly --lockfile existing -- run --target thumbv7m-none-eabi --features=alloc,hex
+      - name: "Run primitives/embedded no alloc and no hex"
+        working-directory: primitives/embedded
+        run: source ./scripts/env.sh && cargo rbmt run --toolchain nightly --lockfile existing -- run --target thumbv7m-none-eabi
+      - name: "Run primitives/embedded with hex and no alloc"
+        working-directory: primitives/embedded
+        run: source ./scripts/env.sh && cargo rbmt run --toolchain nightly --lockfile existing -- run --target thumbv7m-none-eabi --features=hex
+      - name: "Run primitives/embedded with alloc and no hex"
+        working-directory: primitives/embedded
+        run: source ./scripts/env.sh && cargo rbmt run --toolchain nightly --lockfile existing -- run --target thumbv7m-none-eabi --features=alloc
+      - name: "Run primitives/embedded with serde"
+        working-directory: primitives/embedded
+        run: source ./scripts/env.sh && cargo rbmt run --toolchain nightly --lockfile existing -- run --target thumbv7m-none-eabi --features=serde
 
   Cross:
     runs-on: ubuntu-24.04
