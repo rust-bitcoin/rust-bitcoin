@@ -353,18 +353,6 @@ impl From<&Transaction> for Txid {
     fn from(tx: &Transaction) -> Self { tx.compute_txid() }
 }
 
-#[cfg(feature = "alloc")]
-impl From<Transaction> for Wtxid {
-    #[inline]
-    fn from(tx: Transaction) -> Self { tx.compute_wtxid() }
-}
-
-#[cfg(feature = "alloc")]
-impl From<&Transaction> for Wtxid {
-    #[inline]
-    fn from(tx: &Transaction) -> Self { tx.compute_wtxid() }
-}
-
 /// Trait that abstracts over a transaction identifier i.e., [`Txid`] and [`Wtxid`].
 pub(crate) trait TxIdentifier: AsRef<[u8]> {}
 
@@ -2850,20 +2838,6 @@ mod tests {
 
         assert_eq!(Txid::from(&tx), tx.compute_txid());
         assert_eq!(Txid::from(tx.clone()), tx.compute_txid());
-    }
-
-    #[test]
-    #[cfg(feature = "alloc")]
-    fn wtxid_from_transaction_matches_compute_wtxid() {
-        let tx = Transaction {
-            version: Version::ONE,
-            lock_time: absolute::LockTime::ZERO,
-            inputs: vec![TxIn::EMPTY_COINBASE],
-            outputs: vec![TxOut { amount: Amount::ONE_SAT, script_pubkey: ScriptPubKeyBuf::new() }],
-        };
-
-        assert_eq!(Wtxid::from(&tx), tx.compute_wtxid());
-        assert_eq!(Wtxid::from(tx.clone()), tx.compute_wtxid());
     }
 
     #[test]
