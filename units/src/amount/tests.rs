@@ -240,14 +240,17 @@ fn amount_try_from_signed_amount() {
 
 #[test]
 fn from_sat_at_range_limits() {
-    assert_eq!(Amount::from_sat(2_100_000_000_000_000), Ok(Amount::MAX));
-    assert_eq!(Amount::from_sat(2_100_000_000_000_001), Err(OutOfRangeError::too_big(false)));
+    let too_big = OutOfRangeError::too_big;
+    let too_small = OutOfRangeError::too_small();
 
-    assert_eq!(SignedAmount::from_sat(2_100_000_000_000_000), Ok(SignedAmount::MAX));
-    assert_eq!(SignedAmount::from_sat(2_100_000_000_000_001), Err(OutOfRangeError::too_big(true)));
+    assert_eq!(Amount::from_sat(21_000_000 * 100_000_000), Ok(Amount::MAX));
+    assert_eq!(Amount::from_sat(21_000_000 * 100_000_000 + 1), Err(too_big(false)));
 
-    assert_eq!(SignedAmount::from_sat(-2_100_000_000_000_000), Ok(SignedAmount::MIN));
-    assert_eq!(SignedAmount::from_sat(-2_100_000_000_000_001), Err(OutOfRangeError::too_small()));
+    assert_eq!(SignedAmount::from_sat(21_000_000 * 100_000_000), Ok(SignedAmount::MAX));
+    assert_eq!(SignedAmount::from_sat(21_000_000 * 100_000_000 + 1), Err(too_big(true)));
+
+    assert_eq!(SignedAmount::from_sat(-21_000_000 * 100_000_000), Ok(SignedAmount::MIN));
+    assert_eq!(SignedAmount::from_sat(-21_000_000 * 100_000_000 - 1), Err(too_small));
 }
 
 #[test]
