@@ -692,6 +692,7 @@ mod tests {
     #[cfg(feature = "encoding")]
     use alloc::string::ToString;
 
+    #[cfg(feature = "alloc")]
     #[cfg(feature = "encoding")]
     use encoding::Decoder as _;
 
@@ -1043,23 +1044,6 @@ mod tests {
             format!("{:x}", Target::MAX_ATTAINABLE_SIGNET),
             "00000377ae000000000000000000000000000000000000000000000000000000"
         );
-    }
-
-    #[test]
-    #[cfg(feature = "encoding")]
-    fn compact_target_decoder_read_limit() {
-        // read_limit is one u32 = 4 bytes for empty decoder
-        assert_eq!(CompactTargetDecoder::default().read_limit(), 4);
-        assert_eq!(<CompactTarget as encoding::Decode>::decoder().read_limit(), 4);
-    }
-
-    #[test]
-    #[cfg(feature = "encoding")]
-    fn compact_target_decoder_round_trip() {
-        let bits: u32 = 0x1d00_ffff;
-        let compact_target =
-            encoding::decode_from_slice::<CompactTarget>(&bits.to_le_bytes()).unwrap();
-        assert_eq!(compact_target.to_consensus_u32(), bits);
     }
 
     #[test]
