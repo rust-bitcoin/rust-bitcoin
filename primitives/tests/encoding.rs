@@ -278,7 +278,7 @@ fn decode_segwit_transaction() {
         "f5864806e3565c34d1b41e716f72609d00b55ea5eac5b924c9719a842ef42206".to_string()
     );
     assert_eq!(
-        format!("{:x}", tx.compute_wtxid()),
+        format!("{:x}", tx.compute_non_coinbase_wtxid()),
         "80b7d8a82d5d5bf92905b06f2014dd699e03837ca172e3a59d51426ebbe3e7f5".to_string()
     );
 }
@@ -311,7 +311,7 @@ fn decode_nonsegwit_transaction() {
         "a6eab3c14ab5272a58a5ba91505ba1a4b6d7a3a9fcbd187b6cd99a7b6d548cb7".to_string()
     );
     assert_eq!(
-        format!("{:x}", tx.compute_wtxid()),
+        format!("{:x}", tx.compute_non_coinbase_wtxid()),
         "a6eab3c14ab5272a58a5ba91505ba1a4b6d7a3a9fcbd187b6cd99a7b6d548cb7".to_string()
     );
 }

@@ -685,7 +685,9 @@ where
             // Replace the first hash with zeroes.
             Wtxid::COINBASE
         } else {
-            t.borrow().compute_wtxid()
+            // A later coinbase makes the block invalid, so hash it rather than panic on
+            // untrusted input.
+            t.borrow().compute_wtxid_unchecked()
         }
     });
     WitnessMerkleNode::calculate_root(hashes)

@@ -296,7 +296,8 @@ impl HeaderAndShortIds {
     /// The `prefill` slice indicates which transactions should be prefilled in
     /// the block. It should contain the indexes in the block of the txs to
     /// prefill. It must be ordered. 0 should not be included as the
-    /// coinbase tx is always prefilled.
+    /// coinbase tx is always prefilled. A later transaction that is shaped
+    /// like a coinbase (which makes the block invalid) is also prefilled.
     ///
     /// > Nodes SHOULD NOT use the same nonce across multiple different blocks.
     ///
@@ -327,7 +328,8 @@ impl HeaderAndShortIds {
                 prefill = &prefill[1..];
                 true
             } else {
-                idx == 0 // Always prefill coinbase.
+                // Always prefill coinbase. A later one has no non-coinbase wtxid to short id.
+                idx == 0 || tx.is_coinbase()
             };
 
             if prefill_tx {
@@ -355,8 +357,10 @@ impl HeaderAndShortIds {
                 match version {
                     1 =>
                         short_ids.push(ShortId::with_siphash_keys(&tx.compute_txid(), siphash_keys)),
-                    2 => short_ids
-                        .push(ShortId::with_siphash_keys(&tx.compute_wtxid(), siphash_keys)),
+                    2 => short_ids.push(ShortId::with_siphash_keys(
+                        &tx.compute_non_coinbase_wtxid(),
+                        siphash_keys,
+                    )),
                     _ => unreachable!(),
                 }
             }
