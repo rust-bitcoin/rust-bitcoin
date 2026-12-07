@@ -958,6 +958,20 @@ mod tests {
     }
 
     #[test]
+    fn incompatible_errors_return_lock_and_incompatible_value() {
+        let height = Height::from_u32(750_000).unwrap();
+        let time = MedianTimePast::from_u32(1_653_195_600).unwrap();
+
+        let e = LockTime::from(time).is_satisfied_by_height(height).unwrap_err();
+        assert_eq!(e.lock(), time);
+        assert_eq!(e.incompatible(), height);
+
+        let e = LockTime::from(height).is_satisfied_by_time(time).unwrap_err();
+        assert_eq!(e.lock(), height);
+        assert_eq!(e.incompatible(), time);
+    }
+
+    #[test]
     fn height_correctly_implies() {
         let lock_by_height = LockTime::from_consensus(750_005);
 
