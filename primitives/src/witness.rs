@@ -562,7 +562,7 @@ impl encoding::Decoder for WitnessDecoder {
                     .saturating_add(encoded_compact_size.as_slice().len())
                     .saturating_add(element_length);
                 if self.serialized_size > MAX_WITNESS_SIZE {
-                    return Err(E(Inner::WitnessTooLarge(self.serialized_size)));
+                    return Err(self.serialized_size).map_err(Inner::WitnessTooLarge).map_err(E);
                 }
                 self.content.extend_from_slice(encoded_compact_size.as_slice());
 
