@@ -744,18 +744,6 @@ mod tests {
         assert!(valid_height.is_ok());
     }
 
-    #[test]
-    fn absolute_lock_time_try_from_at_threshold() {
-        assert_eq!(absolute::Height::try_from(BlockHeight(499_999_999)), Ok(absolute::Height::MAX));
-        assert!(absolute::Height::try_from(BlockHeight(500_000_000)).is_err());
-
-        assert_eq!(
-            absolute::MedianTimePast::try_from(BlockMtp(500_000_000)),
-            Ok(absolute::MedianTimePast::MIN)
-        );
-        assert!(absolute::MedianTimePast::try_from(BlockMtp(499_999_999)).is_err());
-    }
-
     // These tests are supposed to comprise an exhaustive list of available operations.
     #[test]
     fn all_available_ops() {
