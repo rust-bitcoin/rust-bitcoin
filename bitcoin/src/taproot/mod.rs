@@ -605,9 +605,6 @@ impl Default for TaprootBuilder {
 // This is a bug in BIP-0370 that does not specify how to share trees with hidden nodes,
 // for which we need a separate type.
 #[derive(Clone, Debug, Eq, PartialEq, Hash)]
-#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-#[cfg_attr(feature = "serde", serde(into = "NodeInfo"))]
-#[cfg_attr(feature = "serde", serde(try_from = "NodeInfo"))]
 pub struct TapTree(NodeInfo);
 
 impl From<TapTree> for NodeInfo {
@@ -661,6 +658,20 @@ impl TryFrom<NodeInfo> for TapTree {
         } else {
             Ok(Self(node_info))
         }
+    }
+}
+
+#[cfg(feature = "serde")]
+impl serde::Serialize for TapTree {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        self.node_info().serialize(serializer)
+    }
+}
+
+#[cfg(feature = "serde")]
+impl<'de> serde::Deserialize<'de> for TapTree {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        Self::try_from(NodeInfo::deserialize(deserializer)?).map_err(serde::de::Error::custom)
     }
 }
 
