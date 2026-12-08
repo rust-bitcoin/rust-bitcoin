@@ -508,6 +508,9 @@ impl U256 {
 
     // Caller to ensure `s` does not contain a prefix.
     fn from_hex_internal(s: &str) -> Result<Self, ParseIntError> {
+        if !s.is_ascii() {
+            return Err(parse::hex_u128(s).expect_err("non-ASCII is not valid hex"));
+        }
         let (high, low) = if s.len() <= 32 {
             let low = parse::hex_u128(s)?;
             (0, low)
