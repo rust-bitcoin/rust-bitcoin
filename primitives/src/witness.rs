@@ -2017,6 +2017,18 @@ mod tests {
     }
 
     #[test]
+    fn decoder_read_limit_zero_when_complete() {
+        // Empty witness, a one byte element and a zero length element.
+        let encodings: [&[u8]; 3] = [&[0x00], &[0x01, 0x01, 0xAA], &[0x01, 0x00]];
+        for encoded in encodings {
+            let mut bytes = encoded;
+            let mut decoder = Witness::decoder();
+            assert!(decoder.push_bytes(&mut bytes).unwrap().is_ready());
+            assert_eq!(decoder.read_limit(), 0);
+        }
+    }
+
+    #[test]
     fn decoder_end_without_witness_count_errors() {
         let err = WitnessDecoder::new().end().unwrap_err();
         assert!(matches!(
