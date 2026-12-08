@@ -1,5 +1,9 @@
 # unreleased
 
+# 0.32.103 - 2026-12-08
+
+- Add the compat layer [#7329](https://github.com/rust-bitcoin/rust-bitcoin/pull/7329)
+
 # 0.32.102 - 2026-07-06
 
 - Backport: Make `SendCmpct` idempotent [#6525](https://github.com/rust-bitcoin/rust-bitcoin/pull/6525)
