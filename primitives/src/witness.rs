@@ -622,12 +622,14 @@ impl encoding::Decoder for WitnessDecoder {
     }
 
     fn read_limit(&self) -> usize {
-        if self.witness_elements.is_none() {
+        match self.witness_elements {
             // Reading witness count (haven't started processing elements yet).
-            self.witness_count_decoder.read_limit()
-        } else {
+            None => self.witness_count_decoder.read_limit(),
+            Some(witness_elements) if self.element_idx >= witness_elements => 0,
             // Reading an element.
-            self.element_bytes_remaining.unwrap_or_else(|| self.element_length_decoder.read_limit())
+            Some(_) => self
+                .element_bytes_remaining
+                .unwrap_or_else(|| self.element_length_decoder.read_limit()),
         }
     }
 }
