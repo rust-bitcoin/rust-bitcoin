@@ -205,8 +205,8 @@ fn encode_cursor(bytes: &mut [u8], start_of_indices: usize, index: usize, value:
 
 #[inline]
 fn decode_cursor(bytes: &[u8], start_of_indices: usize, index: usize) -> Option<usize> {
-    let start = start_of_indices + index * 4;
-    let end = start + 4;
+    let start = start_of_indices.checked_add(index.checked_mul(4)?)?;
+    let end = start.checked_add(4)?;
     if end > bytes.len() {
         None
     } else {
@@ -792,6 +792,15 @@ mod test {
             assert_eq!(iter.len(), i);
             iter.next();
         }
+    }
+
+    #[test]
+    fn nth_rejects_index_arithmetic_overflow() {
+        let witness = Witness::from_slice(&[[0x42u8]]);
+        let wrapping_index = usize::MAX / 4 + 1;
+
+        assert_eq!(witness.nth(wrapping_index), None);
+        assert_eq!(Witness::new().nth(usize::MAX / 4), None);
     }
 
     #[test]
