@@ -1656,6 +1656,17 @@ mod tests {
         assert_eq!(got, want);
     }
 
+    #[test]
+    fn target_and_work_hex_with_non_ascii_errors() {
+        const UNPREFIXED: &str = "é0000000000000000000000000000000";
+        const PREFIXED: &str = "0xé0000000000000000000000000000000";
+
+        assert!(Target::from_unprefixed_hex(UNPREFIXED).is_err());
+        assert!(Target::from_hex(PREFIXED).is_err());
+        assert!(Work::from_unprefixed_hex(UNPREFIXED).is_err());
+        assert!(Work::from_hex(PREFIXED).is_err());
+    }
+
     #[cfg(feature = "serde")]
     #[test]
     fn u256_serde() {
