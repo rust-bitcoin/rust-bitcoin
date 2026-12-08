@@ -29,9 +29,10 @@ impl fmt::Display for ProtocolVersionDecoderError {
     }
 }
 
-#[cfg(feature = "std")]
-impl std::error::Error for ProtocolVersionDecoderError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> { Some(&self.0) }
+internals::impl_std_error! {
+    impl error::Error for ProtocolVersionDecoderError {
+        fn source(&self) -> Option<&(dyn error::Error + 'static)> { Some(&self.0) }
+    }
 }
 
 /// An error consensus decoding a [`ServiceFlags`].
@@ -72,9 +73,10 @@ impl fmt::Display for MagicDecoderError {
     }
 }
 
-#[cfg(feature = "std")]
-impl std::error::Error for MagicDecoderError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> { Some(&self.0) }
+internals::impl_std_error! {
+    impl error::Error for MagicDecoderError {
+        fn source(&self) -> Option<&(dyn error::Error + 'static)> { Some(&self.0) }
+    }
 }
 
 /// An error in parsing magic bytes.
