@@ -468,8 +468,6 @@ impl BitWriter {
 
 mod error {
     use core::fmt;
-    #[cfg(feature = "std")]
-    use std::error::Error;
 
     /// An error constructing a BIP-0158 filter from a block.
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -490,15 +488,16 @@ mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl<E> Error for BuildError<E>
-    where
-        E: Error + 'static,
-    {
-        fn source(&self) -> Option<&(dyn Error + 'static)> {
-            match self {
-                Self::Prevout(e) => Some(e),
-                Self::TooManyElements => None,
+    internals::impl_std_error! {
+        impl<E> error::Error for BuildError<E>
+        where
+            E: error::Error + 'static,
+        {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+                match self {
+                    Self::Prevout(e) => Some(e),
+                    Self::TooManyElements => None,
+                }
             }
         }
     }
@@ -534,12 +533,13 @@ mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl Error for DecodeError {
-        fn source(&self) -> Option<&(dyn Error + 'static)> {
-            match self {
-                Self::InvalidElementCount(e) => Some(e),
-                _ => None,
+    internals::impl_std_error! {
+        impl error::Error for DecodeError {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+                match self {
+                    Self::InvalidElementCount(e) => Some(e),
+                    _ => None,
+                }
             }
         }
     }
