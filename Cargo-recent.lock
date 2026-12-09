@@ -28,7 +28,7 @@ name = "base58ck"
 version = "0.5.0"
 dependencies = [
  "bitcoin-internals 0.8.2",
- "bitcoin_hashes 1.2.0",
+ "bitcoin_hashes 1.3.0",
  "hex-conservative 1.1.0",
 ]
 
@@ -90,7 +90,7 @@ dependencies = [
  "bitcoin-primitives",
  "bitcoin-taproot-primitives",
  "bitcoin-units 0.7.0",
- "bitcoin_hashes 1.2.0",
+ "bitcoin_hashes 1.3.0",
  "bitcoinconsensus",
  "hex-conservative 1.1.0",
  "secp256k1 0.33.0",
@@ -110,7 +110,7 @@ dependencies = [
  "bitcoin-network-kind",
  "bitcoin-primitives",
  "bitcoin-taproot-primitives",
- "bitcoin_hashes 1.2.0",
+ "bitcoin_hashes 1.3.0",
  "serde",
  "serde_json",
 ]
@@ -122,7 +122,7 @@ dependencies = [
  "bitcoin-consensus-encoding 1.3.0",
  "bitcoin-internals 0.8.2",
  "bitcoin-primitives",
- "bitcoin_hashes 1.2.0",
+ "bitcoin_hashes 1.3.0",
  "hex-conservative 1.1.0",
  "serde_json",
 ]
@@ -155,7 +155,7 @@ dependencies = [
  "bitcoin-internals 0.8.2",
  "bitcoin-network-kind",
  "bitcoin-primitives",
- "bitcoin_hashes 1.2.0",
+ "bitcoin_hashes 1.3.0",
  "hex-conservative 1.1.0",
  "secp256k1 0.33.0",
  "serde",
@@ -211,7 +211,7 @@ version = "0.6.0"
 dependencies = [
  "bitcoin-consensus-encoding 1.3.0",
  "bitcoin-internals 0.8.2",
- "bitcoin_hashes 1.2.0",
+ "bitcoin_hashes 1.3.0",
 ]
 
 [[package]]
@@ -224,7 +224,7 @@ dependencies = [
  "bitcoin-crypto",
  "bitcoin-internals 0.8.2",
  "bitcoin-network-kind",
- "bitcoin_hashes 1.2.0",
+ "bitcoin_hashes 1.3.0",
  "hex-conservative 1.1.0",
  "serde",
  "serde_json",
@@ -250,7 +250,7 @@ dependencies = [
  "bitcoin-internals 0.8.2",
  "bitcoin-network-kind",
  "bitcoin-primitives",
- "bitcoin_hashes 1.2.0",
+ "bitcoin_hashes 1.3.0",
  "hex-conservative 1.1.0",
  "serde",
 ]
@@ -264,7 +264,7 @@ dependencies = [
  "bitcoin-consensus-encoding 1.3.0",
  "bitcoin-internals 0.8.2",
  "bitcoin-units 0.7.0",
- "bitcoin_hashes 1.2.0",
+ "bitcoin_hashes 1.3.0",
  "hex-conservative 1.1.0",
  "serde",
  "serde_json",
@@ -278,7 +278,7 @@ dependencies = [
  "bitcoin-consensus-encoding 1.3.0",
  "bitcoin-crypto",
  "bitcoin-internals 0.8.2",
- "bitcoin_hashes 1.2.0",
+ "bitcoin_hashes 1.3.0",
  "secp256k1 0.33.0",
  "serde",
 ]
@@ -319,7 +319,7 @@ dependencies = [
 
 [[package]]
 name = "bitcoin_hashes"
-version = "1.2.0"
+version = "1.3.0"
 dependencies = [
  "arbitrary",
  "bitcoin-consensus-encoding 1.3.0",
