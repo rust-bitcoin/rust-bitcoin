@@ -410,14 +410,15 @@ macro_rules! define_decoder_n_error {
             }
         }
 
-        #[cfg(feature = "std")]
-        impl<$($err_type,)*> std::error::Error for $name<$($err_type,)*>
-        where
-            $($err_type: std::error::Error + 'static,)*
-        {
-            fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-                match self {
-                    $(Self::$err_wrap(ref e) => Some(e),)*
+        internals::impl_std_error! {
+            impl<$($err_type,)*> error::Error for $name<$($err_type,)*>
+            where
+                $($err_type: error::Error + 'static,)*
+            {
+                fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+                    match self {
+                        $(Self::$err_wrap(ref e) => Some(e),)*
+                    }
                 }
             }
         }
