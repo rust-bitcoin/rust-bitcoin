@@ -108,11 +108,12 @@ impl fmt::Display for UnconsumedError {
     }
 }
 
-#[cfg(feature = "std")]
-impl std::error::Error for UnconsumedError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        let Self() = self;
-        None
+internals::impl_std_error! {
+    impl error::Error for UnconsumedError {
+        fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+            let Self() = self;
+            None
+        }
     }
 }
 
@@ -164,14 +165,15 @@ impl core::fmt::Display for CompactSizeDecoderError {
     }
 }
 
-#[cfg(feature = "std")]
-impl std::error::Error for CompactSizeDecoderError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        use CompactSizeDecoderErrorInner as E;
+internals::impl_std_error! {
+    impl error::Error for CompactSizeDecoderError {
+        fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+            use CompactSizeDecoderErrorInner as E;
 
-        match self {
-            Self(E::ValueExceedsLimit(ref e)) => Some(e),
-            _ => None,
+            match self {
+                Self(E::ValueExceedsLimit(ref e)) => Some(e),
+                _ => None,
+            }
         }
     }
 }
@@ -195,11 +197,12 @@ impl core::fmt::Display for LengthPrefixExceedsMaxError {
     }
 }
 
-#[cfg(feature = "std")]
-impl std::error::Error for LengthPrefixExceedsMaxError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        let Self { limit: _, value: _ } = self;
-        None
+internals::impl_std_error! {
+    impl error::Error for LengthPrefixExceedsMaxError {
+        fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+            let Self { limit: _, value: _ } = self;
+            None
+        }
     }
 }
 
