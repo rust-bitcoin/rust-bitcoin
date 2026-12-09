@@ -79,15 +79,16 @@ where
     }
 }
 
-#[cfg(feature = "std")]
-impl<Err> std::error::Error for DecodeError<Err>
-where
-    Err: std::error::Error + 'static,
-{
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        match self {
-            Self::Parse(ref e) => Some(e),
-            Self::Unconsumed(ref e) => Some(e),
+internals::impl_std_error! {
+    impl<Err> error::Error for DecodeError<Err>
+    where
+        Err: error::Error + 'static,
+    {
+        fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+            match self {
+                Self::Parse(ref e) => Some(e),
+                Self::Unconsumed(ref e) => Some(e),
+            }
         }
     }
 }
@@ -238,14 +239,15 @@ impl fmt::Display for ByteVecDecoderError {
 }
 
 #[cfg(feature = "alloc")]
-#[cfg(feature = "std")]
-impl std::error::Error for ByteVecDecoderError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        use ByteVecDecoderErrorInner as E;
+internals::impl_std_error! {
+    impl error::Error for ByteVecDecoderError {
+        fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+            use ByteVecDecoderErrorInner as E;
 
-        match self.0 {
-            E::LengthPrefixDecode(ref e) => Some(e),
-            E::UnexpectedEof(ref e) => Some(e),
+            match self.0 {
+                E::LengthPrefixDecode(ref e) => Some(e),
+                E::UnexpectedEof(ref e) => Some(e),
+            }
         }
     }
 }
@@ -287,18 +289,20 @@ where
     }
 }
 
-#[cfg(feature = "std")]
-impl<Err> std::error::Error for VecDecoderError<Err>
-where
-    Err: std::error::Error + 'static,
-{
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        use VecDecoderErrorInner as E;
+#[cfg(feature = "alloc")]
+internals::impl_std_error! {
+    impl<Err> error::Error for VecDecoderError<Err>
+    where
+        Err: error::Error + 'static,
+    {
+        fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+            use VecDecoderErrorInner as E;
 
-        match self.0 {
-            E::LengthPrefixDecode(ref e) => Some(e),
-            E::Item(ref e) => Some(e),
-            E::UnexpectedEof(ref e) => Some(e),
+            match self.0 {
+                E::LengthPrefixDecode(ref e) => Some(e),
+                E::Item(ref e) => Some(e),
+                E::UnexpectedEof(ref e) => Some(e),
+            }
         }
     }
 }
