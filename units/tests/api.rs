@@ -4,11 +4,14 @@
 //!
 //! See [Rust API Guidelines](https://rust-lang.github.io/api-guidelines/about.html) and the [rust-bitcoin policies](../../docs/policy.md).
 
+// Intentionally put all features so that gates don't kill readability.
+#![cfg(feature = "encoding")]
+#![cfg(feature = "serde")]
+#![cfg(feature = "arbitrary")]
+#![cfg(feature = "std")]
 #![allow(dead_code)]
 #![allow(unused_imports)]
 
-#[cfg(feature = "arbitrary")]
-use arbitrary::{Arbitrary, Unstructured};
 // These imports test "typical" usage by user code.
 use bitcoin_units::locktime::{absolute, relative}; // Typical usage is `absolute::LockTime`.
 use bitcoin_units::{
@@ -16,267 +19,508 @@ use bitcoin_units::{
     BlockHeight, BlockHeightInterval, BlockMtp, BlockMtpInterval, BlockTime, FeeRate, NumOpResult,
     Sequence, SignedAmount, Weight,
 };
+use test_tools::type_groups;
 
-/// A struct that includes all public non-error enums.
-#[derive(Debug)] // All public types implement Debug (C-DEBUG).
-struct Enums {
-    a: amount::Denomination,
-    b: absolute::LockTime,
-    c: relative::LockTime,
-    d: result::MathOp,
-    e: result::NumOpResult<Amount>,
+// Groups of units public types for testing semantics. Each type is listed once, in one group.
+// Each test below decides one trait for every type. An answer forced by a supertrait, like
+// `Clone` on a `Copy` type or `Ord` on a type without `PartialEq`, is not a decision and is
+// left out, see `traits` below.
+type_groups! {
+    $ units;
+    // A trait must be listed here to be checked, with its supertraits. Implementing a trait forces
+    // its supertraits, and missing a supertrait forces the trait to be missing. A forced answer is
+    // never a decision, so `units!` rejects it.
+    traits = [
+        Arbitrary => (for<'a> ::arbitrary::Arbitrary<'a>),
+        Clone => (::core::clone::Clone),
+        Copy: Clone => (::core::marker::Copy),
+        Debug => (::core::fmt::Debug),
+        Decode => (::encoding::Decode),
+        Decoder => (::encoding::Decoder),
+        Default => (::core::default::Default),
+        Deserialize => (for<'de> ::serde::Deserialize<'de>),
+        Display => (::core::fmt::Display),
+        Encode => (::encoding::Encode),
+        Encoder => (::encoding::Encoder),
+        Eq: PartialEq => (::core::cmp::Eq),
+        Error: Debug + Display => (::std::error::Error),
+        ExactSizeEncoder: Encoder => (::encoding::ExactSizeEncoder),
+        FromInfallible => (::core::convert::From<::core::convert::Infallible>),
+        FromStr => (::core::str::FromStr),
+        Hash => (::core::hash::Hash),
+        Ord: Eq + PartialOrd => (::core::cmp::Ord),
+        PartialEq => (::core::cmp::PartialEq),
+        PartialOrd: PartialEq => (::core::cmp::PartialOrd),
+        Send => (::core::marker::Send),
+        Serialize => (::serde::Serialize),
+        Sync => (::core::marker::Sync),
+    ];
+    // The value types.
+    group structs = [
+        amount::Amount,
+        amount::SignedAmount,
+        block::BlockHeight,
+        block::BlockHeightInterval,
+        block::BlockMtp,
+        block::BlockMtpInterval,
+        fee_rate::FeeRate,
+        locktime::absolute::Height,
+        locktime::absolute::MedianTimePast,
+        locktime::relative::NumberOf512Seconds,
+        locktime::relative::NumberOfBlocks,
+        pow::CompactTarget,
+        pow::Target,
+        pow::Work,
+        sequence::Sequence,
+        time::BlockTime,
+        weight::Weight,
+    ];
+    // All public non-error enums.
+    group enums = [
+        amount::Denomination,
+        locktime::absolute::LockTime,
+        locktime::relative::LockTime,
+        result::MathOp,
+        result::NumOpResult<Amount>,
+    ];
+    // Formatting adapters.
+    group adapters = [amount::Display];
+    // Every error type, feature gated ones included.
+    group errors = [
+        amount::AmountDecoderError,
+        amount::BadPositionError,
+        amount::InvalidCharacterError,
+        amount::MissingDenominationError,
+        amount::MissingDigitsError,
+        amount::OutOfRangeError,
+        amount::ParseAmountError,
+        amount::ParseDenominationError,
+        amount::ParseError,
+        amount::PossiblyConfusingDenominationError,
+        amount::TooPreciseError,
+        amount::UnknownDenominationError,
+        block::BlockCountOverflowError,
+        block::BlockHeightDecoderError,
+        locktime::absolute::ConversionError,
+        locktime::absolute::IncompatibleHeightError,
+        locktime::absolute::IncompatibleTimeError,
+        locktime::absolute::LockTimeDecoderError,
+        locktime::absolute::ParseHeightError,
+        locktime::absolute::ParseTimeError,
+        locktime::relative::DisabledLockTimeError,
+        locktime::relative::IncompatibleHeightError,
+        locktime::relative::IncompatibleTimeError,
+        locktime::relative::InvalidHeightError,
+        locktime::relative::InvalidTimeError,
+        locktime::relative::IsSatisfiedByError,
+        locktime::relative::IsSatisfiedByHeightError,
+        locktime::relative::IsSatisfiedByTimeError,
+        locktime::relative::TimeOverflowError,
+        parse_int::ParseIntError,
+        parse_int::PrefixedHexError,
+        parse_int::UnprefixedHexError,
+        pow::CompactTargetDecoderError,
+        pow::InvalidCompactTargetError,
+        pow::ParseTargetError,
+        pow::ParseWorkError,
+        pow::ZeroConversionError,
+        result::NumOpError,
+        sequence::SequenceDecoderError,
+        time::BlockTimeDecoderError,
+    ];
+    // All public decoder types.
+    group decoders = [
+        amount::AmountDecoder,
+        block::BlockHeightDecoder,
+        locktime::absolute::LockTimeDecoder,
+        pow::CompactTargetDecoder,
+        sequence::SequenceDecoder,
+        time::BlockTimeDecoder,
+    ];
+    // All public encoder types. The lifetime is a `PhantomData` marker, so `'static` probes work.
+    group encoders = [
+        amount::AmountEncoder<'static>,
+        block::BlockHeightEncoder<'static>,
+        locktime::absolute::LockTimeEncoder<'static>,
+        pow::CompactTargetEncoder<'static>,
+        sequence::SequenceEncoder<'static>,
+        time::BlockTimeEncoder<'static>,
+    ];
+    // Every encoder and decoder.
+    union codecs = decoders | encoders;
+    // Every public type that is not an error, encoder or decoder.
+    union public_types = structs | enums | adapters;
+    // Every public type.
+    union all = public_types | errors | codecs;
 }
 
-impl Enums {
-    fn new() -> Self {
-        Self {
-            a: amount::Denomination::Bitcoin,
-            b: absolute::LockTime::Blocks(absolute::Height::MAX),
-            c: relative::LockTime::Blocks(relative::NumberOfBlocks::MAX),
-            d: result::MathOp::Add,
-            e: result::NumOpResult::Valid(Amount::MAX),
-        }
+#[test]
+fn clone_trait() {
+    units! { Clone;
+        // C-COMMON-TRAITS: Every public type implements `Clone`.
+        adapters: implements;
+        // POLICY: Errors derive `Clone`.
+        errors: implements;
+        // Codecs derive `Debug, Clone` like the consensus_encoding codecs they wrap.
+        codecs: implements;
     }
 }
 
-/// A struct that includes all public non-error structs.
-#[derive(Debug)] // All public types implement Debug (C-DEBUG).
-                 // Does not include encoders and decoders.
-struct Structs {
-    // Full path to show alphabetic sort order.
-    a: amount::Amount,
-    b: amount::Display,
-    c: amount::SignedAmount,
-    d: block::BlockHeight,
-    e: block::BlockHeightInterval,
-    f: block::BlockMtp,
-    g: block::BlockMtpInterval,
-    h: fee_rate::FeeRate,
-    i: locktime::absolute::Height,
-    j: locktime::absolute::MedianTimePast,
-    k: locktime::relative::NumberOf512Seconds,
-    l: locktime::relative::NumberOfBlocks,
-    m: pow::CompactTarget,
-    n: sequence::Sequence,
-    o: time::BlockTime,
-    p: weight::Weight,
-}
-
-impl Structs {
-    fn max() -> Self {
-        Self {
-            a: Amount::MAX,
-            b: Amount::MAX.display_in(amount::Denomination::Bitcoin),
-            c: SignedAmount::MAX,
-            d: BlockHeight::MAX,
-            e: BlockHeightInterval::MAX,
-            f: BlockMtp::MAX,
-            g: BlockMtpInterval::MAX,
-            h: FeeRate::MAX,
-            i: absolute::Height::MAX,
-            j: absolute::MedianTimePast::MAX,
-            k: relative::NumberOf512Seconds::MAX,
-            l: relative::NumberOfBlocks::MAX,
-            m: pow::CompactTarget::from_consensus(u32::MAX),
-            n: sequence::Sequence::MAX,
-            o: BlockTime::from_u32(u32::MAX),
-            p: Weight::MAX,
-        }
+#[test]
+fn copy_trait() {
+    units! { Copy;
+        // C-COMMON-TRAITS: Every value type and enum is `Copy`.
+        // POLICY: Value types use the standard derive set.
+        // `LockTime` derives `Copy` over its heights and times.
+        structs: implements;
+        enums: implements;
+        // PROPOSED: A formatting adapter is just for printing.
+        adapters: does_not_implement;
+        // POLICY: Errors do not derive `Copy` unless they have to.
+        errors: does_not_implement except = [
+            // `NumOpResult` is `Copy` and holds it.
+            result::NumOpError,
+        ];
+        // Codecs derive only `Debug, Clone` like the consensus_encoding codecs they wrap.
+        codecs: does_not_implement;
     }
 }
 
-/// A struct that includes all public non-error types.
-#[derive(Debug)] // All public types implement Debug (C-DEBUG).
-struct Types {
-    a: Enums,
-    b: Structs,
+#[test]
+fn debug_trait() {
+    units! { Debug;
+        // C-DEBUG: Every public type implements `Debug`.
+        // POLICY: Value types use the standard derive set.
+        public_types: implements;
+        // Codecs derive `Debug, Clone` like the consensus_encoding codecs they wrap.
+        codecs: implements;
+    }
 }
 
-impl Types {
-    fn new() -> Self { Self { a: Enums::new(), b: Structs::max() } }
+#[test]
+fn default_trait() {
+    units! { Default;
+        // PROPOSED: Do not assume a natural default exists for these.
+        structs: does_not_implement except = [
+            // PROPOSED: Zero is an ok default for an amount.
+            amount::Amount,
+            amount::SignedAmount,
+            // PROPOSED: Zero is an ok default for an interval.
+            block::BlockHeightInterval,
+            block::BlockMtpInterval,
+            locktime::relative::NumberOf512Seconds,
+            locktime::relative::NumberOfBlocks,
+        ];
+        // PROPOSED: Formatting adapter has nothing to default to.
+        adapters: does_not_implement;
+        // PROPOSED: No variant is a natural default.
+        enums: does_not_implement;
+        // PROPOSED: There is no default failure.
+        errors: does_not_implement;
+        // P-DECODERS: Decoders have a default constructor.
+        decoders: implements;
+        // The consensus_encoding encoders they wrap have no `Default`.
+        encoders: does_not_implement;
+    }
 }
 
-/// A struct that includes all public non-error non-helper structs.
-// C-COMMON-TRAITS excluding `Default` and `Display`. `Display` is done in `./str.rs`.
-#[derive(Copy, Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-struct CommonTraits {
-    // Full path to show alphabetic sort order.
-    a: amount::Amount,
-    // b: amount::Display,
-    c: amount::SignedAmount,
-    d: block::BlockHeight,
-    e: block::BlockHeightInterval,
-    f: block::BlockMtp,
-    g: block::BlockMtpInterval,
-    h: fee_rate::FeeRate,
-    i: locktime::absolute::Height,
-    j: locktime::absolute::MedianTimePast,
-    k: locktime::relative::NumberOf512Seconds,
-    l: locktime::relative::NumberOfBlocks,
-    // m: pow::CompactTarget, // does not include Ord or PartialOrd
-    n: time::BlockTime,
-    o: weight::Weight,
+#[test]
+fn display_trait() {
+    units! { Display;
+        // PROPOSED: Every value type, enum and formatting adapter prints.
+        public_types: implements except = [
+            // PROPOSED: There is no canonical unit. `to_sat_per_*` methods make it a caller's
+            // choice.
+            fee_rate::FeeRate,
+            // TODO: UNDECIDED
+            result::NumOpResult<Amount>,
+        ];
+        // PROPOSED: Encoders and decoders return bytes and are not printed.
+        codecs: does_not_implement;
+    }
 }
 
-/// A struct that includes all types that implement `Default`.
-#[derive(Debug, Default, PartialEq, Eq)] // C-COMMON-TRAITS: `Default`
-struct Default {
-    a: Amount,
-    b: SignedAmount,
-    c: BlockHeightInterval,
-    d: BlockMtpInterval,
-    e: relative::NumberOf512Seconds,
-    f: relative::NumberOfBlocks,
+#[test]
+fn partial_eq_trait() {
+    units! { PartialEq;
+        // TODO: UNDECIDED
+        adapters: does_not_implement;
+        // Codecs derive only `Debug, Clone` like the consensus_encoding codecs they wrap.
+        codecs: does_not_implement;
+    }
 }
 
-/// A struct that includes all public error types (excl. decode errors).
-// These derives are the policy of `rust-bitcoin` not Rust API guidelines.
-#[derive(Debug, Clone, PartialEq, Eq)] // All public types implement Debug (C-DEBUG).
-struct Errors {
-    b: amount::error::InvalidCharacterError,
-    c: amount::error::MissingDenominationError,
-    d: amount::error::MissingDigitsError,
-    e: amount::error::OutOfRangeError,
-    f: amount::error::ParseAmountError,
-    g: amount::error::ParseDenominationError,
-    h: amount::error::ParseError,
-    i: amount::error::PossiblyConfusingDenominationError,
-    j: amount::error::TooPreciseError,
-    k: amount::error::UnknownDenominationError,
-    l: block::BlockCountOverflowError,
-    n: locktime::absolute::ConversionError,
-    o: locktime::absolute::ParseHeightError,
-    p: locktime::absolute::ParseTimeError,
-    q: locktime::relative::InvalidHeightError,
-    r: locktime::relative::InvalidTimeError,
-    s: locktime::relative::TimeOverflowError,
-    t: parse_int::ParseIntError,
-    u: parse_int::PrefixedHexError,
-    v: parse_int::UnprefixedHexError,
-    #[cfg(feature = "encoding")]
-    w: pow::CompactTargetDecoderError,
-    x: result::NumOpError,
+#[test]
+fn eq_trait() {
+    units! { Eq;
+        // C-COMMON-TRAITS: Every value type and enum implements `Eq`.
+        // POLICY: Value types use the standard derive set.
+        structs: implements;
+        enums: implements;
+        // POLICY: Every error type derives `Eq`.
+        errors: implements;
+    }
 }
 
-/// A struct that includes all public decoder types.
-#[derive(Default)] // All decoders implement `Default` (P-DECODERS).
-#[cfg(feature = "encoding")]
-struct Decoders {
-    a: amount::AmountDecoder,
-    b: block::BlockHeightDecoder,
-    c: locktime::absolute::LockTimeDecoder,
-    d: pow::CompactTargetDecoder,
-    e: sequence::SequenceDecoder,
-    f: time::BlockTimeDecoder,
+#[test]
+fn partial_ord_trait() {
+    units! { PartialOrd;
+        // C-COMMON-TRAITS: Every value type implements `PartialOrd`.
+        // POLICY: Value types use the standard derive set.
+        structs: implements except = [
+            // The order of compact u32 has no meaning, and converting to Target may put 2
+            // CompactTargets on the same Target while Eq correctly identifies them as distinct.
+            pow::CompactTarget,
+        ];
+        // POLICY: Consider carefully before deriving, it bakes variant order into the public API.
+        enums: does_not_implement except = [
+            // It has one variant per magnitude, ordered from smallest to largest.
+            amount::Denomination,
+        ];
+        // PROPOSED: Errors are not ordered.
+        errors: does_not_implement;
+    }
 }
 
-/// A struct that includes all public decoder error types.
-// These derives are the policy of `rust-bitcoin` not Rust API guidelines.
-#[derive(Debug, Clone, PartialEq, Eq)] // All public types implement Debug (C-DEBUG).
-#[cfg(feature = "encoding")]
-struct DecoderErrors {
-    a: amount::error::AmountDecoderError,
-    b: block::BlockHeightDecoderError,
-    c: locktime::absolute::LockTimeDecoderError,
-    d: sequence::SequenceDecoderError,
-    e: time::BlockTimeDecoderError,
+#[test]
+fn ord_trait() {
+    units! { Ord;
+        // C-COMMON-TRAITS: Every value type implements `Ord`.
+        // POLICY: Value types use the standard derive set.
+        structs: implements except = [pow::CompactTarget];
+        // POLICY: Follows `PartialOrd`.
+        enums: follows PartialOrd;
+    }
+}
+
+#[test]
+fn hash_trait() {
+    units! { Hash;
+        // C-COMMON-TRAITS: Every public type SHOULD implement Hash
+        // POLICY: Value types use the standard derive set.
+        // `LockTime` derives `Hash` over its heights and times.
+        public_types: implements except = [
+            // TODO: UNDECIDED
+            amount::Display,
+            // PROPOSED: Only labels a failed operation inside an error, never a key.
+            result::MathOp,
+            // `NumOpResult` holds a `NumOpError`.
+            result::NumOpResult<Amount>,
+        ];
+        // PROPOSED: Every field inside error must implement Hash too.
+        errors: does_not_implement;
+        // Codecs derive only `Debug, Clone` like the consensus_encoding codecs they wrap.
+        codecs: does_not_implement;
+    }
+}
+
+#[test]
+fn send_trait() {
+    units! { Send;
+        // C-SEND-SYNC: Every public type implements `Send`.
+        all: implements;
+    }
+}
+
+#[test]
+fn sync_trait() {
+    units! { Sync;
+        // C-SEND-SYNC: Every public type implements `Sync`.
+        all: implements;
+    }
+}
+
+#[test]
+fn serialize_trait() {
+    units! { Serialize;
+        // C-SERDE: Data structures implement `Serialize`.
+        structs: implements except = [
+            // PROPOSED: No canonical unit, sats or BTC? Pick via `serde(with =
+            // "amount::serde::as_sat")`.
+            amount::Amount,
+            amount::SignedAmount,
+            // PROPOSED: No canonical unit or rounding, pick a `fee_rate::serde::as_sat_per_*`
+            // module.
+            fee_rate::FeeRate,
+        ];
+        // PROPOSED: Denominations are a display concern and the arithmetic result types are
+        // transient.
+        enums: does_not_implement except = [
+            // PROPOSED: The locktime is stored as a `u32` that can be serialized.
+            locktime::absolute::LockTime,
+            locktime::relative::LockTime,
+        ];
+        // PROPOSED: A formatting adapter is just for printing.
+        adapters: does_not_implement;
+        // PROPOSED: Errors are just for reporting.
+        errors: does_not_implement;
+        // PROPOSED: Encoders and decoders only hold bytes mid-conversion, so they don't need
+        // serialization.
+        codecs: does_not_implement;
+    }
+}
+
+#[test]
+fn deserialize_trait() {
+    units! { Deserialize;
+        // C-SERDE: Data structures implement `Deserialize`.
+        // POLICY: Follows `Serialize`.
+        all: follows Serialize;
+    }
+}
+
+#[test]
+fn arbitrary_trait() {
+    units! { Arbitrary;
+        // P-ARBITRARY: Public types implement `Arbitrary`.
+        public_types: implements except = [
+            // TODO: IMPLEMENT, not satisfied yet
+            amount::Display,
+        ];
+        // TODO: IMPLEMENT, not satisfied yet
+        errors: does_not_implement;
+        // The consensus_encoding codecs they wrap have no `Arbitrary`.
+        codecs: does_not_implement;
+    }
+}
+
+#[test]
+fn from_infallible_trait() {
+    units! { FromInfallible;
+        // P-ERROR-INFALLIBLE: Every error type implements `From<Infallible>`.
+        errors: implements;
+        // PROPOSED: Only errors convert from `Infallible`.
+        public_types: does_not_implement;
+        codecs: does_not_implement;
+    }
+}
+
+#[test]
+fn error_trait() {
+    units! { Error;
+        // C-GOOD-ERR: Every error type implements `std::error::Error`.
+        // POLICY: Public errors implement `std::error::Error`.
+        errors: implements;
+        // PROPOSED: Not an error.
+        public_types: does_not_implement;
+    }
+}
+
+#[test]
+fn from_str_trait() {
+    units! { FromStr;
+        // PROPOSED: `FromStr` and `Display` should be complementary, and `FromStr` parses decimal.
+        public_types: follows Display except = [
+            // PROPOSED: Displays just a number for both variants, so a string cannot tell blocks
+            // from time.
+            locktime::relative::LockTime,
+            // PROPOSED: Only printed inside error messages.
+            result::MathOp,
+            // PROPOSED: A formatting adapter is just for printing.
+            amount::Display,
+        ];
+        // PROPOSED: Error messages are for reading, not parsing.
+        errors: does_not_implement;
+        // POLICY: Follows `Display`.
+        codecs: follows Display;
+    }
+}
+
+#[test]
+fn encode_trait() {
+    units! { Encode;
+        // PROPOSED: Protocol only has a wire format for fields of a transaction, block header or
+        // p2p message.
+        structs: does_not_implement except = [
+            // PROPOSED: The value of a transaction output.
+            amount::Amount,
+            // PROPOSED: The start height of the p2p `getcfilters` and `getcfheaders` messages.
+            block::BlockHeight,
+            // PROPOSED: Fields of a block header.
+            pow::CompactTarget,
+            time::BlockTime,
+            // PROPOSED: A field of a transaction input.
+            sequence::Sequence,
+        ];
+        // PROPOSED: Same rule, no enum has a wire format on its own.
+        enums: does_not_implement except = [
+            // PROPOSED: The lock time field of a transaction.
+            locktime::absolute::LockTime,
+        ];
+        // PROPOSED: A formatting adapter is just for printing.
+        adapters: does_not_implement;
+        // PROPOSED: Errors never go on the wire.
+        errors: does_not_implement;
+        // PROPOSED: They produce the wire format, they do not have one.
+        codecs: does_not_implement;
+    }
+}
+
+#[test]
+fn decode_trait() {
+    units! { Decode;
+        // POLICY: Follows `Encode`.
+        all: follows Encode;
+    }
+}
+
+#[test]
+fn encoder_trait() {
+    units! { Encoder;
+        // PROPOSED: A decoder only reads.
+        decoders: does_not_implement;
+        // PROPOSED: A value codec is expressed through `Encode` and `Decode`.
+        public_types: does_not_implement;
+        // PROPOSED: Errors are not codecs.
+        errors: does_not_implement;
+    }
+    units! { ExactSizeEncoder;
+        // PROPOSED: Every encoded type has a fixed size, so the length is known before encoding.
+        encoders: implements;
+    }
+    units! { Decoder;
+        // `Decode` names each decoder as its `Decoder`.
+        decoders: implements;
+        // PROPOSED: An encoder only writes.
+        encoders: does_not_implement;
+        // PROPOSED: A value codec is expressed through `Encode` and `Decode`.
+        public_types: does_not_implement;
+        // PROPOSED: Errors are not codecs.
+        errors: does_not_implement;
+    }
 }
 
 /// C-DEBUG-NONEMPTY: Tests that all public non-error types have non-empty Debug.
 #[test]
 fn c_debug_nonempty() {
-    let t = Types::new();
-
-    let debug = format!("{:?}", t.a.a);
-    assert!(!debug.is_empty());
-    let debug = format!("{:?}", t.a.b);
-    assert!(!debug.is_empty());
-    let debug = format!("{:?}", t.a.c);
-    assert!(!debug.is_empty());
-    let debug = format!("{:?}", t.a.d);
-    assert!(!debug.is_empty());
-    let debug = format!("{:?}", t.a.e);
-    assert!(!debug.is_empty());
-
-    let debug = format!("{:?}", t.b.a);
-    assert!(!debug.is_empty());
-    let debug = format!("{:?}", t.b.b);
-    assert!(!debug.is_empty());
-    let debug = format!("{:?}", t.b.c);
-    assert!(!debug.is_empty());
-    let debug = format!("{:?}", t.b.d);
-    assert!(!debug.is_empty());
-    let debug = format!("{:?}", t.b.e);
-    assert!(!debug.is_empty());
-    let debug = format!("{:?}", t.b.f);
-    assert!(!debug.is_empty());
-    let debug = format!("{:?}", t.b.g);
-    assert!(!debug.is_empty());
-    let debug = format!("{:?}", t.b.h);
-    assert!(!debug.is_empty());
-    let debug = format!("{:?}", t.b.i);
-    assert!(!debug.is_empty());
-    let debug = format!("{:?}", t.b.j);
-    assert!(!debug.is_empty());
-    let debug = format!("{:?}", t.b.k);
-    assert!(!debug.is_empty());
-    let debug = format!("{:?}", t.b.l);
-    assert!(!debug.is_empty());
-    let debug = format!("{:?}", t.b.m);
-    assert!(!debug.is_empty());
-    let debug = format!("{:?}", t.b.n);
-    assert!(!debug.is_empty());
-    let debug = format!("{:?}", t.b.o);
-    assert!(!debug.is_empty());
-    let debug = format!("{:?}", t.b.p);
-    assert!(!debug.is_empty());
-}
-
-/// C-SEND-SYNC: Tests that all public types implement `Send` + `Sync`.
-#[test]
-fn c_send_sync() {
-    fn assert_send<T: Send>() {}
-    fn assert_sync<T: Sync>() {}
-
-    //  Types are `Send` and `Sync` where possible (C-SEND-SYNC).
-    assert_send::<Types>();
-    assert_sync::<Types>();
-
-    // Error types should implement the Send and Sync traits (C-GOOD-ERR).
-    assert_send::<Errors>();
-    assert_sync::<Errors>();
-}
-
-/// C-GOOD-ERR: Tests that all public error types implement Display.
-#[test]
-fn c_good_err_display() {
-    use core::fmt;
-
-    fn assert_display<T: fmt::Display>() {}
-
-    assert_display::<amount::error::InvalidCharacterError>();
-    assert_display::<amount::error::MissingDenominationError>();
-    assert_display::<amount::error::MissingDigitsError>();
-    assert_display::<amount::error::OutOfRangeError>();
-    assert_display::<amount::error::ParseAmountError>();
-    assert_display::<amount::error::ParseDenominationError>();
-    assert_display::<amount::error::ParseError>();
-    assert_display::<amount::error::PossiblyConfusingDenominationError>();
-    assert_display::<amount::error::TooPreciseError>();
-    assert_display::<amount::error::UnknownDenominationError>();
-    assert_display::<block::BlockCountOverflowError>();
-    assert_display::<locktime::absolute::ConversionError>();
-    assert_display::<locktime::absolute::ParseHeightError>();
-    assert_display::<locktime::absolute::ParseTimeError>();
-    assert_display::<locktime::relative::InvalidHeightError>();
-    assert_display::<locktime::relative::InvalidTimeError>();
-    assert_display::<locktime::relative::TimeOverflowError>();
-    assert_display::<parse_int::ParseIntError>();
-    assert_display::<parse_int::PrefixedHexError>();
-    assert_display::<parse_int::UnprefixedHexError>();
-    #[cfg(feature = "encoding")]
-    assert_display::<pow::CompactTargetDecoderError>();
-    assert_display::<result::NumOpError>();
+    let debug = [
+        format!("{:?}", amount::Denomination::Bitcoin),
+        format!("{:?}", absolute::LockTime::Blocks(absolute::Height::MAX)),
+        format!("{:?}", relative::LockTime::Blocks(relative::NumberOfBlocks::MAX)),
+        format!("{:?}", result::MathOp::Add),
+        format!("{:?}", result::NumOpResult::Valid(Amount::MAX)),
+        format!("{:?}", Amount::MAX),
+        format!("{:?}", Amount::MAX.display_in(amount::Denomination::Bitcoin)),
+        format!("{:?}", SignedAmount::MAX),
+        format!("{:?}", BlockHeight::MAX),
+        format!("{:?}", BlockHeightInterval::MAX),
+        format!("{:?}", BlockMtp::MAX),
+        format!("{:?}", BlockMtpInterval::MAX),
+        format!("{:?}", FeeRate::MAX),
+        format!("{:?}", absolute::Height::MAX),
+        format!("{:?}", absolute::MedianTimePast::MAX),
+        format!("{:?}", relative::NumberOf512Seconds::MAX),
+        format!("{:?}", relative::NumberOfBlocks::MAX),
+        format!("{:?}", pow::CompactTarget::from_consensus(u32::MAX)),
+        format!("{:?}", pow::Target::MAX),
+        format!("{:?}", pow::Target::MAX.to_work()),
+        format!("{:?}", Sequence::MAX),
+        format!("{:?}", BlockTime::from_u32(u32::MAX)),
+        format!("{:?}", Weight::MAX),
+    ];
+    for s in debug {
+        assert!(!s.is_empty());
+    }
 }
 
 /// C-OBJECT: Tests that traits are object-safe where appropriate.
@@ -289,20 +533,6 @@ fn c_object() {
         // c: Box<dyn amount::serde::SerdeAmountForOpt>,
         // d: Box<dyn parse::Integer>, // Because of core::num::ParseIntError
     }
-}
-
-/// C-SERDE: Tests that serde traits are implemented where expected.
-#[test]
-#[cfg(feature = "serde")]
-fn c_serde() {
-    fn assert_serde<T: serde::Serialize + for<'de> serde::Deserialize<'de>>() {}
-
-    assert_serde::<BlockHeight>();
-    assert_serde::<BlockHeightInterval>();
-    assert_serde::<BlockMtp>();
-    assert_serde::<BlockMtpInterval>();
-    assert_serde::<Weight>();
-    assert_serde::<Sequence>();
 }
 
 macro_rules! assert_format_matches {
@@ -376,7 +606,7 @@ fn p_consistent_exports_crate_modules() {
 fn p_consistent_exports_crate_types() {
     use bitcoin_units::{
         Amount, BlockHeight, BlockHeightInterval, BlockMtp, BlockMtpInterval, BlockTime,
-        CompactTarget, FeeRate, NumOpResult, Sequence, SignedAmount, Weight,
+        CompactTarget, FeeRate, NumOpResult, Sequence, SignedAmount, Target, Weight, Work,
     };
 }
 
@@ -384,11 +614,9 @@ fn p_consistent_exports_crate_types() {
 #[test]
 fn p_consistent_exports_amount() {
     use bitcoin_units::amount::{
-        Amount, Denomination, Display, OutOfRangeError, ParseAmountError, ParseDenominationError,
-        ParseError, SignedAmount,
+        Amount, AmountDecoder, AmountDecoderError, AmountEncoder, Denomination, Display,
+        OutOfRangeError, ParseAmountError, ParseDenominationError, ParseError, SignedAmount,
     };
-    #[cfg(feature = "encoding")]
-    use bitcoin_units::amount::{AmountDecoder, AmountDecoderError, AmountEncoder};
 }
 
 /// P-CONSISTENT-EXPORTS: Tests that all types can be imported from the `amount::error` module.
@@ -405,18 +633,17 @@ fn p_consistent_exports_amount_error() {
 #[test]
 fn p_consistent_exports_block() {
     use bitcoin_units::block::{
-        BlockCountOverflowError, BlockHeight, BlockHeightInterval, BlockMtp, BlockMtpInterval,
+        BlockCountOverflowError, BlockHeight, BlockHeightDecoder, BlockHeightDecoderError,
+        BlockHeightEncoder, BlockHeightInterval, BlockMtp, BlockMtpInterval,
     };
-    #[cfg(feature = "encoding")]
-    use bitcoin_units::block::{BlockHeightDecoder, BlockHeightDecoderError, BlockHeightEncoder};
 }
 
 /// P-CONSISTENT-EXPORTS: Tests that all types can be imported from the `sequence` module.
 #[test]
 fn p_consistent_exports_sequence() {
-    use bitcoin_units::sequence::Sequence;
-    #[cfg(feature = "encoding")]
-    use bitcoin_units::sequence::{SequenceDecoder, SequenceDecoderError, SequenceEncoder};
+    use bitcoin_units::sequence::{
+        Sequence, SequenceDecoder, SequenceDecoderError, SequenceEncoder,
+    };
 }
 
 /// P-CONSISTENT-EXPORTS: Tests that all types can be imported from the `fee_rate` module.
@@ -428,19 +655,13 @@ fn p_consistent_exports_fee_rate() {
 /// P-CONSISTENT-EXPORTS: Tests that all types can be imported from the `locktime::absolute` module.
 #[test]
 fn p_consistent_exports_locktime_absolute() {
-    #[cfg(feature = "encoding")]
-    use bitcoin_units::locktime::absolute::error::LockTimeDecoderError as _;
     use bitcoin_units::locktime::absolute::error::{
         ConversionError as _, IncompatibleHeightError as _, IncompatibleTimeError as _,
-        ParseHeightError as _, ParseTimeError as _,
+        LockTimeDecoderError as _, ParseHeightError as _, ParseTimeError as _,
     };
     use bitcoin_units::locktime::absolute::{
-        ConversionError, IncompatibleHeightError, IncompatibleTimeError, ParseHeightError,
-        ParseTimeError,
-    };
-    #[cfg(feature = "encoding")]
-    use bitcoin_units::locktime::absolute::{
-        LockTimeDecoder, LockTimeDecoderError, LockTimeEncoder,
+        ConversionError, IncompatibleHeightError, IncompatibleTimeError, LockTimeDecoder,
+        LockTimeDecoderError, LockTimeEncoder, ParseHeightError, ParseTimeError,
     };
 }
 
@@ -449,11 +670,13 @@ fn p_consistent_exports_locktime_absolute() {
 fn p_consistent_exports_locktime_relative() {
     use bitcoin_units::locktime::relative::error::{
         DisabledLockTimeError as _, InvalidHeightError as _, InvalidTimeError as _,
+        IsSatisfiedByError as _, IsSatisfiedByHeightError as _, IsSatisfiedByTimeError as _,
         TimeOverflowError as _,
     };
     use bitcoin_units::locktime::relative::{
-        DisabledLockTimeError, InvalidHeightError, InvalidTimeError, NumberOf512Seconds,
-        NumberOfBlocks, TimeOverflowError,
+        DisabledLockTimeError, InvalidHeightError, InvalidTimeError, IsSatisfiedByError,
+        IsSatisfiedByHeightError, IsSatisfiedByTimeError, NumberOf512Seconds, NumberOfBlocks,
+        TimeOverflowError,
     };
 }
 
@@ -472,19 +695,19 @@ fn p_consistent_exports_result() {
 /// P-CONSISTENT-EXPORTS: Tests that all types can be imported from the `pow` module.
 #[test]
 fn p_consistent_exports_pow() {
-    use bitcoin_units::pow::CompactTarget;
-    #[cfg(feature = "encoding")]
     use bitcoin_units::pow::{
-        CompactTargetDecoder, CompactTargetDecoderError, CompactTargetEncoder,
+        CompactTarget, CompactTargetDecoder, CompactTargetDecoderError, CompactTargetEncoder,
+        InvalidCompactTargetError, ParseTargetError, ParseWorkError, Target, Work,
+        ZeroConversionError,
     };
 }
 
 /// P-CONSISTENT-EXPORTS: Tests that all types can be imported from the `time` module.
 #[test]
 fn p_consistent_exports_time() {
-    use bitcoin_units::time::BlockTime;
-    #[cfg(feature = "encoding")]
-    use bitcoin_units::time::{BlockTimeDecoder, BlockTimeDecoderError, BlockTimeEncoder};
+    use bitcoin_units::time::{
+        BlockTime, BlockTimeDecoder, BlockTimeDecoderError, BlockTimeEncoder,
+    };
 }
 
 /// P-CONSISTENT-EXPORTS: Tests that all types can be imported from the `weight` module.
@@ -496,21 +719,16 @@ fn p_consistent_exports_weight() {
 /// P-DEFAULT-CHANGE: Tests regression for Default implementation values.
 #[test]
 fn p_default_change() {
-    let got: Default = Default::default();
-    let want = Default {
-        a: Amount::ZERO,
-        b: SignedAmount::ZERO,
-        c: BlockHeightInterval::ZERO,
-        d: BlockMtpInterval::ZERO,
-        e: relative::NumberOf512Seconds::ZERO,
-        f: relative::NumberOfBlocks::ZERO,
-    };
-    assert_eq!(got, want);
+    assert_eq!(Amount::default(), Amount::ZERO);
+    assert_eq!(SignedAmount::default(), SignedAmount::ZERO);
+    assert_eq!(BlockHeightInterval::default(), BlockHeightInterval::ZERO);
+    assert_eq!(BlockMtpInterval::default(), BlockMtpInterval::ZERO);
+    assert_eq!(relative::NumberOf512Seconds::default(), relative::NumberOf512Seconds::ZERO);
+    assert_eq!(relative::NumberOfBlocks::default(), relative::NumberOfBlocks::ZERO);
 }
 
 /// P-DECODERS: Tests that decoders implement a constructor method.
 #[test]
-#[cfg(feature = "encoding")]
 fn p_decoders_implement_new() {
     let _ = amount::AmountDecoder::new();
     let _ = block::BlockHeightDecoder::new();
@@ -518,52 +736,4 @@ fn p_decoders_implement_new() {
     let _ = pow::CompactTargetDecoder::new();
     let _ = sequence::SequenceDecoder::new();
     let _ = time::BlockTimeDecoder::new();
-}
-
-#[cfg(feature = "arbitrary")]
-impl<'a> Arbitrary<'a> for Types {
-    fn arbitrary(u: &mut Unstructured<'a>) -> arbitrary::Result<Self> {
-        let a = Self { a: Enums::arbitrary(u)?, b: Structs::arbitrary(u)? };
-        Ok(a)
-    }
-}
-
-#[cfg(feature = "arbitrary")]
-impl<'a> Arbitrary<'a> for Structs {
-    fn arbitrary(u: &mut Unstructured<'a>) -> arbitrary::Result<Self> {
-        let a = Self {
-            a: Amount::arbitrary(u)?,
-            // Skip the `Display` type.
-            b: Amount::MAX.display_in(amount::Denomination::Bitcoin),
-            c: SignedAmount::arbitrary(u)?,
-            d: BlockHeight::arbitrary(u)?,
-            e: BlockHeightInterval::arbitrary(u)?,
-            f: BlockMtp::arbitrary(u)?,
-            g: BlockMtpInterval::arbitrary(u)?,
-            h: FeeRate::arbitrary(u)?,
-            i: absolute::Height::arbitrary(u)?,
-            j: absolute::MedianTimePast::arbitrary(u)?,
-            k: relative::NumberOf512Seconds::arbitrary(u)?,
-            l: relative::NumberOfBlocks::arbitrary(u)?,
-            m: pow::CompactTarget::from_consensus(u.int_in_range(0..=u32::MAX)?),
-            n: sequence::Sequence::arbitrary(u)?,
-            o: BlockTime::arbitrary(u)?,
-            p: Weight::arbitrary(u)?,
-        };
-        Ok(a)
-    }
-}
-
-#[cfg(feature = "arbitrary")]
-impl<'a> Arbitrary<'a> for Enums {
-    fn arbitrary(u: &mut Unstructured<'a>) -> arbitrary::Result<Self> {
-        let a = Self {
-            a: amount::Denomination::arbitrary(u)?,
-            b: absolute::LockTime::arbitrary(u)?,
-            c: relative::LockTime::arbitrary(u)?,
-            d: result::MathOp::arbitrary(u)?,
-            e: result::NumOpResult::<Amount>::arbitrary(u)?,
-        };
-        Ok(a)
-    }
 }
