@@ -27,7 +27,6 @@ The last last RC release.
 * Do not implement `Copy` for error types [#6894](https://github.com/rust-bitcoin/rust-bitcoin/pull/6894)
 * Separate mathematical operation and failure mode in `NumOpError` [#6812](https://github.com/rust-bitcoin/rust-bitcoin/pull/6812)
 * Preserve MvB precision in `FeeRate::mul_by_weight` [#6823](https://github.com/rust-bitcoin/rust-bitcoin/pull/6823)
-* Fix `OutOfRangeError::valid_range` [#6829](https://github.com/rust-bitcoin/rust-bitcoin/pull/6829)
 * Rename locktime height accessors and query methods [#6689](https://github.com/rust-bitcoin/rust-bitcoin/pull/6689)
 * Implement `Neg` for `Amount` and `NumOpResult` [#6710](https://github.com/rust-bitcoin/rust-bitcoin/pull/6710)
 * Add `Div` and `DivAssign` for `NonZero` to `Amount` types [#6676](https://github.com/rust-bitcoin/rust-bitcoin/pull/6676)
@@ -61,7 +60,6 @@ The last last RC release.
 * Re-export `serde` and `arbitrary` when they appear in public API [#5862](https://github.com/rust-bitcoin/rust-bitcoin/pull/5862)
 * Unify `FromStr` impls for integer wrapper types [#5783](https://github.com/rust-bitcoin/rust-bitcoin/pull/5783)
 * Add `serde` support for `Vec<T>` [#5786](https://github.com/rust-bitcoin/rust-bitcoin/pull/5786)
-* Add next target calculation [#5544](https://github.com/rust-bitcoin/rust-bitcoin/pull/5544)
 * Move and improve `CompactTarget` [#5511](https://github.com/rust-bitcoin/rust-bitcoin/pull/5511)
 * Add `fmt` traits for simple wrapper types [#5510](https://github.com/rust-bitcoin/rust-bitcoin/pull/5510)
 * Upgrade to `consensus-encoding 1.0.0`
@@ -95,7 +93,6 @@ EDIT: This changelog is for `1.0.0-rc.0` through `1.0.0-rc.4` and may well be mi
   * Return `NumOpResult` when implementing `Div` [#4312](https://github.com/rust-bitcoin/rust-bitcoin/pull/4312)
 * Heavily modify `fee_rate` module:
   * Make `FeeRate` use MvB internally [#4534](https://github.com/rust-bitcoin/rust-bitcoin/pull/4534)
-  * Add `FeeRate` addition and subtraction traits [#3381](https://github.com/rust-bitcoin/rust-bitcoin/pull/3381)
   * Remove `Display`/`FromStr` for `FeeRate` [#4512](https://github.com/rust-bitcoin/rust-bitcoin/pull/4512)
   * Implement `serde` modules for `FeeRate` [#3666](https://github.com/rust-bitcoin/rust-bitcoin/pull/3666)
 * Fix and improve `locktime` modules
@@ -125,7 +122,6 @@ EDIT: This changelog is for `1.0.0-rc.0` through `1.0.0-rc.4` and may well be mi
 ### Improved support for `Arbitrary`
 
 * Implement `Arbitrary` for `units` types [#3777](https://github.com/rust-bitcoin/rust-bitcoin/pull/3777)
-* Add `Arbitrary` to `Weight` [#3257](https://github.com/rust-bitcoin/rust-bitcoin/pull/3257)
 
 ## [0.2.0] - 2024-09-18
 
@@ -137,9 +133,7 @@ EDIT: This changelog is for `1.0.0-rc.0` through `1.0.0-rc.4` and may well be mi
 * Document that the implementation of `Display` for `Amount` is unstable [#3323](https://github.com/rust-bitcoin/rust-bitcoin/pull/3323)
 * Add a condition for parsing zero from string when not denominated [#3346](https://github.com/rust-bitcoin/rust-bitcoin/pull/3346)
 * Enforce displaying `Amount` with trailing zeros [#2604](https://github.com/rust-bitcoin/rust-bitcoin/pull/2604)
-* Fix `Amount` decimals handling [#2951](https://github.com/rust-bitcoin/rust-bitcoin/pull/2951)
 * Error instead of panic when `Time::from_second_ceil` input is too large [#3052](https://github.com/rust-bitcoin/rust-bitcoin/pull/3052)
-* Remove re-export of `ParseIntError` [#3069](https://github.com/rust-bitcoin/rust-bitcoin/pull/3069)
 * Add `FeeRate` addition and subtraction traits [#3381](https://github.com/rust-bitcoin/rust-bitcoin/pull/3381)
 * Add `BlockHeight` and `BlockInterval` types [#2615](https://github.com/rust-bitcoin/rust-bitcoin/pull/2615)
 
@@ -154,7 +148,7 @@ In the following PRs:
 
 * [#3015](https://github.com/rust-bitcoin/rust-bitcoin/pull/3015)
 * [#3257](https://github.com/rust-bitcoin/rust-bitcoin/pull/3257)
-* [#3247](https://github.com/rust-bitcoin/rust-bitcoin/pull/3274)
+* [#3274](https://github.com/rust-bitcoin/rust-bitcoin/pull/3274)
 
 ## [0.1.102] - 2026-11-11
 
