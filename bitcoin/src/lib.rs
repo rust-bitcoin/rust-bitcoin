@@ -121,8 +121,7 @@ pub mod bip158;
 pub mod blockdata;
 #[cfg(feature = "bitcoinconsensus")]
 pub mod consensus_validation;
-// Private until we either make this a crate or flatten it - still to be decided.
-pub(crate) mod crypto;
+pub mod crypto;
 pub mod hash_types;
 pub mod merkle_tree;
 pub mod network;
