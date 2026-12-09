@@ -91,6 +91,7 @@ pub extern crate network;
 pub extern crate primitives;
 #[cfg(feature = "serde")]
 pub extern crate serde;
+pub extern crate taproot_primitives;
 
 pub mod error;
 pub mod witness_program;

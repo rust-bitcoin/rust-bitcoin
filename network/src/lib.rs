@@ -29,6 +29,8 @@
 #[cfg(feature = "std")]
 extern crate std;
 
+#[cfg(feature = "arbitrary")]
+pub extern crate arbitrary;
 #[cfg(feature = "serde")]
 pub extern crate serde;
 

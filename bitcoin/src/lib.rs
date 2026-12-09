@@ -74,6 +74,7 @@ pub extern crate io;
 pub extern crate primitives;
 pub extern crate secp256k1;
 pub extern crate taproot_primitives;
+pub extern crate units;
 
 #[cfg(feature = "serde")]
 pub extern crate serde;
