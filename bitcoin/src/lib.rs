@@ -71,9 +71,11 @@ pub extern crate encoding;
 pub extern crate hashes;
 pub extern crate hex;
 pub extern crate io;
+pub extern crate key_expression;
 pub extern crate primitives;
 pub extern crate secp256k1;
 pub extern crate taproot_primitives;
+pub extern crate units;
 
 #[cfg(feature = "serde")]
 #[macro_use]
