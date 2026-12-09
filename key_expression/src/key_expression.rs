@@ -263,6 +263,15 @@ mod tests {
     }
 
     #[test]
+    fn accepts_leading_zeros_in_origin_path() {
+        // BIP-0380 does not specify leading zeros in indices, but Bitcoin Core accepts them.
+        let input = format!("[d34db33f/001/002h]{COMPRESSED}");
+        let expr = input.parse::<PublicKeyExpression>().unwrap();
+        assert_eq!(expr.origin().unwrap().path.to_u32_vec(), [1, 0x8000_0002]);
+        assert_eq!(expr.to_string(), format!("[d34db33f/1/2']{COMPRESSED}"));
+    }
+
+    #[test]
     fn rejects_malformed_origins_and_keys() {
         use ParsePublicKeyExpressionError::*;
 
