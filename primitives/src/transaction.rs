@@ -220,8 +220,8 @@ impl Transaction {
     ///
     /// Hashes the transaction **excluding** the SegWit data (i.e. the marker, flag bytes, and the
     /// witness fields themselves). For non-SegWit transactions which do not have any SegWit data,
-    /// this will be equal to [`Transaction::compute_wtxid()`], except for zero-input transactions,
-    /// which always use the SegWit serialization.
+    /// this will be equal to [`Transaction::compute_non_coinbase_wtxid()`], except for zero-input
+    /// transactions, which always use the SegWit serialization.
     #[doc(alias = "txid")]
     #[inline]
     pub fn compute_txid(&self) -> Txid {
@@ -229,15 +229,36 @@ impl Transaction {
         Txid::from_byte_array(hash.to_byte_array())
     }
 
-    /// Computes the SegWit version of the transaction id.
+    /// Computes the SegWit version of the transaction id for a non-coinbase transaction.
     ///
     /// Hashes the transaction **including** all SegWit data (i.e. the marker, flag bytes, and the
     /// witness fields themselves). For non-SegWit transactions which do not have any SegWit data,
     /// this will be equal to [`Transaction::compute_txid()`], except for zero-input transactions,
     /// which always use the SegWit serialization.
-    #[doc(alias = "wtxid")]
+    ///
+    /// BIP-0141 defines the wtxid of a coinbase transaction to be [`Wtxid::COINBASE`], not the hash
+    /// computed by this method. To compute the witness Merkle root of a block use
+    /// [`compute_witness_root`], which handles the coinbase.
+    ///
+    /// # Panics
+    ///
+    /// In debug builds, panics if this is a coinbase transaction, see [`Transaction::is_coinbase`].
+    ///
+    /// [`compute_witness_root`]: crate::block::compute_witness_root
+    #[doc(alias("wtxid", "compute_wtxid"))]
     #[inline]
-    pub fn compute_wtxid(&self) -> Wtxid {
+    #[track_caller]
+    pub fn compute_non_coinbase_wtxid(&self) -> Wtxid {
+        debug_assert!(
+            !self.is_coinbase(),
+            "the wtxid of a coinbase transaction is Wtxid::COINBASE"
+        );
+        self.compute_wtxid_unchecked()
+    }
+
+    /// Computes the SegWit version of the transaction id without checking for a coinbase.
+    #[inline]
+    pub(crate) fn compute_wtxid_unchecked(&self) -> Wtxid {
         let hash = hash_transaction(self, self.uses_segwit_serialization());
         Wtxid::from_byte_array(hash.to_byte_array())
     }
@@ -351,18 +372,6 @@ impl From<Transaction> for Txid {
 impl From<&Transaction> for Txid {
     #[inline]
     fn from(tx: &Transaction) -> Self { tx.compute_txid() }
-}
-
-#[cfg(feature = "alloc")]
-impl From<Transaction> for Wtxid {
-    #[inline]
-    fn from(tx: Transaction) -> Self { tx.compute_wtxid() }
-}
-
-#[cfg(feature = "alloc")]
-impl From<&Transaction> for Wtxid {
-    #[inline]
-    fn from(tx: &Transaction) -> Self { tx.compute_wtxid() }
 }
 
 /// Trait that abstracts over a transaction identifier i.e., [`Txid`] and [`Wtxid`].
@@ -2854,20 +2863,6 @@ mod tests {
 
     #[test]
     #[cfg(feature = "alloc")]
-    fn wtxid_from_transaction_matches_compute_wtxid() {
-        let tx = Transaction {
-            version: Version::ONE,
-            lock_time: absolute::LockTime::ZERO,
-            inputs: vec![TxIn::EMPTY_COINBASE],
-            outputs: vec![TxOut { amount: Amount::ONE_SAT, script_pubkey: ScriptPubKeyBuf::new() }],
-        };
-
-        assert_eq!(Wtxid::from(&tx), tx.compute_wtxid());
-        assert_eq!(Wtxid::from(tx.clone()), tx.compute_wtxid());
-    }
-
-    #[test]
-    #[cfg(feature = "alloc")]
     fn non_witness_encoder_is_txid_preimage() {
         fn txid_from_non_witness_encoder(tx: &Transaction) -> Txid {
             let mut engine = sha256d::Hash::engine();
@@ -2887,7 +2882,10 @@ mod tests {
             inputs: vec![input],
             outputs: vec![TxOut { amount: Amount::ONE_SAT, script_pubkey: ScriptPubKeyBuf::new() }],
         };
-        assert_ne!(segwit.compute_txid().to_byte_array(), segwit.compute_wtxid().to_byte_array());
+        assert_ne!(
+            segwit.compute_txid().to_byte_array(),
+            segwit.compute_non_coinbase_wtxid().to_byte_array()
+        );
         assert_eq!(txid_from_non_witness_encoder(&segwit), segwit.compute_txid());
 
         let zero_inputs = Transaction { inputs: vec![], ..segwit };
@@ -2896,7 +2894,7 @@ mod tests {
 
     #[test]
     #[cfg(feature = "alloc")]
-    fn compute_wtxid_commits_to_oversized_witness_elements() {
+    fn compute_non_coinbase_wtxid_commits_to_oversized_witness_elements() {
         fn transaction_with_witness_byte(byte: u8) -> Transaction {
             let witness = Witness::from_slice(&[vec![byte; 4_000_001]]);
             let input = TxIn {
@@ -2920,7 +2918,21 @@ mod tests {
         let first = transaction_with_witness_byte(0x11);
         let second = transaction_with_witness_byte(0x22);
 
-        assert_ne!(first.compute_wtxid(), second.compute_wtxid());
+        assert_ne!(first.compute_non_coinbase_wtxid(), second.compute_non_coinbase_wtxid());
+    }
+
+    #[test]
+    #[cfg(feature = "alloc")]
+    #[cfg(debug_assertions)]
+    #[should_panic(expected = "the wtxid of a coinbase transaction is Wtxid::COINBASE")]
+    fn compute_non_coinbase_wtxid_panics_on_coinbase() {
+        let coinbase = Transaction {
+            version: Version::ONE,
+            lock_time: absolute::LockTime::ZERO,
+            inputs: vec![TxIn::EMPTY_COINBASE],
+            outputs: vec![],
+        };
+        coinbase.compute_non_coinbase_wtxid();
     }
 
     #[test]

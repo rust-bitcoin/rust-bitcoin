@@ -237,7 +237,7 @@ pub trait TransactionExt: sealed::Sealed {
     fn txid(&self) -> Txid;
 
     /// Computes the SegWit version of the transaction id.
-    #[deprecated(since = "0.31.0", note = "use `compute_wtxid()` instead")]
+    #[deprecated(since = "0.31.0", note = "use `compute_non_coinbase_wtxid()` instead")]
     fn wtxid(&self) -> Wtxid;
 
     /// Returns the weight of this transaction, as defined by BIP-0141.
@@ -354,7 +354,7 @@ impl TransactionExt for Transaction {
 
     fn txid(&self) -> Txid { self.compute_txid() }
 
-    fn wtxid(&self) -> Wtxid { self.compute_wtxid() }
+    fn wtxid(&self) -> Wtxid { self.compute_non_coinbase_wtxid() }
 
     #[inline]
     fn weight(&self) -> Weight {
@@ -1208,7 +1208,7 @@ mod tests {
             "a6eab3c14ab5272a58a5ba91505ba1a4b6d7a3a9fcbd187b6cd99a7b6d548cb7".to_string()
         );
         assert_eq!(
-            format!("{:x}", realtx.compute_wtxid()),
+            format!("{:x}", realtx.compute_non_coinbase_wtxid()),
             "a6eab3c14ab5272a58a5ba91505ba1a4b6d7a3a9fcbd187b6cd99a7b6d548cb7".to_string()
         );
         assert_eq!(realtx.weight().to_wu() as usize, tx_bytes.len() * WITNESS_SCALE_FACTOR);
@@ -1248,7 +1248,7 @@ mod tests {
             "f5864806e3565c34d1b41e716f72609d00b55ea5eac5b924c9719a842ef42206".to_string()
         );
         assert_eq!(
-            format!("{:x}", realtx.compute_wtxid()),
+            format!("{:x}", realtx.compute_non_coinbase_wtxid()),
             "80b7d8a82d5d5bf92905b06f2014dd699e03837ca172e3a59d51426ebbe3e7f5".to_string()
         );
         const EXPECTED_WEIGHT: Weight = Weight::from_wu(442);
@@ -1302,7 +1302,7 @@ mod tests {
         let tx: Transaction = decode_from_slice(&tx_bytes).unwrap();
 
         assert_eq!(
-            format!("{:x}", tx.compute_wtxid()),
+            format!("{:x}", tx.compute_non_coinbase_wtxid()),
             "d6ac4a5e61657c4c604dcde855a1db74ec6b3e54f32695d72c5e11c7761ea1b4"
         );
         assert_eq!(
@@ -1324,7 +1324,7 @@ mod tests {
         let tx: Transaction = decode_from_slice(&tx_bytes).unwrap();
 
         assert_eq!(
-            format!("{:x}", tx.compute_wtxid()),
+            format!("{:x}", tx.compute_non_coinbase_wtxid()),
             "971ed48a62c143bbd9c87f4bafa2ef213cfa106c6e140f111931d0be307468dd"
         );
         assert_eq!(

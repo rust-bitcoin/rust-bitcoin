@@ -397,7 +397,7 @@ fn c_debug_nonempty() {
         TxOut::arbitrary(&mut u).unwrap();
         OutPoint::arbitrary(&mut u).unwrap();
         transaction.compute_txid();
-        transaction.compute_wtxid();
+        transaction.compute_non_coinbase_wtxid();
         transaction.compute_ntxid();
         transaction.non_witness_encoder();
         transaction.version;
