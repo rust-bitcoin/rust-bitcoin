@@ -28,7 +28,7 @@ hex = { package = "hex-conservative", version = "1.1.0", default-features = fals
 internals = { package = "bitcoin-internals", path = "../internals", default-features = false }
 
 arbitrary = { version = "1.4.1", optional = true }
-serde = { version = "1.0.195", default-features = false, features = ["derive", "alloc"], optional = true }
+serde = { version = "1.0.195", default-features = false, features = ["alloc"], optional = true }
 
 [[example]]
 name = "handshake"
