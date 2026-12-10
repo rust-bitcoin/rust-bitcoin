@@ -61,6 +61,7 @@ use internals::slice::SliceExt;
 #[cfg(feature = "hex")]
 use crate::hex_codec::HexPrimitive;
 use crate::prelude::{Box, Vec};
+use crate::script::PushBytes;
 #[cfg(doc)]
 use crate::TxIn;
 use crate::MAX_COMPACT_SIZE;
@@ -235,6 +236,9 @@ impl Witness {
 
     /// Pushes a new element on the witness, requires an allocation.
     ///
+    /// See [`PushBytes`] for the types that can be pushed. Convert other byte slices with
+    /// `<&PushBytes>::try_from`.
+    ///
     /// # Panics
     ///
     /// With debug assertions enabled, panics if the serialized witness would be larger than
@@ -261,8 +265,8 @@ impl Witness {
     /// ```
     #[inline]
     #[track_caller]
-    pub fn push<T: AsRef<[u8]>>(&mut self, new_element: T) {
-        self.push_slice(new_element.as_ref());
+    pub fn push<T: AsRef<PushBytes>>(&mut self, new_element: T) {
+        self.push_slice(new_element.as_ref().as_bytes());
     }
 
     /// Pushes a new element slice onto the witness stack.
@@ -842,7 +846,7 @@ impl<T: AsRef<[u8]>> FromIterator<T> for Witness {
 
 impl<T: AsRef<[u8]>> Extend<T> for Witness {
     fn extend<I: IntoIterator<Item = T>>(&mut self, iter: I) {
-        iter.into_iter().for_each(|elem| self.push(elem));
+        iter.into_iter().for_each(|elem| self.push_slice(elem.as_ref()));
     }
 }
 
@@ -1036,7 +1040,7 @@ impl<'a> Arbitrary<'a> for Witness {
                     .push_slice(compressed_public_key(u)?)
                     .push_opcode(OP_CHECKSIG)
                     .into_script();
-                witness.push(script.as_bytes());
+                witness.push_slice(script.as_bytes());
             }
             // Taproot key path: Schnorr signature with default sighash.
             3 => witness.push(u.arbitrary::<[u8; 64]>()?),
@@ -1045,23 +1049,23 @@ impl<'a> Arbitrary<'a> for Witness {
             // Taproot key path with annex.
             5 => {
                 witness.push(u.arbitrary::<[u8; 64]>()?);
-                witness.push(annex(u)?);
+                witness.push_slice(&annex(u)?);
             }
             // Taproot script path: `OP_1` leaf script and control block.
             6 => {
                 witness.push([OP_1.to_u8()]);
-                witness.push(control_block(u)?);
+                witness.push_slice(&control_block(u)?);
             }
             // Taproot script path with annex.
             7 => {
                 witness.push([OP_1.to_u8()]);
-                witness.push(control_block(u)?);
-                witness.push(annex(u)?);
+                witness.push_slice(&control_block(u)?);
+                witness.push_slice(&annex(u)?);
             }
             _ => {
                 // Borrow whole elements rather than consuming a continuation byte per data byte.
                 for element in u.arbitrary_iter::<&[u8]>()? {
-                    witness.push(element?);
+                    witness.push_slice(element?);
                 }
             }
         }
@@ -1694,9 +1698,9 @@ mod tests {
 
         // Create a witness manually for comparison
         let mut witness2 = Witness::new();
-        for item in &data {
-            witness2.push(item);
-        }
+        witness2.push(bytes1);
+        witness2.push(bytes2);
+        witness2.push(bytes3);
         assert_eq!(witness1, witness2);
         assert_eq!(witness1.len(), witness2.len());
         assert_eq!(witness1.to_vec(), witness2.to_vec());
@@ -2125,9 +2129,9 @@ mod tests {
         let mut witness = Witness::new();
         witness.push([0u8; 0]);
         assert_eq!(witness.size(), encoding::encode_to_vec(&witness).len());
-        witness.push([0u8; 252]);
+        witness.push(<&PushBytes>::try_from([0u8; 252].as_slice()).unwrap());
         assert_eq!(witness.size(), encoding::encode_to_vec(&witness).len());
-        witness.push([0u8; 253]);
+        witness.push(<&PushBytes>::try_from([0u8; 253].as_slice()).unwrap());
         assert_eq!(witness.size(), encoding::encode_to_vec(&witness).len());
     }
 
@@ -2166,9 +2170,9 @@ mod tests {
 
         // Element length crossing the CompactSize one-byte boundary (252 -> 253).
         let mut witness = Witness::new();
-        witness.push([0u8; 252]);
+        witness.push(<&PushBytes>::try_from([0u8; 252].as_slice()).unwrap());
         assert_exact_len(&witness);
-        witness.push([0u8; 253]);
+        witness.push(<&PushBytes>::try_from([0u8; 253].as_slice()).unwrap());
         assert_exact_len(&witness);
 
         // Element count crossing the CompactSize one-byte boundary: 253 elements

@@ -2231,7 +2231,7 @@ mod tests {
         let mut txin = crate::TxIn::EMPTY_COINBASE;
         txin.witness.push(reserved);
         // `Witness::iter` stops before an item larger than the decoder cap, hiding this element.
-        txin.witness.push(vec![0u8; 4_000_001]);
+        txin.witness.push(crate::script::PushBytesBuf::try_from(vec![0u8; 4_000_001]).unwrap());
 
         let mut coinbase = Transaction {
             version: crate::transaction::Version::ONE,
