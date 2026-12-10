@@ -57,11 +57,12 @@ impl fmt::Display for UnknownAddressTypeError {
     }
 }
 
-#[cfg(feature = "std")]
-impl std::error::Error for UnknownAddressTypeError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        let Self(_) = self;
-        None
+internals::impl_std_error! {
+    impl error::Error for UnknownAddressTypeError {
+        fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+            let Self(_) = self;
+            None
+        }
     }
 }
 
@@ -117,11 +118,12 @@ impl fmt::Display for UnknownHrpError {
     }
 }
 
-#[cfg(feature = "std")]
-impl std::error::Error for UnknownHrpError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        let Self(_) = self;
-        None
+internals::impl_std_error! {
+    impl error::Error for UnknownHrpError {
+        fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+            let Self(_) = self;
+            None
+        }
     }
 }
 
@@ -144,11 +146,13 @@ impl fmt::Display for NetworkValidationError {
     }
 }
 
-#[cfg(feature = "std")]
-impl std::error::Error for NetworkValidationError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        let Self { required: _, address: _ } = self;
-        None
+#[cfg(feature = "alloc")]
+internals::impl_std_error! {
+    impl error::Error for NetworkValidationError {
+        fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+            let Self { required: _, address: _ } = self;
+            None
+        }
     }
 }
 
@@ -279,11 +283,12 @@ impl fmt::Display for LegacyAddressTooLongError {
     }
 }
 
-#[cfg(feature = "std")]
-impl std::error::Error for LegacyAddressTooLongError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        let Self { length: _ } = self;
-        None
+internals::impl_std_error! {
+    impl error::Error for LegacyAddressTooLongError {
+        fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+            let Self { length: _ } = self;
+            None
+        }
     }
 }
 
@@ -305,10 +310,11 @@ impl fmt::Display for InvalidLegacyPrefixError {
     }
 }
 
-#[cfg(feature = "std")]
-impl std::error::Error for InvalidLegacyPrefixError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        let Self { invalid: _ } = self;
-        None
+internals::impl_std_error! {
+    impl error::Error for InvalidLegacyPrefixError {
+        fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+            let Self { invalid: _ } = self;
+            None
+        }
     }
 }
