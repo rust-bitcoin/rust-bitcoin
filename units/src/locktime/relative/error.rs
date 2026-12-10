@@ -81,6 +81,16 @@ internals::impl_std_error! {
     }
 }
 
+impl From<InvalidHeightError> for IsSatisfiedByError {
+    #[inline]
+    fn from(value: InvalidHeightError) -> Self { Self::Blocks(value) }
+}
+
+impl From<InvalidTimeError> for IsSatisfiedByError {
+    #[inline]
+    fn from(value: InvalidTimeError) -> Self { Self::Time(value) }
+}
+
 /// Error returned when [`is_satisfied_by_height`] fails.
 ///
 /// [`is_satisfied_by_height`]: super::LockTime::is_satisfied_by_height
@@ -117,6 +127,11 @@ internals::impl_std_error! {
             }
         }
     }
+}
+
+impl From<InvalidHeightError> for IsSatisfiedByHeightError {
+    #[inline]
+    fn from(value: InvalidHeightError) -> Self { Self::Satisfaction(value) }
 }
 
 /// Error returned when [`is_satisfied_by_height`] fails with a block time.
@@ -187,6 +202,11 @@ internals::impl_std_error! {
             }
         }
     }
+}
+
+impl From<InvalidTimeError> for IsSatisfiedByTimeError {
+    #[inline]
+    fn from(value: InvalidTimeError) -> Self { Self::Satisfaction(value) }
 }
 
 /// Error returned when [`is_satisfied_by_time`] fails with a block count.
