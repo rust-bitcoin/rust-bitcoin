@@ -43,17 +43,21 @@ update the other `rust-bitcoin` repo dependencies.
 * Bump MSRV to Rust `v1.63.0` [#3100](https://github.com/rust-bitcoin/rust-bitcoin/pull/3100)
 * Remove blanket trait impls [#2453](https://github.com/rust-bitcoin/rust-bitcoin/pull/2453)
 
-## [0.1.101] - 2026-06-24
+## [0.1.101] - 2026-06-25
 
 **Bump the MSRV to Rust 1.60.0**
 
 - Exposes the new stabilized encoding library through the optional `encoding` feature. Note that enabling it bumps the MSRV to 1.74.0.
+- Revert MSRV bump to 1.60 [#6385](https://github.com/rust-bitcoin/rust-bitcoin/pull/6385)
 
-## [0.1.100] - 2026-05-26 [YANKED]
+## [0.1.100] - 2026-05-25 [YANKED]
 
 > This release was yanked because the MSRV bump to 1.74.0 was too aggressive for some users. See version 0.1.101 for a smaller upgrade to 1.60.0.
 
-**Bump the MSRV to Rust 1.74.0**
+- Bump MSRV to Rust 1.74.0 [#6126](https://github.com/rust-bitcoin/rust-bitcoin/pull/6126)
+
+Note the version number jump. We jumped to `v0.1.100` when doing the MSRV bump so as to 
+leave room for a bunch of security releases up to this number if needed.
 
 ## [0.1.4] - 2025-10-30
 
