@@ -855,7 +855,10 @@ impl<'de> serde::Deserialize<'de> for NodeInfo {
                     .unwrap_or(0)
                     .min(TAPROOT_CONTROL_MAX_NODE_COUNT); // no more than 128 nodes
                 let mut builder = TaprootBuilder::with_capacity(size);
-                while let Some(depth) = seq.next_element()? {
+                while let Some(depth) = seq.next_element::<usize>()? {
+                    let depth = u8::try_from(depth).map_err(|_| {
+                        serde::de::Error::custom(InvalidMerkleTreeDepthError(depth))
+                    })?;
                     let tap_leaf: TapLeaf = seq
                         .next_element()?
                         .ok_or_else(|| serde::de::Error::custom("missing tap_leaf"))?;

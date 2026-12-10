@@ -208,5 +208,6 @@ fn serde_regression_taptree() {
 
     let got = serialize(&tree).unwrap();
     let want = include_bytes!("data/serde/taptree_bincode") as &[_];
-    assert_eq!(got, want)
+    assert_eq!(got, want);
+    assert_eq!(bincode::deserialize::<TapTree>(want).unwrap(), tree);
 }
