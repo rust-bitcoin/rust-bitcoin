@@ -65,18 +65,6 @@ fn sanity_check() {
 }
 
 #[test]
-fn check_if_num_is_too_precise() {
-    // Has decimal, not too precise
-    assert_eq!(is_too_precise("1234.5678", 4), Some(0));
-    // Has decimal, is too precise
-    assert_eq!(is_too_precise("1234.5678", 3), Some(3));
-    // No decimal, not too precise
-    assert_eq!(is_too_precise("1234", 4), Some(0));
-    // No decimal, is too precise
-    assert_eq!(is_too_precise("1234", 2), Some(3));
-}
-
-#[test]
 #[cfg(feature = "alloc")]
 fn from_str_zero() {
     let denoms = ["BTC", "cBTC", "mBTC", "bits", "sats"];
@@ -581,6 +569,95 @@ fn parsing_rejects_malformed_numeric_separators() {
         assert!(Amount::from_str_in(input, D::Bitcoin).is_err(), "accepted {input:?}");
         assert!(SignedAmount::from_str_in(input, D::Bitcoin).is_err(), "accepted {input:?}");
     }
+}
+
+#[test]
+fn parsing_satoshi_leading_dot_zeros() {
+    use super::Denomination as D;
+
+    let p = Amount::from_str_in;
+    let sp = SignedAmount::from_str_in;
+
+    assert_eq!(p(".0", D::Satoshi), Ok(Amount::ZERO));
+    assert_eq!(sp("-.0", D::Satoshi), Ok(SignedAmount::ZERO));
+}
+
+#[test]
+fn parsing_satoshi_numeric_separators() {
+    use super::Denomination as D;
+
+    let p = Amount::from_str_in;
+
+    assert_eq!(p("1.0_0", D::Satoshi), Ok(sat(1)));
+}
+
+#[test]
+fn parsing_satoshi_decimal_errors() {
+    use super::Denomination as D;
+
+    let p = Amount::from_str_in;
+
+    assert_eq!(
+        p("1.0a", D::Satoshi),
+        Err(amt_err(ParseAmountErrorInner::InvalidCharacter(InvalidCharacterError {
+            invalid_char: 'a',
+            position: 3
+        })))
+    );
+    assert_eq!(
+        p(".1", D::Satoshi),
+        Err(amt_err(ParseAmountErrorInner::TooPrecise(TooPreciseError { position: 1 })))
+    );
+    assert_eq!(
+        p("1.0.0", D::Satoshi),
+        Err(amt_err(ParseAmountErrorInner::InvalidCharacter(InvalidCharacterError {
+            invalid_char: '.',
+            position: 3
+        })))
+    );
+    assert_eq!(
+        p("1._0", D::Satoshi),
+        Err(amt_err(ParseAmountErrorInner::BadPosition(BadPositionError {
+            char: '_',
+            position: 2
+        })))
+    );
+    assert_eq!(
+        p("1.0__0", D::Satoshi),
+        Err(amt_err(ParseAmountErrorInner::BadPosition(BadPositionError {
+            char: '_',
+            position: 4
+        })))
+    );
+    assert_eq!(
+        p("1.0_", D::Satoshi),
+        Err(amt_err(ParseAmountErrorInner::BadPosition(BadPositionError {
+            char: '_',
+            position: 3
+        })))
+    );
+}
+
+#[test]
+fn parsing_zeros_past_precision() {
+    use super::Denomination as D;
+
+    let p = Amount::from_str_in;
+    let sp = SignedAmount::from_str_in;
+
+    assert_eq!(p("1.000000000", D::Bitcoin), Ok(sat(100_000_000)));
+    assert_eq!(p("1.00000000_0", D::Bitcoin), Ok(sat(100_000_000)));
+    assert_eq!(sp("-1.000000000", D::Bitcoin), Ok(ssat(-100_000_000)));
+    assert_eq!(p("1.000000", D::MilliBitcoin), Ok(sat(100_000)));
+    assert_eq!(p("1.000", D::Bit), Ok(sat(100)));
+    assert_eq!(
+        p("1.000000001", D::Bitcoin),
+        Err(amt_err(ParseAmountErrorInner::TooPrecise(TooPreciseError { position: 10 })))
+    );
+    assert_eq!(
+        p("1.0000000001", D::Bitcoin),
+        Err(amt_err(ParseAmountErrorInner::TooPrecise(TooPreciseError { position: 11 })))
+    );
 }
 
 #[test]

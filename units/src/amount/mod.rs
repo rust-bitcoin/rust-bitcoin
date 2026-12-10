@@ -230,28 +230,6 @@ impl FromStr for Denomination {
     }
 }
 
-/// Returns [`Some(position)`] if the precision is not supported.
-///
-/// The position indicates the first digit that is too precise.
-///
-/// [`Some(position)`]: Some
-fn is_too_precise(s: &str, precision: usize) -> Option<usize> {
-    match s.find('.') {
-        Some(pos) if precision >= pos => Some(0),
-        Some(pos) => s[..pos]
-            .char_indices()
-            .rev()
-            .take(precision)
-            .find(|(_, d)| *d != '0')
-            .map(|(i, _)| i)
-            .or_else(|| {
-                s[(pos + 1)..].char_indices().find(|(_, d)| *d != '0').map(|(i, _)| i + pos + 1)
-            }),
-        None if precision >= s.len() => Some(0),
-        None => s.char_indices().rev().take(precision).find(|(_, d)| *d != '0').map(|(i, _)| i),
-    }
-}
-
 /// Parses a decimal string in the given denomination into a satoshi value and a
 /// [`bool`] indicator for a negative amount.
 ///
@@ -292,32 +270,9 @@ fn parse_signed_to_satoshi(
         .map_err(InnerParseError::MissingDigits);
     }
 
-    let max_decimals = {
-        // The difference in precision between native (satoshi)
-        // and desired denomination.
-        let precision_diff = -denom.precision();
-        if precision_diff <= 0 {
-            // If precision diff is negative, this means we are parsing
-            // into a less precise amount. That is not allowed unless
-            // there are no decimals and the last digits are zeroes as
-            // many as the difference in precision.
-            let last_n = precision_diff.unsigned_abs().into();
-            if let Some(position) = is_too_precise(s, last_n) {
-                match s.parse::<i64>() {
-                    Ok(0) => return Ok((is_negative, SignedAmount::ZERO)),
-                    _ =>
-                        return Err(TooPreciseError {
-                            position: position + usize::from(is_negative),
-                        })
-                        .map_err(InnerParseError::TooPrecise),
-                }
-            }
-            s = &s[0..s.find('.').unwrap_or(s.len()) - last_n];
-            0
-        } else {
-            precision_diff
-        }
-    };
+    // The difference in precision between native (satoshi) and desired denomination.
+    // Non-negative because no denomination is more precise than a satoshi.
+    let max_decimals = -denom.precision();
 
     let mut decimals = None;
     let mut prev_char: Option<PrevChar> = None;
@@ -338,6 +293,8 @@ fn parse_signed_to_satoshi(
                     position: (i - 1) + usize::from(is_negative),
                 })
                 .map_err(InnerParseError::BadPosition),
+            // Zeros past the precision of the denomination do not change the value.
+            ('0', _) if decimals == Some(max_decimals) => prev_char = Some(PrevChar::Digit),
             // A valid digit.
             ('0'..='9', _) => {
                 // Do `value = 10 * value + digit`, catching overflows.
@@ -364,8 +321,6 @@ fn parse_signed_to_satoshi(
             ('_', _) =>
                 return Err(BadPositionError { char: '_', position: i + usize::from(is_negative) })
                     .map_err(InnerParseError::BadPosition),
-            // A decimal dot with a denomination that does not allow decimals is invalid.
-            ('.', _) if decimals.is_none() && max_decimals <= 0 => break,
             // A valid decimal dot.
             ('.', _) if decimals.is_none() => {
                 decimals = Some(0);
