@@ -26,6 +26,8 @@ pub extern crate secp256k1;
 
 pub mod ecdsa;
 pub mod key;
+#[cfg(feature = "serde")]
+mod serde_util;
 pub mod sighash;
 pub mod taproot;
 

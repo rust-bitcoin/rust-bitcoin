@@ -96,12 +96,8 @@ mod x_only_public_key {
 }
 
 mod keypair {
-    #[cfg(feature = "serde")]
-    use serde::{Deserialize, Serialize};
-
     /// A Bitcoin secret and public key pair.
     #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
-    #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
     pub struct Keypair(secp256k1::Keypair);
 
     impl Keypair {
@@ -253,9 +249,6 @@ mod tweaked_public_key {
 }
 
 mod tweaked_keypair {
-    #[cfg(feature = "serde")]
-    use serde::Serialize;
-
     use super::Keypair;
 
     /// Tweaked BIP-0340 key pair.
@@ -275,8 +268,6 @@ mod tweaked_keypair {
     /// # }
     /// ```
     #[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
-    #[cfg_attr(feature = "serde", derive(Serialize))]
-    #[cfg_attr(feature = "serde", serde(transparent))]
     pub struct TweakedKeypair(Keypair);
 
     impl TweakedKeypair {
@@ -1248,6 +1239,30 @@ impl FromStr for WifKey {
     type Err = FromWifError;
     #[inline]
     fn from_str(s: &str) -> Result<Self, FromWifError> { Self::from_wif(s) }
+}
+
+#[cfg(feature = "serde")]
+impl serde::Serialize for Keypair {
+    #[inline]
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        self.as_inner().serialize(s)
+    }
+}
+
+#[cfg(feature = "serde")]
+impl<'de> serde::Deserialize<'de> for Keypair {
+    #[inline]
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        secp256k1::Keypair::deserialize(d).map(Self::from_secp)
+    }
+}
+
+#[cfg(feature = "serde")]
+impl serde::Serialize for TweakedKeypair {
+    #[inline]
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        self.as_keypair().serialize(s)
+    }
 }
 
 #[cfg(feature = "serde")]
