@@ -480,7 +480,7 @@ impl Amount {
 
     /// Infallibly subtracts one [`Amount`] from another returning a [`SignedAmount`].
     ///
-    /// Since [`SignedAmount::MIN`] is equivalent to `-`[`Amount::MAX`] subtraction of two signed
+    /// Since [`SignedAmount::MIN`] is equivalent to <code>-[Amount::MAX]</code> subtraction of two signed
     /// amounts can never overflow a [`SignedAmount`].
     #[inline]
     #[must_use]
