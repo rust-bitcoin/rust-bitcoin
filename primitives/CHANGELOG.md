@@ -2,6 +2,20 @@
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-08
+
+- Introduce `ScriptCode` for sighash computation [#6956](https://github.com/rust-bitcoin/rust-bitcoin/pull/6956)
+- Go over docs with a fine toothcomb [#7095](https://github.com/rust-bitcoin/rust-bitcoin/pull/7095)
+- Document omitted return conditions [#7117](https://github.com/rust-bitcoin/rust-bitcoin/pull/7117)
+- Transaction's doc cleanup [#7101](https://github.com/rust-bitcoin/rust-bitcoin/pull/7101)
+- Resolve the confusion of tapscript and leaf script [#7043](https://github.com/rust-bitcoin/rust-bitcoin/pull/7043)
+- Document the unusual additional `script` module [#7092](https://github.com/rust-bitcoin/rust-bitcoin/pull/7092)
+- Remove derived `serde` impls for types in stabilising crates [#7105](https://github.com/rust-bitcoin/rust-bitcoin/pull/7105)
+- Clean up `Witness` API [#4186](https://github.com/rust-bitcoin/rust-bitcoin/pull/4186)
+- Remove `Default` for `block::Version` [#7279](https://github.com/rust-bitcoin/rust-bitcoin/pull/7279)
+- Generate common transaction shapes in `Arbitrary` [#7231](https://github.com/rust-bitcoin/rust-bitcoin/pull/7231)
+- Add `witness::DoubleEndedIterator` [#7183](https://github.com/rust-bitcoin/rust-bitcoin/pull/7183)
+
 # [0.104.0] - 2026-10-30
 
 - Move `OP_CODESEPARATOR` docs to `ScriptCode` [#6986](https://github.com/rust-bitcoin/rust-bitcoin/pull/6986)
@@ -189,8 +203,9 @@ Enjoy!
 * Initial release of the `github.com/rust-bitcoin/rust-bitcoin/primitives` crate as
   `bitcoin-primitives`. The name on crates.io was generously transferred to us.
 
-[Unreleased]: https://github.com/rust-bitcoin/rust-bitcoin/compare/bitcoin-primitives-0.104.0...HEAD
-[0.104.0]: https://github.com/rust-bitcoin/rust-bitcoin/compare/primitives-0.103.0...bitcoin-primitives-0.104.0
-[0.103.0]: https://github.com/rust-bitcoin/rust-bitcoin/compare/primitives-0.102.0...bitcoin-primitives-0.103.0
-[0.102.0]: https://github.com/rust-bitcoin/rust-bitcoin/compare/primitives-0.101.0...bitcoin-primitives-0.102.0
-[0.101.0]: https://github.com/rust-bitcoin/rust-bitcoin/compare/primitives-0.100.0...primitives-0.101.0
+[Unreleased]: https://github.com/rust-bitcoin/rust-bitcoin/compare/bitcoin-primitives-1.0.0...HEAD
+[0.104.0]: https://github.com/rust-bitcoin/rust-bitcoin/compare/bitcoin-primitives-0.104.0...bitcoin-primitives-1.0.0
+[0.104.0]: https://github.com/rust-bitcoin/rust-bitcoin/compare/bitcoin-primitives-0.103.0...bitcoin-primitives-0.104.0
+[0.103.0]: https://github.com/rust-bitcoin/rust-bitcoin/compare/bitcoin-primitives-0.102.0...bitcoin-primitives-0.103.0
+[0.102.0]: https://github.com/rust-bitcoin/rust-bitcoin/compare/bitcoin-primitives-0.101.0...bitcoin-primitives-0.102.0
+[0.101.0]: https://github.com/rust-bitcoin/rust-bitcoin/compare/bitcoin-primitives-0.100.0...bitcoin-primitives-0.101.0

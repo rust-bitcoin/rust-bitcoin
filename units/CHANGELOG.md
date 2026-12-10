@@ -2,6 +2,26 @@
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-08
+
+* Use count instead of height [#7289](https://github.com/rust-bitcoin/rust-bitcoin/pull/7289)
+* Wrap rustdoc width [#7195](https://github.com/rust-bitcoin/rust-bitcoin/pull/7195)
+* Fix amount parse error messages [#7237](https://github.com/rust-bitcoin/rust-bitcoin/pull/7237)
+* Document `FeeRate` units and conversion rounding [#7272](https://github.com/rust-bitcoin/rust-bitcoin/pull/7272)
+* Impl `error::Error` on Rust `1.81+` [#7227](https://github.com/rust-bitcoin/rust-bitcoin/pull/7227)
+* Reword docs from height to count in relative locktime [#6671](https://github.com/rust-bitcoin/rust-bitcoin/pull/6671)
+* Deprecate `from_witness_data_size` and `from_non_witness_data_size` [#4915](https://github.com/rust-bitcoin/rust-bitcoin/pull/4915)
+* Derive `Ord` for `Denomination` [#7225](https://github.com/rust-bitcoin/rust-bitcoin/pull/7225)
+* Remove `Denomination::MicroBitcoin` [#7167](https://github.com/rust-bitcoin/rust-bitcoin/pull/7167)
+* Add `visit_units` in optional `serde` visitors [#7168](https://github.com/rust-bitcoin/rust-bitcoin/pull/7168)
+* Use `utxo_prev_block_mtp` for relative time locks [#7169](https://github.com/rust-bitcoin/rust-bitcoin/pull/7169)
+* Use checked subtraction/addition assignment for `NumOpResult` [#7128](https://github.com/rust-bitcoin/rust-bitcoin/pull/7128)
+* Finish relative height to block count rewording [#7164](https://github.com/rust-bitcoin/rust-bitcoin/pull/7164)
+* Clarify MTP args for relative locktimes [#7157](https://github.com/rust-bitcoin/rust-bitcoin/pull/7157)
+* Remove the `_export` module from `units` and `primitives` [#7165](https://github.com/rust-bitcoin/rust-bitcoin/pull/7165)
+* Document absolute locktime boundary [#7154](https://github.com/rust-bitcoin/rust-bitcoin/pull/7154)
+* Remove `Amount::MAX_MONEY` [#7112](https://github.com/rust-bitcoin/rust-bitcoin/pull/7112)
+
 ## [0.7.0] - 2026-10-29
 
 The last last RC release.
@@ -211,7 +231,9 @@ The main types are:
 
 Empty crate to reserve the name on crates.io
 
-[Unreleased]: https://github.com/rust-bitcoin/rust-bitcoin/compare/bitcoin-units-0.6.0...HEAD
+[Unreleased]: https://github.com/rust-bitcoin/rust-bitcoin/compare/bitcoin-units-1.0.0...HEAD
+[1.0.0]: https://github.com/rust-bitcoin/rust-bitcoin/compare/bitcoin-units-0.7.0...bitcoin-units-1.0.0
+[0.7.0]: https://github.com/rust-bitcoin/rust-bitcoin/compare/bitcoin-units-0.6.0...bitcoin-units-0.7.0
 [0.6.0]: https://github.com/rust-bitcoin/rust-bitcoin/compare/bitcoin-units-0.5.0...bitcoin-units-0.6.0
 [0.5.0]: https://github.com/rust-bitcoin/rust-bitcoin/compare/bitcoin-units-0.4.0...bitcoin-units-0.5.0
 [0.4.0]: https://github.com/rust-bitcoin/rust-bitcoin/compare/bitcoin-units-0.3.0...bitcoin-units-0.4.0
