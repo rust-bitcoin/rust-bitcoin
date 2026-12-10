@@ -1841,6 +1841,14 @@ pub mod serde {
                     {
                         Ok(None)
                     }
+
+                    fn visit_unit<E>(self) -> Result<Self::Value, E>
+                    where
+                        E: de::Error,
+                    {
+                        Ok(None)
+                    }
+
                     fn visit_some<D>(self, d: D) -> Result<Self::Value, D::Error>
                     where
                         D: Deserializer<'de>,
@@ -1911,6 +1919,14 @@ pub mod serde {
                     {
                         Ok(None)
                     }
+
+                    fn visit_unit<E>(self) -> Result<Self::Value, E>
+                    where
+                        E: de::Error,
+                    {
+                        Ok(None)
+                    }
+
                     fn visit_some<D>(self, d: D) -> Result<Self::Value, D::Error>
                     where
                         D: Deserializer<'de>,
