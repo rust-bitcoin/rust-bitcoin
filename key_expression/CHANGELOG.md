@@ -13,6 +13,8 @@
 - Add checked `XprivParts`/`XpubParts` construction, xkey metadata getters, and a `secp256k1` crate re-export.
 - BREAKING: Make `Xpriv`/`Xpub` fields private; use metadata getters, checked `from_parts` construction,
   and `to_parts` for raw-key access.
+- BIP-0380: Support `xpub` and `tpub` in `PublicKeyExpression`, with an optional origin, fixed
+  derivation steps, and an optional wildcard.
 
 ## [0.1.0] - 2026-05-28
 
