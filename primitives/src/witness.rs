@@ -229,7 +229,9 @@ impl Witness {
     ///
     /// # Panics
     ///
-    /// Panics if the witness would've held more than `u32::MAX` bytes of elements after the push.
+    /// Panics if the starting offset of the new element within the encoded bytes exceeds
+    /// `u32::MAX`, i.e., if the elements already in the witness, including their length prefixes,
+    /// are larger than that maximum.
     ///
     /// # Examples
     ///
