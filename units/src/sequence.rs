@@ -216,6 +216,12 @@ impl Sequence {
         }
     }
 
+    /// Creates a [`Sequence`] from a [`relative::LockTime`].
+    #[inline]
+    pub fn from_relative_lock_time(lock_time: relative::LockTime) -> Self {
+        lock_time.to_sequence()
+    }
+
     /// Returns the low 16 bits from sequence number.
     ///
     /// BIP-0068 only uses the low 16 bits for relative lock value.
@@ -409,6 +415,18 @@ mod tests {
     use super::*;
 
     const MAXIMUM_ENCODABLE_SECONDS: u32 = u16::MAX as u32 * 512;
+
+    #[test]
+    fn sequence_from_relative_lock_time_roundtrip() {
+        let blocks = relative::LockTime::from_block_count(144);
+        let seq = Sequence::from_relative_lock_time(blocks);
+        assert_eq!(seq.to_relative_lock_time(), Some(blocks));
+
+        let time = relative::LockTime::from_512_second_intervals(168);
+        let seq = Sequence::from_relative_lock_time(time);
+        assert!(seq.is_time_locked());
+        assert_eq!(seq.to_relative_lock_time(), Some(time));
+    }
 
     #[test]
     fn from_seconds_floor_success() {
