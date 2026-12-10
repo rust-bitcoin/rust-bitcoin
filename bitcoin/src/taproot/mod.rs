@@ -18,8 +18,6 @@ use internals::array::ArrayExt;
 #[allow(unused)] // MSRV polyfill
 use internals::slice::SliceExt;
 use io::Write;
-#[cfg(feature = "serde")]
-use serde::Deserialize;
 
 use crate::crypto::key::{
     SerializedXOnlyPublicKey, TapTweak, TweakedPublicKey, UntweakedPublicKey,
@@ -605,9 +603,6 @@ impl Default for TaprootBuilder {
 // This is a bug in BIP-0370 that does not specify how to share trees with hidden nodes,
 // for which we need a separate type.
 #[derive(Clone, Debug, Eq, PartialEq, Hash)]
-#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-#[cfg_attr(feature = "serde", serde(into = "NodeInfo"))]
-#[cfg_attr(feature = "serde", serde(try_from = "NodeInfo"))]
 pub struct TapTree(NodeInfo);
 
 impl From<TapTree> for NodeInfo {
@@ -661,6 +656,20 @@ impl TryFrom<NodeInfo> for TapTree {
         } else {
             Ok(Self(node_info))
         }
+    }
+}
+
+#[cfg(feature = "serde")]
+impl serde::Serialize for TapTree {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        self.node_info().serialize(serializer)
+    }
+}
+
+#[cfg(feature = "serde")]
+impl<'de> serde::Deserialize<'de> for TapTree {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        Self::try_from(NodeInfo::deserialize(deserializer)?).map_err(serde::de::Error::custom)
     }
 }
 
@@ -888,7 +897,6 @@ impl<'de> serde::Deserialize<'de> for NodeInfo {
 
 /// Leaf node in a Taproot tree. Can be either hidden or known.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
-#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub enum TapLeaf {
     /// A known script
     Script(TaprootLeafBuf, LeafVersion),
@@ -913,6 +921,88 @@ impl TapLeaf {
         } else {
             None
         }
+    }
+}
+
+#[cfg(feature = "serde")]
+impl serde::Serialize for TapLeaf {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        use serde::ser::SerializeTupleVariant as _;
+
+        match self {
+            Self::Script(script, version) => {
+                let mut tuple = serializer.serialize_tuple_variant("TapLeaf", 0, "Script", 2)?;
+                tuple.serialize_field(script)?;
+                tuple.serialize_field(version)?;
+                tuple.end()
+            }
+            Self::Hidden(hash) =>
+                serializer.serialize_newtype_variant("TapLeaf", 1, "Hidden", hash),
+        }
+    }
+}
+
+#[cfg(feature = "serde")]
+impl<'de> serde::Deserialize<'de> for TapLeaf {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        use serde::de::value::SeqAccessDeserializer;
+        use serde::de::{self, VariantAccess as _};
+
+        const VARIANTS: &[&str] = &["Script", "Hidden"];
+
+        struct ScriptVisitor;
+
+        impl<'de> de::Visitor<'de> for ScriptVisitor {
+            type Value = TapLeaf;
+
+            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+                f.write_str("tuple variant TapLeaf::Script")
+            }
+
+            fn visit_seq<A: de::SeqAccess<'de>>(self, seq: A) -> Result<Self::Value, A::Error> {
+                let (script, version) =
+                    serde::Deserialize::deserialize(SeqAccessDeserializer::new(seq))?;
+                Ok(TapLeaf::Script(script, version))
+            }
+        }
+
+        struct TapLeafVisitor {
+            human_readable: bool,
+        }
+
+        impl<'de> de::Visitor<'de> for TapLeafVisitor {
+            type Value = TapLeaf;
+
+            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+                f.write_str("enum TapLeaf")
+            }
+
+            fn visit_enum<A: de::EnumAccess<'de>>(self, data: A) -> Result<Self::Value, A::Error> {
+                let (index, variant) = if self.human_readable {
+                    let (name, variant) = data.variant::<alloc::string::String>()?;
+                    let index = match name.as_str() {
+                        "Script" => 0,
+                        "Hidden" => 1,
+                        _ => return Err(de::Error::unknown_variant(&name, VARIANTS)),
+                    };
+                    (index, variant)
+                } else {
+                    data.variant::<u32>()?
+                };
+
+                match index {
+                    0 => variant.tuple_variant(2, ScriptVisitor),
+                    1 => variant.newtype_variant().map(TapLeaf::Hidden),
+                    _ => Err(de::Error::invalid_value(
+                        de::Unexpected::Unsigned(u64::from(index)),
+                        &"variant index 0 <= i < 2",
+                    )),
+                }
+            }
+        }
+
+        let human_readable = deserializer.is_human_readable();
+        deserializer.deserialize_enum("TapLeaf", VARIANTS, TapLeafVisitor { human_readable })
     }
 }
 
