@@ -1536,14 +1536,21 @@ fn amount_op_result_neg() {
 // Verify we have implemented all `Sum` for the `NumOpResult` type.
 #[test]
 fn amount_op_result_sum() {
-    let res = sat(1) + sat(1);
-    let amounts = [res, res];
-    let amount_refs = [&res, &res];
+    let amounts = [sat(1), sat(2)];
+    let results = [res(1), res(2)];
+    let signed_amounts = [ssat(-1), ssat(3)];
+    let signed_results = [sres(-1), sres(3)];
 
     // Sum iterators.
-    let _ = amounts.iter().sum::<NumOpResult<Amount>>();
-    let _ = amount_refs.iter().copied().sum::<NumOpResult<Amount>>();
-    let _ = amount_refs.into_iter().sum::<NumOpResult<Amount>>();
+    assert_eq!(amounts.into_iter().sum::<NumOpResult<Amount>>(), res(3));
+    assert_eq!(amounts.iter().sum::<NumOpResult<Amount>>(), res(3));
+    assert_eq!(results.into_iter().sum::<NumOpResult<Amount>>(), res(3));
+    assert_eq!(results.iter().sum::<NumOpResult<Amount>>(), res(3));
+
+    assert_eq!(signed_amounts.into_iter().sum::<NumOpResult<SignedAmount>>(), sres(2));
+    assert_eq!(signed_amounts.iter().sum::<NumOpResult<SignedAmount>>(), sres(2));
+    assert_eq!(signed_results.into_iter().sum::<NumOpResult<SignedAmount>>(), sres(2));
+    assert_eq!(signed_results.iter().sum::<NumOpResult<SignedAmount>>(), sres(2));
 }
 
 #[test]
