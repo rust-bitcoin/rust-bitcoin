@@ -79,15 +79,16 @@ where
     }
 }
 
-#[cfg(feature = "std")]
-impl<Err> std::error::Error for DecodeError<Err>
-where
-    Err: std::error::Error + 'static,
-{
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        match self {
-            Self::Parse(ref e) => Some(e),
-            Self::Unconsumed(ref e) => Some(e),
+internals::impl_std_error! {
+    impl<Err> error::Error for DecodeError<Err>
+    where
+        Err: error::Error + 'static,
+    {
+        fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+            match self {
+                Self::Parse(ref e) => Some(e),
+                Self::Unconsumed(ref e) => Some(e),
+            }
         }
     }
 }
@@ -108,11 +109,12 @@ impl fmt::Display for UnconsumedError {
     }
 }
 
-#[cfg(feature = "std")]
-impl std::error::Error for UnconsumedError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        let Self() = self;
-        None
+internals::impl_std_error! {
+    impl error::Error for UnconsumedError {
+        fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+            let Self() = self;
+            None
+        }
     }
 }
 
@@ -164,14 +166,15 @@ impl core::fmt::Display for CompactSizeDecoderError {
     }
 }
 
-#[cfg(feature = "std")]
-impl std::error::Error for CompactSizeDecoderError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        use CompactSizeDecoderErrorInner as E;
+internals::impl_std_error! {
+    impl error::Error for CompactSizeDecoderError {
+        fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+            use CompactSizeDecoderErrorInner as E;
 
-        match self {
-            Self(E::ValueExceedsLimit(ref e)) => Some(e),
-            _ => None,
+            match self {
+                Self(E::ValueExceedsLimit(ref e)) => Some(e),
+                _ => None,
+            }
         }
     }
 }
@@ -195,11 +198,12 @@ impl core::fmt::Display for LengthPrefixExceedsMaxError {
     }
 }
 
-#[cfg(feature = "std")]
-impl std::error::Error for LengthPrefixExceedsMaxError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        let Self { limit: _, value: _ } = self;
-        None
+internals::impl_std_error! {
+    impl error::Error for LengthPrefixExceedsMaxError {
+        fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+            let Self { limit: _, value: _ } = self;
+            None
+        }
     }
 }
 
@@ -235,14 +239,15 @@ impl fmt::Display for ByteVecDecoderError {
 }
 
 #[cfg(feature = "alloc")]
-#[cfg(feature = "std")]
-impl std::error::Error for ByteVecDecoderError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        use ByteVecDecoderErrorInner as E;
+internals::impl_std_error! {
+    impl error::Error for ByteVecDecoderError {
+        fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+            use ByteVecDecoderErrorInner as E;
 
-        match self.0 {
-            E::LengthPrefixDecode(ref e) => Some(e),
-            E::UnexpectedEof(ref e) => Some(e),
+            match self.0 {
+                E::LengthPrefixDecode(ref e) => Some(e),
+                E::UnexpectedEof(ref e) => Some(e),
+            }
         }
     }
 }
@@ -284,18 +289,20 @@ where
     }
 }
 
-#[cfg(feature = "std")]
-impl<Err> std::error::Error for VecDecoderError<Err>
-where
-    Err: std::error::Error + 'static,
-{
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        use VecDecoderErrorInner as E;
+#[cfg(feature = "alloc")]
+internals::impl_std_error! {
+    impl<Err> error::Error for VecDecoderError<Err>
+    where
+        Err: error::Error + 'static,
+    {
+        fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+            use VecDecoderErrorInner as E;
 
-        match self.0 {
-            E::LengthPrefixDecode(ref e) => Some(e),
-            E::Item(ref e) => Some(e),
-            E::UnexpectedEof(ref e) => Some(e),
+            match self.0 {
+                E::LengthPrefixDecode(ref e) => Some(e),
+                E::Item(ref e) => Some(e),
+                E::UnexpectedEof(ref e) => Some(e),
+            }
         }
     }
 }
@@ -403,14 +410,15 @@ macro_rules! define_decoder_n_error {
             }
         }
 
-        #[cfg(feature = "std")]
-        impl<$($err_type,)*> std::error::Error for $name<$($err_type,)*>
-        where
-            $($err_type: std::error::Error + 'static,)*
-        {
-            fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-                match self {
-                    $(Self::$err_wrap(ref e) => Some(e),)*
+        internals::impl_std_error! {
+            impl<$($err_type,)*> error::Error for $name<$($err_type,)*>
+            where
+                $($err_type: error::Error + 'static,)*
+            {
+                fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+                    match self {
+                        $(Self::$err_wrap(ref e) => Some(e),)*
+                    }
                 }
             }
         }
