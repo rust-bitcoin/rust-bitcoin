@@ -35,12 +35,13 @@ impl fmt::Display for FromScriptError {
     }
 }
 
-#[cfg(feature = "std")]
-impl std::error::Error for FromScriptError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        match self {
-            Self::UnrecognizedScript => None,
-            Self::WitnessProgram(ref e) => Some(e),
+internals::impl_std_error! {
+    impl error::Error for FromScriptError {
+        fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+            match self {
+                Self::UnrecognizedScript => None,
+                Self::WitnessProgram(ref e) => Some(e),
+            }
         }
     }
 }
