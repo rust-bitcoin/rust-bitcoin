@@ -19,7 +19,7 @@ use primitives::block::{
     Block, BlockHash, BlockHashDecoder, BlockHashEncoder, Header, HeaderDecoder, HeaderEncoder,
 };
 use primitives::transaction::{Transaction, TransactionDecoder, TransactionEncoder};
-use primitives::BlockChecked;
+use primitives::{BlockChecked, Wtxid};
 
 #[rustfmt::skip]                // Keep public re-exports separate.
 #[doc(no_inline)]
@@ -355,8 +355,7 @@ impl HeaderAndShortIds {
                 match version {
                     1 =>
                         short_ids.push(ShortId::with_siphash_keys(&tx.compute_txid(), siphash_keys)),
-                    2 => short_ids
-                        .push(ShortId::with_siphash_keys(&tx.compute_wtxid(), siphash_keys)),
+                    2 => short_ids.push(ShortId::with_siphash_keys(&Wtxid::from(tx), siphash_keys)),
                     _ => unreachable!(),
                 }
             }

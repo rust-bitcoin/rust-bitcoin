@@ -685,7 +685,7 @@ where
             // Replace the first hash with zeroes.
             Wtxid::COINBASE
         } else {
-            t.borrow().compute_wtxid()
+            Wtxid::from(t.borrow())
         }
     });
     WitnessMerkleNode::calculate_root(hashes)
