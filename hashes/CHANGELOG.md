@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-09
+
+* Enable hex feature by default [#6888](https://github.com/rust-bitcoin/rust-bitcoin/pull/6888)
+* Fix `Hkdf::expand` panic [#6856](https://github.com/rust-bitcoin/rust-bitcoin/pull/6856)
+* Evaluate macro arguments once in `load_int_le` and `impl_hex` [#7023](https://github.com/rust-bitcoin/rust-bitcoin/pull/7023)
+* Disable SHA256 ARM SIMD on big-endian targets [#7061](https://github.com/rust-bitcoin/rust-bitcoin/pull/7061)
+* Allow `deprecated_in_future` in `cpufeatures` modules [#7071](https://github.com/rust-bitcoin/rust-bitcoin/pull/7071)
+* Override `write_all` for hash engines [#7080](https://github.com/rust-bitcoin/rust-bitcoin/pull/7080)
+* Introduce shared visitor helpers for `serde` `Deserialize` impls [#7280](https://github.com/rust-bitcoin/rust-bitcoin/pull/7280)
+
 ## [1.2.0] - 2026-07-30
 
 * Add several methods for computing `sha256::Midstate` values in const contexts [#6646](https://github.com/rust-bitcoin/rust-bitcoin/pull/6646)
@@ -377,7 +387,8 @@ Note that we have stopped re-exporting the `core` crate when compiling without `
 
 * Initial release
 
-[Unreleased]: https://github.com/rust-bitcoin/rust-bitcoin/compare/bitcoin_hashes-1.2.0...HEAD
+[Unreleased]: https://github.com/rust-bitcoin/rust-bitcoin/compare/bitcoin_hashes-1.3.0...HEAD
+[1.3.0]: https://github.com/rust-bitcoin/rust-bitcoin/compare/bitcoin_hashes-1.2.0...bitcoin_hashes-1.3.0
 [1.2.0]: https://github.com/rust-bitcoin/rust-bitcoin/compare/bitcoin_hashes-1.1.0...bitcoin_hashes-1.2.0
 [1.1.0]: https://github.com/rust-bitcoin/rust-bitcoin/compare/bitcoin_hashes-1.0.0...bitcoin_hashes-1.1.0
 [1.0.0]: https://github.com/rust-bitcoin/rust-bitcoin/compare/bitcoin_hashes-0.21.0...bitcoin_hashes-1.0.0
