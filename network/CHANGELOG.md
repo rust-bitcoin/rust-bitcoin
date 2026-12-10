@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- BREAKING: Remove the `derive` feature from the `serde` dependency.
+
 ## [1.0.0] - 2026-06-02
 
 No major change since initial release.
