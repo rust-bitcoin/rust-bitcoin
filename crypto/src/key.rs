@@ -1280,7 +1280,7 @@ impl<'de> serde::Deserialize<'de> for WifKey {
                 E: serde::de::Error,
             {
                 if let Ok(s) = core::str::from_utf8(v) {
-                    s.parse::<WifKey>().map_err(E::custom)
+                    self.visit_str(s)
                 } else {
                     Err(E::invalid_value(::serde::de::Unexpected::Bytes(v), &self))
                 }
@@ -1535,7 +1535,10 @@ impl<'de> serde::Deserialize<'de> for LegacyPublicKey {
         if d.is_human_readable() {
             d.deserialize_str(HexVisitor::<Self>::default())
         } else {
-            d.deserialize_bytes(BytesVisitor::new("a bytestring", Self::from_slice))
+            d.deserialize_bytes(BytesVisitor::new(
+                "a 33-byte or 65-byte public key bytestring",
+                Self::from_slice,
+            ))
         }
     }
 }
@@ -1563,8 +1566,13 @@ impl<'de> serde::Deserialize<'de> for FullPublicKey {
         if d.is_human_readable() {
             d.deserialize_str(HexVisitor::<Self>::new("a 66 digits long ASCII hex string"))
         } else {
-            d.deserialize_bytes(ByteArrayVisitor::default())
-                .and_then(|bytes| Self::from_bytes(bytes).map_err(serde::de::Error::custom))
+            let bytes = d.deserialize_bytes(ByteArrayVisitor::default())?;
+            Self::from_bytes(bytes).map_err(|_| {
+                serde::de::Error::invalid_value(
+                    serde::de::Unexpected::Bytes(&bytes),
+                    &"a valid compressed public key",
+                )
+            })
         }
     }
 }
