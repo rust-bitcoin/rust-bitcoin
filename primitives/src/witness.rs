@@ -63,6 +63,7 @@ use crate::hex_codec::HexPrimitive;
 use crate::prelude::{Box, Vec};
 #[cfg(doc)]
 use crate::TxIn;
+use crate::MAX_COMPACT_SIZE;
 
 #[rustfmt::skip]                // Keep public re-exports separate.
 #[doc(no_inline)]
@@ -139,6 +140,9 @@ impl Witness {
     ///
     /// # Panics
     ///
+    /// With debug assertions enabled, panics if the serialized witness would be larger than
+    /// `0x0200_0000` bytes, the largest compact size Bitcoin Core accepts.
+    ///
     /// Panics if the starting offset of the last element within the encoded bytes exceeds
     /// `u32::MAX`, i.e., if the sum of the lengths of the elements before the last one, including
     /// their length prefixes, is larger than that maximum.
@@ -161,6 +165,10 @@ impl Witness {
             .iter()
             .map(|elem| elem.as_ref().len() + CompactSizeEncoder::encoded_size(elem.as_ref().len()))
             .sum();
+        debug_assert!(
+            CompactSizeEncoder::encoded_size(witness_elements) + content_size <= MAX_COMPACT_SIZE,
+            "witness larger than MAX_SIZE"
+        );
 
         let mut content = alloc::vec![0u8; content_size + index_size];
         let mut cursor = 0usize;
@@ -229,6 +237,9 @@ impl Witness {
     ///
     /// # Panics
     ///
+    /// With debug assertions enabled, panics if the serialized witness would be larger than
+    /// `0x0200_0000` bytes after the push, the largest compact size Bitcoin Core accepts.
+    ///
     /// Panics if the starting offset of the new element within the encoded bytes exceeds
     /// `u32::MAX`, i.e., if the elements already in the witness, including their length prefixes,
     /// are larger than that maximum.
@@ -278,6 +289,7 @@ impl Witness {
         self.content[previous_content_end..end_compact_size].copy_from_slice(encoded.as_slice());
         self.content[end_compact_size..end_compact_size + new_element.len()]
             .copy_from_slice(new_element);
+        debug_assert!(self.size() <= MAX_COMPACT_SIZE, "witness larger than MAX_SIZE");
     }
 
     /// Returns the last element in the witness, if any.
@@ -1720,6 +1732,17 @@ mod tests {
             len, n,
             "from_iter silently produced a witness with {len} elements (expected {n})"
         );
+    }
+
+    #[test]
+    #[cfg(debug_assertions)]
+    #[cfg_attr(miri, ignore)]
+    #[should_panic(expected = "witness larger than MAX_SIZE")]
+    fn push_past_max_compact_size_panics_in_debug() {
+        // 1-byte element count and 5-byte element length prefix.
+        let mut witness = Witness::from_slice(&[vec![0u8; MAX_COMPACT_SIZE - 6]]);
+        assert_eq!(witness.size(), MAX_COMPACT_SIZE);
+        witness.push([]);
     }
 
     #[test]
