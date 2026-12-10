@@ -137,7 +137,7 @@ impl TimeOverflowError {
     ///
     /// If `seconds` would not actually overflow a `u16`.
     pub fn new(seconds: u32) -> Self {
-        assert!(u16::try_from((seconds + 511) / 512).is_err());
+        assert!(seconds > u16::MAX as u32 * 512);
         Self { seconds }
     }
 }
