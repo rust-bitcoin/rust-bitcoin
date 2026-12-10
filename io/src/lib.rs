@@ -14,6 +14,7 @@
 //! `github.com/rust-bitcoin/rust-bitcoin/bitcoin/examples/` directory.
 
 #![no_std]
+#![cfg_attr(docsrs, feature(doc_cfg, cfg_version))]
 // Coding conventions.
 #![warn(missing_docs)]
 #![doc(test(attr(warn(unused))))]
