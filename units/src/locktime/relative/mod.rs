@@ -732,12 +732,12 @@ mod tests {
     #[test]
     #[cfg(feature = "alloc")]
     fn display_and_alternate() {
-        let lock_by_height = LockTime::from_block_count(10);
+        let lock_by_count = LockTime::from_block_count(10);
         let lock_by_time = LockTime::from_512_second_intervals(70);
 
-        assert_eq!(format!("{}", lock_by_height), "10");
-        assert_eq!(format!("{:#}", lock_by_height), "block-count 10");
-        assert!(!format!("{:?}", lock_by_height).is_empty());
+        assert_eq!(format!("{}", lock_by_count), "10");
+        assert_eq!(format!("{:#}", lock_by_count), "block-count 10");
+        assert!(!format!("{:?}", lock_by_count).is_empty());
 
         assert_eq!(format!("{}", lock_by_time), "70");
         assert_eq!(format!("{:#}", lock_by_time), "block-time 70 (512 second intervals)");
@@ -761,38 +761,38 @@ mod tests {
     }
 
     #[test]
-    fn parses_correctly_to_height_or_time() {
-        let height1 = NumberOfBlocks::from_count(10);
-        let height2 = NumberOfBlocks::from_count(11);
+    fn parses_correctly_to_count_or_time() {
+        let count1 = NumberOfBlocks::from_count(10);
+        let count2 = NumberOfBlocks::from_count(11);
         let time1 = NumberOf512Seconds::from_512_second_intervals(70);
         let time2 = NumberOf512Seconds::from_512_second_intervals(71);
 
-        let lock_by_height1 = LockTime::from(height1);
-        let lock_by_height2 = LockTime::from(height2);
+        let lock_by_count1 = LockTime::from(count1);
+        let lock_by_count2 = LockTime::from(count2);
         let lock_by_time1 = LockTime::from(time1);
         let lock_by_time2 = LockTime::from(time2);
 
-        assert!(lock_by_height1.is_block_count());
-        assert!(!lock_by_height1.is_block_time());
+        assert!(lock_by_count1.is_block_count());
+        assert!(!lock_by_count1.is_block_time());
 
         assert!(!lock_by_time1.is_block_count());
         assert!(lock_by_time1.is_block_time());
 
         // Test is_same_unit() logic
-        assert!(lock_by_height1.is_same_unit(lock_by_height2));
-        assert!(!lock_by_height1.is_same_unit(lock_by_time1));
+        assert!(lock_by_count1.is_same_unit(lock_by_count2));
+        assert!(!lock_by_count1.is_same_unit(lock_by_time1));
         assert!(lock_by_time1.is_same_unit(lock_by_time2));
-        assert!(!lock_by_time1.is_same_unit(lock_by_height1));
+        assert!(!lock_by_time1.is_same_unit(lock_by_count1));
     }
 
     #[test]
-    fn height_correctly_implies() {
-        let height = NumberOfBlocks::from_count(10);
-        let lock_by_height = LockTime::from(height);
+    fn count_correctly_implies() {
+        let count = NumberOfBlocks::from_count(10);
+        let lock_by_count = LockTime::from(count);
 
-        assert!(!lock_by_height.is_implied_by(LockTime::from(NumberOfBlocks::from_count(9))));
-        assert!(lock_by_height.is_implied_by(LockTime::from(NumberOfBlocks::from_count(10))));
-        assert!(lock_by_height.is_implied_by(LockTime::from(NumberOfBlocks::from_count(11))));
+        assert!(!lock_by_count.is_implied_by(LockTime::from(NumberOfBlocks::from_count(9))));
+        assert!(lock_by_count.is_implied_by(LockTime::from(NumberOfBlocks::from_count(10))));
+        assert!(lock_by_count.is_implied_by(LockTime::from(NumberOfBlocks::from_count(11))));
     }
 
     #[test]
@@ -810,33 +810,33 @@ mod tests {
 
     #[test]
     fn sequence_correctly_implies() {
-        let height = NumberOfBlocks::from_count(10);
+        let count = NumberOfBlocks::from_count(10);
         let time = NumberOf512Seconds::from_512_second_intervals(70);
 
-        let lock_by_height = LockTime::from(height);
+        let lock_by_count = LockTime::from(count);
         let lock_by_time = LockTime::from(time);
 
-        let seq_height = Sequence::from(lock_by_height);
+        let seq_count = Sequence::from(lock_by_count);
         let seq_time = Sequence::from(lock_by_time);
 
-        assert!(lock_by_height.is_implied_by_sequence(seq_height));
-        assert!(!lock_by_height.is_implied_by_sequence(seq_time));
+        assert!(lock_by_count.is_implied_by_sequence(seq_count));
+        assert!(!lock_by_count.is_implied_by_sequence(seq_time));
 
         assert!(lock_by_time.is_implied_by_sequence(seq_time));
-        assert!(!lock_by_time.is_implied_by_sequence(seq_height));
+        assert!(!lock_by_time.is_implied_by_sequence(seq_count));
 
         let disabled_sequence = Sequence::from_consensus(1 << 31);
-        assert!(!lock_by_height.is_implied_by_sequence(disabled_sequence));
+        assert!(!lock_by_count.is_implied_by_sequence(disabled_sequence));
         assert!(!lock_by_time.is_implied_by_sequence(disabled_sequence));
     }
 
     #[test]
     fn incorrect_units_do_not_imply() {
         let time = NumberOf512Seconds::from_512_second_intervals(70);
-        let height = NumberOfBlocks::from_count(10);
+        let count = NumberOfBlocks::from_count(10);
 
         let lock_by_time = LockTime::from(time);
-        assert!(!lock_by_time.is_implied_by(LockTime::from(height)));
+        assert!(!lock_by_time.is_implied_by(LockTime::from(count)));
     }
 
     #[test]
@@ -909,13 +909,13 @@ mod tests {
         let prev_block_mtp = BlockMtp::from_u32(1_234_567_890);
         let chain_tip = BlockMtp::from_u32(1_600_000_000);
 
-        let lock_by_height = LockTime::from_block_count(10); // Arbitrary value.
-        let err = lock_by_height.is_satisfied_by_time(chain_tip, Some(prev_block_mtp)).unwrap_err();
+        let lock_by_count = LockTime::from_block_count(10); // Arbitrary value.
+        let err = lock_by_count.is_satisfied_by_time(chain_tip, Some(prev_block_mtp)).unwrap_err();
 
-        let expected_height = NumberOfBlocks::from_count(10);
+        let expected_count = NumberOfBlocks::from_count(10);
         assert_eq!(
             err,
-            IsSatisfiedByTimeError::Incompatible(IncompatibleTimeError(expected_height))
+            IsSatisfiedByTimeError::Incompatible(IncompatibleTimeError(expected_count))
         );
         assert!(!format!("{}", err).is_empty());
     }
@@ -983,8 +983,8 @@ mod tests {
             .is_satisfied_by(chain_height, chain_mtp, Some(utxo_height), Some(utxo_mtp))
             .unwrap());
 
-        let max_height_lock = LockTime::Blocks(NumberOfBlocks::MAX);
-        assert!(!max_height_lock
+        let max_count_lock = LockTime::Blocks(NumberOfBlocks::MAX);
+        assert!(!max_count_lock
             .is_satisfied_by(chain_height, chain_mtp, Some(utxo_height), Some(utxo_mtp))
             .unwrap());
 
@@ -997,7 +997,7 @@ mod tests {
         let max_chain_mtp = BlockMtp::new(generate_timestamps(u32::MAX, 100));
         let max_utxo_height = BlockHeight::MAX;
         let max_utxo_mtp = max_chain_mtp;
-        assert!(!max_height_lock
+        assert!(!max_count_lock
             .is_satisfied_by(
                 max_chain_height,
                 max_chain_mtp,
@@ -1131,63 +1131,63 @@ mod tests {
     }
 
     #[test]
-    fn height_chain_state() {
-        let height_lock = LockTime::Blocks(NumberOfBlocks(10));
+    fn count_chain_state() {
+        let count_lock = LockTime::Blocks(NumberOfBlocks(10));
 
         // Test case 1: Satisfaction (current_height >= utxo_height + required)
         let chain_state1 = BlockHeight::from_u32(89);
         let utxo_state1 = BlockHeight::from_u32(80);
-        assert!(height_lock.is_satisfied_by_height(chain_state1, Some(utxo_state1)).unwrap());
+        assert!(count_lock.is_satisfied_by_height(chain_state1, Some(utxo_state1)).unwrap());
 
         // Test case 2: Not satisfied (current_height < utxo_height + required)
         let chain_state2 = BlockHeight::from_u32(88);
         let utxo_state2 = BlockHeight::from_u32(80);
-        assert!(!height_lock.is_satisfied_by_height(chain_state2, Some(utxo_state2)).unwrap());
+        assert!(!count_lock.is_satisfied_by_height(chain_state2, Some(utxo_state2)).unwrap());
 
         // Test case 3: Overflow handling - tests that is_satisfied_by_height handles overflow gracefully
-        let max_height_lock = LockTime::Blocks(NumberOfBlocks::MAX);
+        let max_count_lock = LockTime::Blocks(NumberOfBlocks::MAX);
         let chain_state3 = BlockHeight::from_u32(1000);
         let utxo_state3 = BlockHeight::from_u32(80);
-        assert!(!max_height_lock.is_satisfied_by_height(chain_state3, Some(utxo_state3)).unwrap());
+        assert!(!max_count_lock.is_satisfied_by_height(chain_state3, Some(utxo_state3)).unwrap());
     }
     #[test]
     fn parent_child_can_be_mined_in_the_same_block_lock_by_count_if_zero() {
-        let height_lock = LockTime::Blocks(NumberOfBlocks::ZERO);
+        let count_lock = LockTime::Blocks(NumberOfBlocks::ZERO);
         // Value is meaningless, we only check that lock is ZERO.
         let chain_state = BlockHeight::from_u32(100);
 
-        assert!(height_lock.is_satisfied_by_height(chain_state, None).unwrap());
+        assert!(count_lock.is_satisfied_by_height(chain_state, None).unwrap());
     }
 
     #[test]
     fn parent_child_cannot_be_mined_in_the_same_block_lock_by_count_if_non_zero() {
-        let height_lock = LockTime::from_block_count(1);
+        let count_lock = LockTime::from_block_count(1);
         // Value is meaningless, we only check that lock is ZERO.
         let chain_state = BlockHeight::from_u32(100);
 
-        assert!(!height_lock.is_satisfied_by_height(chain_state, None).unwrap());
+        assert!(!count_lock.is_satisfied_by_height(chain_state, None).unwrap());
     }
 
     #[test]
     fn parent_child_can_be_mined_in_the_same_block_lock_by_time_if_zero() {
-        let height_lock = LockTime::Time(NumberOf512Seconds::ZERO);
+        let time_lock = LockTime::Time(NumberOf512Seconds::ZERO);
         // Value is meaningless, we only check that lock is ZERO.
         let chain_state = crate::BlockMtp::from_u32(83_176_862);
 
-        assert!(height_lock.is_satisfied_by_time(chain_state, None).unwrap());
+        assert!(time_lock.is_satisfied_by_time(chain_state, None).unwrap());
     }
 
     #[test]
     fn parent_child_cannot_be_mined_in_the_same_block_lock_by_time_if_non_zero() {
-        let height_lock = LockTime::from_512_second_intervals(1);
+        let time_lock = LockTime::from_512_second_intervals(1);
         // Value is meaningless, we only check that lock is ZERO.
         let chain_state = crate::BlockMtp::from_u32(83_176_862);
 
-        assert!(!height_lock.is_satisfied_by_time(chain_state, None).unwrap());
+        assert!(!time_lock.is_satisfied_by_time(chain_state, None).unwrap());
     }
 
     #[test]
-    fn satisfied_by_height_boundary() {
+    fn satisfied_by_count_boundary() {
         for n in [0, 2, 5, 9, 20, u16::MAX] {
             let lock = NumberOfBlocks::from_count(n);
             let mined_at = BlockHeight::from_u32(100);
@@ -1214,7 +1214,7 @@ mod tests {
         let mined_at = BlockHeight::from_u32(u32::MIN);
         let chain_tip = BlockHeight::from_u32(u32::MAX);
 
-        let block_height = NumberOfBlocks::from_count(10); // Arbitrary value.
-        assert!(block_height.is_satisfied_by(chain_tip, Some(mined_at)).unwrap());
+        let block_count = NumberOfBlocks::from_count(10); // Arbitrary value.
+        assert!(block_count.is_satisfied_by(chain_tip, Some(mined_at)).unwrap());
     }
 }
