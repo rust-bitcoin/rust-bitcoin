@@ -3,7 +3,7 @@ name = "bitcoin-units"
 # We jumped to `v0.1.100` when doing the MSRV bump to Rust `1.74`
 # leaving room for a bunch of secuity releases upto this number if
 # needed.
-version = "0.1.102"
+version = "0.1.103"
 authors = ["Andrew Poelstra <apoelstra@wpsoftware.net>"]
 license = "CC0-1.0"
 repository = "https://github.com/rust-bitcoin/rust-bitcoin/"
@@ -17,8 +17,13 @@ exclude = ["api", "tests", "contrib"]
 
 [features]
 default = ["std"]
-std = ["alloc", "encoding?/std"]
-alloc = ["encoding?/alloc"]
+std = ["alloc", "encoding?/std", "bitcoin-units-stable?/std"]
+alloc = ["encoding?/alloc", "bitcoin-units-stable?/alloc"]
+serde = ["dep:serde", "bitcoin-units-stable?/serde"]
+
+# Both these features raise the MSRV to 1.74.0.
+compat = ["dep:bitcoin-units-stable"]
+encoding = ["dep:encoding", "bitcoin-units-stable?/encoding"]
 
 [package.metadata.docs.rs]
 all-features = true
@@ -28,6 +33,10 @@ rustdoc-args = ["--cfg", "docsrs"]
 arbitrary = { version = "1.0.1", optional = true }
 encoding = { package = "bitcoin-consensus-encoding", version = "1.3", default-features = false, optional = true }
 serde = { version = "1.0.195", default-features = false, features = ["derive"], optional = true }
+
+# 1.0.0 primitives release tracking PR #7329 (includes patch from units 1.0.0 release tracking PR #6248).
+# Raises the MSRV to 1.74.0.
+bitcoin-units-stable = { package = "bitcoin-units", git = "https://github.com/tcharding/rust-bitcoin", branch = "push-vkyrnrtpyryl", default-features = false, optional = true }
 
 [dev-dependencies]
 serde_test = "1.0.19"
@@ -41,10 +50,18 @@ enabled = true
 features = [["alloc"]]
 
 [package.metadata.rbmt.test]
-msrv_overrides = { "encoding" = "1.74.0" }
+msrv_overrides = { "compat" = "1.74.0", "encoding" = "1.74.0" }
 exact_features = [
     ["alloc", "serde"],
     ["std", "serde"],
+]
+
+[package.metadata.rbmt.lint]
+allowed_duplicates = [
+    "bitcoin-units",
+    "bitcoin-internals",
+    # Duplicated only while the stable crates are a git dependency.
+    "bitcoin-consensus-encoding",
 ]
 
 [package.metadata.rbmt.prerelease]

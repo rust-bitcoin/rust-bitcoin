@@ -1,3 +1,7 @@
+# 0.1.103 - 2026-12-08
+
+* Add the compat layer [#7329](https://github.com/rust-bitcoin/rust-bitcoin/pull/7329)
+
 # 0.1.102 - 2026-11-11
 
 * Deprecate `Denomination::MicroBitcoin` [#7188](https://github.com/rust-bitcoin/rust-bitcoin/pull/7188)
