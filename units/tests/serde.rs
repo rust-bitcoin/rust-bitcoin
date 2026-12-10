@@ -9,9 +9,10 @@ use bincode::serialize;
 use bitcoin_units::absolute::{Height, LockTime as AbsoluteLockTime, MedianTimePast};
 use bitcoin_units::relative::{LockTime as RelativeLockTime, NumberOf512Seconds, NumberOfBlocks};
 use bitcoin_units::{
-    amount, fee_rate, Amount, BlockHeight, BlockHeightInterval, BlockTime, FeeRate, Sequence,
-    SignedAmount, Target, Weight, Work,
+    amount, fee_rate, Amount, BlockHeight, BlockHeightInterval, BlockMtp, BlockMtpInterval,
+    BlockTime, CompactTarget, FeeRate, Sequence, SignedAmount, Target, Weight, Work,
 };
+use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
 /// A struct that includes all the types that implement or support `serde` traits.
@@ -239,6 +240,7 @@ fn serde_amount_as_btc() {
     assert_eq!(t, orig);
 
     let value: serde_json::Value = serde_json::from_str(json).unwrap();
+    assert_eq!(serde_json::to_value(&orig).unwrap(), value);
     assert_eq!(t, serde_json::from_value(value).unwrap());
 }
 
@@ -752,6 +754,7 @@ fn serde_as_block_height() {
     assert_eq!(t, orig);
 
     let value: serde_json::Value = serde_json::from_str(json).unwrap();
+    assert_eq!(serde_json::to_value(&orig).unwrap(), value);
     assert_eq!(t, serde_json::from_value(value).unwrap());
 }
 
@@ -772,6 +775,7 @@ fn serde_as_block_interval() {
     assert_eq!(t, orig);
 
     let value: serde_json::Value = serde_json::from_str(json).unwrap();
+    assert_eq!(serde_json::to_value(&orig).unwrap(), value);
     assert_eq!(t, serde_json::from_value(value).unwrap());
 }
 
@@ -792,6 +796,7 @@ fn serde_as_weight() {
     assert_eq!(t, orig);
 
     let value: serde_json::Value = serde_json::from_str(json).unwrap();
+    assert_eq!(serde_json::to_value(&orig).unwrap(), value);
     assert_eq!(t, serde_json::from_value(value).unwrap());
 }
 
@@ -812,6 +817,7 @@ fn serde_as_block_time() {
     assert_eq!(t, orig);
 
     let value: serde_json::Value = serde_json::from_str(json).unwrap();
+    assert_eq!(serde_json::to_value(&orig).unwrap(), value);
     assert_eq!(t, serde_json::from_value(value).unwrap());
 }
 
@@ -832,6 +838,7 @@ fn serde_as_sequence_from_hex() {
     assert_eq!(t, orig);
 
     let value: serde_json::Value = serde_json::from_str(json).unwrap();
+    assert_eq!(serde_json::to_value(&orig).unwrap(), value);
     assert_eq!(t, serde_json::from_value(value).unwrap());
 }
 
@@ -856,6 +863,7 @@ fn serde_as_locktime_from_blocks() {
     assert_eq!(t, orig);
 
     let value: serde_json::Value = serde_json::from_str(json).unwrap();
+    assert_eq!(serde_json::to_value(&orig).unwrap(), value);
     assert_eq!(t, serde_json::from_value(value).unwrap());
 }
 
@@ -880,7 +888,161 @@ fn serde_as_locktime_from_time() {
     assert_eq!(t, orig);
 
     let value: serde_json::Value = serde_json::from_str(json).unwrap();
+    assert_eq!(serde_json::to_value(&orig).unwrap(), value);
     assert_eq!(t, serde_json::from_value(value).unwrap());
+}
+
+#[track_caller]
+fn check_json_round_trip<T>(value: &T, json: &str)
+where
+    T: Serialize + DeserializeOwned + PartialEq + core::fmt::Debug,
+{
+    assert_eq!(serde_json::to_string(value).unwrap(), json);
+    assert_eq!(&serde_json::from_str::<T>(json).unwrap(), value);
+}
+
+#[track_caller]
+fn check_bincode_round_trip<T>(value: &T)
+where
+    T: Serialize + DeserializeOwned + PartialEq + core::fmt::Debug,
+{
+    let bytes = serialize(value).unwrap();
+    assert_eq!(&bincode::deserialize::<T>(&bytes).unwrap(), value);
+}
+
+#[test]
+fn serde_block_mtp_round_trip() {
+    for (mtp, json) in [
+        (BlockMtp::MIN, "0"),
+        (BlockMtp::from_u32(1_653_195_600), "1653195600"),
+        (BlockMtp::MAX, "4294967295"),
+    ] {
+        check_json_round_trip(&mtp, json);
+        check_bincode_round_trip(&mtp);
+    }
+}
+
+#[test]
+fn serde_block_mtp_interval_round_trip() {
+    for (interval, json) in [
+        (BlockMtpInterval::MIN, "0"),
+        (BlockMtpInterval::from_u32(600), "600"),
+        (BlockMtpInterval::MAX, "4294967295"),
+    ] {
+        check_json_round_trip(&interval, json);
+        check_bincode_round_trip(&interval);
+    }
+}
+
+#[test]
+fn serde_compact_target_round_trip() {
+    for (bits, json) in [
+        (CompactTarget::from_consensus(0), "0"),
+        (CompactTarget::from_consensus(0x1d00_ffff), "486604799"),
+        (CompactTarget::from_consensus(u32::MAX), "4294967295"),
+    ] {
+        check_json_round_trip(&bits, json);
+        check_bincode_round_trip(&bits);
+    }
+}
+
+#[test]
+fn serde_absolute_height_round_trip() {
+    for (height, json) in [
+        (Height::MIN, "0"),
+        (Height::from_u32(840_000).unwrap(), "840000"),
+        (Height::MAX, "499999999"),
+    ] {
+        check_json_round_trip(&height, json);
+        check_bincode_round_trip(&height);
+    }
+}
+
+#[test]
+fn serde_absolute_height_rejects_median_time_past() {
+    assert!(serde_json::from_str::<Height>("500000000").is_err());
+    assert!(bincode::deserialize::<Height>(&serialize(&500_000_000_u32).unwrap()).is_err());
+}
+
+#[test]
+fn serde_absolute_median_time_past_round_trip() {
+    for (mtp, json) in [
+        (MedianTimePast::MIN, "500000000"),
+        (MedianTimePast::from_u32(1_653_195_600).unwrap(), "1653195600"),
+        (MedianTimePast::MAX, "4294967295"),
+    ] {
+        check_json_round_trip(&mtp, json);
+        check_bincode_round_trip(&mtp);
+    }
+}
+
+#[test]
+fn serde_absolute_median_time_past_rejects_height() {
+    assert!(serde_json::from_str::<MedianTimePast>("499999999").is_err());
+    assert!(bincode::deserialize::<MedianTimePast>(&serialize(&499_999_999_u32).unwrap()).is_err());
+}
+
+#[test]
+fn serde_relative_number_of_blocks_round_trip() {
+    for (blocks, json) in [
+        (NumberOfBlocks::MIN, "0"),
+        (NumberOfBlocks::from_count(144), "144"),
+        (NumberOfBlocks::MAX, "65535"),
+    ] {
+        check_json_round_trip(&blocks, json);
+        check_bincode_round_trip(&blocks);
+    }
+}
+
+#[test]
+fn serde_relative_number_of_512_seconds_round_trip() {
+    for (intervals, json) in [
+        (NumberOf512Seconds::MIN, "0"),
+        (NumberOf512Seconds::from_512_second_intervals(70), "70"),
+        (NumberOf512Seconds::MAX, "65535"),
+    ] {
+        check_json_round_trip(&intervals, json);
+        check_bincode_round_trip(&intervals);
+    }
+}
+
+#[test]
+fn serde_target_round_trip() {
+    for (target, json) in [
+        (Target::ZERO, "\"0000000000000000000000000000000000000000000000000000000000000000\""),
+        (
+            Target::MAX_ATTAINABLE_MAINNET,
+            "\"00000000ffff0000000000000000000000000000000000000000000000000000\"",
+        ),
+        (
+            Target::from_be_bytes([0xff; 32]),
+            "\"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\"",
+        ),
+    ] {
+        check_json_round_trip(&target, json);
+        check_bincode_round_trip(&target);
+    }
+}
+
+#[test]
+fn serde_work_round_trip() {
+    for (work, json) in [
+        (
+            Work::from_be_bytes([0x00; 32]),
+            "\"0000000000000000000000000000000000000000000000000000000000000000\"",
+        ),
+        (
+            Target::MAX_ATTAINABLE_MAINNET.to_work().unwrap(),
+            "\"0000000000000000000000000000000000000000000000000000000100010001\"",
+        ),
+        (
+            Work::from_be_bytes([0xff; 32]),
+            "\"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\"",
+        ),
+    ] {
+        check_json_round_trip(&work, json);
+        check_bincode_round_trip(&work);
+    }
 }
 
 // Used to get a 256 bit integer as a byte array.
