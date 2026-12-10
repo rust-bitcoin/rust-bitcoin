@@ -912,14 +912,17 @@ crate::decoder_newtype! {
 impl HeaderDecoder {
     #[inline]
     fn from_inner(e: <HeaderInnerDecoder as encoding::Decoder>::Error) -> HeaderDecoderError {
-        match e {
-            encoding::Decoder6Error::First(e) => HeaderDecoderError::Version(e),
-            encoding::Decoder6Error::Second(e) => HeaderDecoderError::PrevBlockhash(e),
-            encoding::Decoder6Error::Third(e) => HeaderDecoderError::MerkleRoot(e),
-            encoding::Decoder6Error::Fourth(e) => HeaderDecoderError::Time(e),
-            encoding::Decoder6Error::Fifth(e) => HeaderDecoderError::Bits(e),
-            encoding::Decoder6Error::Sixth(e) => HeaderDecoderError::Nonce(e),
-        }
+        use error::HeaderDecoderErrorInner as Inner;
+
+        let inner = match e {
+            encoding::Decoder6Error::First(e) => Inner::Version(e),
+            encoding::Decoder6Error::Second(e) => Inner::PrevBlockhash(e),
+            encoding::Decoder6Error::Third(e) => Inner::MerkleRoot(e),
+            encoding::Decoder6Error::Fourth(e) => Inner::Time(e),
+            encoding::Decoder6Error::Fifth(e) => Inner::Bits(e),
+            encoding::Decoder6Error::Sixth(e) => Inner::Nonce(e),
+        };
+        HeaderDecoderError(inner)
     }
 }
 
@@ -1206,8 +1209,10 @@ pub mod error {
     ///
     /// [`Header`]: super::Header
     #[derive(Debug, Clone, PartialEq, Eq)]
-    #[non_exhaustive]
-    pub enum HeaderDecoderError {
+    pub struct HeaderDecoderError(pub(super) HeaderDecoderErrorInner);
+
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub(super) enum HeaderDecoderErrorInner {
         /// Error while decoding the `version`.
         Version(VersionDecoderError),
         /// Error while decoding the `prev_blockhash`.
@@ -1230,13 +1235,15 @@ pub mod error {
     impl fmt::Display for HeaderDecoderError {
         #[inline]
         fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-            match *self {
-                Self::Version(ref e) => write_err!(f, "header decoder error"; e),
-                Self::PrevBlockhash(ref e) => write_err!(f, "header decoder error"; e),
-                Self::MerkleRoot(ref e) => write_err!(f, "header decoder error"; e),
-                Self::Time(ref e) => write_err!(f, "header decoder error"; e),
-                Self::Bits(ref e) => write_err!(f, "header decoder error"; e),
-                Self::Nonce(ref e) => write_err!(f, "header decoder error"; e),
+            use HeaderDecoderErrorInner as E;
+
+            match self.0 {
+                E::Version(ref e) => write_err!(f, "header decoder error"; e),
+                E::PrevBlockhash(ref e) => write_err!(f, "header decoder error"; e),
+                E::MerkleRoot(ref e) => write_err!(f, "header decoder error"; e),
+                E::Time(ref e) => write_err!(f, "header decoder error"; e),
+                E::Bits(ref e) => write_err!(f, "header decoder error"; e),
+                E::Nonce(ref e) => write_err!(f, "header decoder error"; e),
             }
         }
     }
@@ -1245,13 +1252,15 @@ pub mod error {
     impl std::error::Error for HeaderDecoderError {
         #[inline]
         fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-            match *self {
-                Self::Version(ref e) => Some(e),
-                Self::PrevBlockhash(ref e) => Some(e),
-                Self::MerkleRoot(ref e) => Some(e),
-                Self::Time(ref e) => Some(e),
-                Self::Bits(ref e) => Some(e),
-                Self::Nonce(ref e) => Some(e),
+            use HeaderDecoderErrorInner as E;
+
+            match self.0 {
+                E::Version(ref e) => Some(e),
+                E::PrevBlockhash(ref e) => Some(e),
+                E::MerkleRoot(ref e) => Some(e),
+                E::Time(ref e) => Some(e),
+                E::Bits(ref e) => Some(e),
+                E::Nonce(ref e) => Some(e),
             }
         }
     }
@@ -2463,6 +2472,8 @@ mod tests {
     #[test]
     #[cfg(feature = "alloc")]
     fn header_decoder_error() {
+        use error::HeaderDecoderErrorInner as E;
+
         let header_bytes = encoding::encode_to_vec(&dummy_header());
         // Number of bytes in the encoding up to the start of each field.
         let lengths = [0usize, 4, 36, 68, 72, 76];
@@ -2473,12 +2484,12 @@ mod tests {
             decoder.push_bytes(&mut slice).unwrap();
             let err = decoder.end().unwrap_err();
             match len {
-                0 => assert!(matches!(err, HeaderDecoderError::Version(_))),
-                4 => assert!(matches!(err, HeaderDecoderError::PrevBlockhash(_))),
-                36 => assert!(matches!(err, HeaderDecoderError::MerkleRoot(_))),
-                68 => assert!(matches!(err, HeaderDecoderError::Time(_))),
-                72 => assert!(matches!(err, HeaderDecoderError::Bits(_))),
-                76 => assert!(matches!(err, HeaderDecoderError::Nonce(_))),
+                0 => assert!(matches!(err.0, E::Version(_))),
+                4 => assert!(matches!(err.0, E::PrevBlockhash(_))),
+                36 => assert!(matches!(err.0, E::MerkleRoot(_))),
+                68 => assert!(matches!(err.0, E::Time(_))),
+                72 => assert!(matches!(err.0, E::Bits(_))),
+                76 => assert!(matches!(err.0, E::Nonce(_))),
                 _ => unreachable!(),
             }
             assert!(!err.to_string().is_empty());
