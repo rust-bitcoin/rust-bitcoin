@@ -350,6 +350,7 @@ mod tests {
     use core::num::NonZeroU64;
 
     use super::*;
+    use crate::result::NumOpError;
 
     const ONE: FeeRate = FeeRate::from_sat_per_kwu_u32(1);
     const TWO: FeeRate = FeeRate::from_sat_per_kwu_u32(2);
@@ -485,6 +486,35 @@ mod tests {
         // More than 21M btc/kwu but still in range of u64
         let fee_rate = FeeRate::from_sat_per_kwu(4_200_000_000_000_000).unwrap();
         assert_eq!(fee_rate, FeeRate::from_sat_per_mvb(16_800_000_000_000_000_000));
+    }
+
+    #[test]
+    fn fee_rate_from_sat_per_x_overflow() {
+        let overflow = NumOpResult::Error(NumOpError::while_doing(MathErrorKind::Overflow {
+            op: MathOp::Mul,
+            is_negative: false,
+        }));
+
+        let max_kwu = u64::MAX / 4_000;
+        assert_eq!(
+            FeeRate::from_sat_per_kwu(max_kwu),
+            NumOpResult::Valid(FeeRate::from_sat_per_mvb(max_kwu * 4_000))
+        );
+        assert_eq!(FeeRate::from_sat_per_kwu(max_kwu + 1), overflow);
+
+        let max_vb = u64::MAX / 1_000_000;
+        assert_eq!(
+            FeeRate::from_sat_per_vb(max_vb),
+            NumOpResult::Valid(FeeRate::from_sat_per_mvb(max_vb * 1_000_000))
+        );
+        assert_eq!(FeeRate::from_sat_per_vb(max_vb + 1), overflow);
+
+        let max_kvb = u64::MAX / 1_000;
+        assert_eq!(
+            FeeRate::from_sat_per_kvb(max_kvb),
+            NumOpResult::Valid(FeeRate::from_sat_per_mvb(max_kvb * 1_000))
+        );
+        assert_eq!(FeeRate::from_sat_per_kvb(max_kvb + 1), overflow);
     }
 
     #[test]

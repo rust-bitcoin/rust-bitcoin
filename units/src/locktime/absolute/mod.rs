@@ -841,6 +841,7 @@ mod tests {
     use alloc::{boxed::Box, format, string::String};
 
     use super::*;
+    use crate::{BlockHeight, BlockMtp};
 
     #[test]
     #[cfg(feature = "alloc")]
@@ -898,13 +899,49 @@ mod tests {
 
     #[test]
     fn invalid_locktime_type() {
-        assert!(LockTime::from_height(499_999_999).is_ok()); // Below the threshold.
-        assert!(LockTime::from_height(500_000_000).is_err()); // The threshold.
-        assert!(LockTime::from_height(500_000_001).is_err()); // Above the threshold.
+        let invalid_height = ConversionError::invalid_height;
+        let invalid_time = ConversionError::invalid_time;
 
-        assert!(LockTime::from_mtp(499_999_999).is_err()); // Below the threshold.
-        assert!(LockTime::from_mtp(500_000_000).is_ok()); // The threshold.
+        assert_eq!(LockTime::from_height(499_999_999), Ok(LockTime::Blocks(Height::MAX))); // Below the threshold.
+        assert_eq!(LockTime::from_height(500_000_000), Err(invalid_height(500_000_000))); // The threshold.
+        assert_eq!(LockTime::from_height(500_000_001), Err(invalid_height(500_000_001))); // Above the threshold.
+
+        assert_eq!(LockTime::from_mtp(499_999_999), Err(invalid_time(499_999_999))); // Below the threshold.
+        assert_eq!(LockTime::from_mtp(500_000_000), Ok(LockTime::Seconds(MedianTimePast::MIN))); // The threshold.
         assert!(LockTime::from_mtp(500_000_001).is_ok()); // Above the threshold.
+
+        assert_eq!(Height::from_u32(499_999_999), Ok(Height::MAX));
+        assert_eq!(Height::from_u32(500_000_000), Err(invalid_height(500_000_000)));
+        assert_eq!(Height::try_from(BlockHeight::from_u32(499_999_999)), Ok(Height::MAX));
+        assert_eq!(
+            Height::try_from(BlockHeight::from_u32(500_000_000)),
+            Err(invalid_height(500_000_000))
+        );
+
+        assert_eq!(MedianTimePast::from_u32(499_999_999), Err(invalid_time(499_999_999)));
+        assert_eq!(MedianTimePast::from_u32(500_000_000), Ok(MedianTimePast::MIN));
+        assert_eq!(MedianTimePast::from_u32(u32::MAX), Ok(MedianTimePast::MAX));
+        assert_eq!(
+            MedianTimePast::try_from(BlockMtp::from_u32(499_999_999)),
+            Err(invalid_time(499_999_999))
+        );
+        assert_eq!(
+            MedianTimePast::try_from(BlockMtp::from_u32(500_000_000)),
+            Ok(MedianTimePast::MIN)
+        );
+    }
+
+    #[test]
+    fn height_and_mtp_from_str_outside_u32() {
+        let too_low = ParseError::Conversion(-1);
+        let too_high = ParseError::Conversion(4_294_967_296);
+
+        assert_eq!("-1".parse::<Height>(), Err(too_low.clone().into()));
+        assert_eq!("4294967296".parse::<Height>(), Err(too_high.clone().into()));
+
+        assert_eq!("-1".parse::<MedianTimePast>(), Err(too_low.into()));
+        assert_eq!("4294967295".parse::<MedianTimePast>(), Ok(MedianTimePast::MAX));
+        assert_eq!("4294967296".parse::<MedianTimePast>(), Err(too_high.into()));
     }
 
     #[test]

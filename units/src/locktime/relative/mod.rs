@@ -756,8 +756,9 @@ mod tests {
         let mut max_time = 0xffff * 512;
         assert_eq!(LockTime::from_seconds_ceil(max_time), LockTime::from_seconds_floor(max_time));
         max_time += 512;
-        assert!(LockTime::from_seconds_ceil(max_time).is_err());
-        assert!(LockTime::from_seconds_floor(max_time).is_err());
+        let overflow = Err(TimeOverflowError { seconds: max_time });
+        assert_eq!(LockTime::from_seconds_ceil(max_time), overflow);
+        assert_eq!(LockTime::from_seconds_floor(max_time), overflow);
     }
 
     #[test]
@@ -1052,8 +1053,9 @@ mod tests {
 
     #[test]
     fn from_seconds_ceil_causes_time_overflow_error() {
-        let result = NumberOf512Seconds::from_seconds_ceil(MAXIMUM_ENCODABLE_SECONDS + 1);
-        assert!(result.is_err());
+        let seconds = MAXIMUM_ENCODABLE_SECONDS + 1;
+        let result = NumberOf512Seconds::from_seconds_ceil(seconds);
+        assert_eq!(result, Err(TimeOverflowError { seconds }));
     }
 
     #[test]
@@ -1080,8 +1082,9 @@ mod tests {
 
     #[test]
     fn from_seconds_floor_causes_time_overflow_error() {
-        let result = NumberOf512Seconds::from_seconds_floor(MAXIMUM_ENCODABLE_SECONDS + 512);
-        assert!(result.is_err());
+        let seconds = MAXIMUM_ENCODABLE_SECONDS + 512;
+        let result = NumberOf512Seconds::from_seconds_floor(seconds);
+        assert_eq!(result, Err(TimeOverflowError { seconds }));
     }
 
     fn generate_timestamps(start: u32, step: u16) -> [BlockTime; 11] {
@@ -1128,6 +1131,18 @@ mod tests {
         let chain_state4 = BlockMtp::new(timestamps);
         let utxo_state4 = BlockMtp::new(utxo_timestamps);
         assert!(!max_time_lock.is_satisfied_by_time(chain_state4, Some(utxo_state4)).unwrap());
+    }
+
+    #[test]
+    fn time_is_satisfied_by_at_lock_duration() {
+        let lock = NumberOf512Seconds::from_512_second_intervals(10);
+        let utxo_prev_block_mtp = BlockMtp::from_u32(1_600_000_000);
+
+        let one_second_short = BlockMtp::from_u32(1_600_000_000 + 10 * 512 - 1);
+        assert_eq!(lock.is_satisfied_by(one_second_short, Some(utxo_prev_block_mtp)), Ok(false));
+
+        let exact = BlockMtp::from_u32(1_600_000_000 + 10 * 512);
+        assert_eq!(lock.is_satisfied_by(exact, Some(utxo_prev_block_mtp)), Ok(true));
     }
 
     #[test]
