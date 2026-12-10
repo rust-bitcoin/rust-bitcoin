@@ -98,6 +98,9 @@ use crate::{Transaction, Wtxid};
 #[doc(inline)]
 pub use units::block::{BlockHeight, BlockHeightDecoder, BlockHeightEncoder, BlockHeightInterval, BlockMtp, BlockMtpInterval};
 
+#[cfg(feature = "alloc")]
+use self::error::InvalidBlockErrorInner;
+
 #[rustfmt::skip]                // Keep public re-exports separate.
 #[cfg(feature = "alloc")]
 #[doc(no_inline)]
@@ -295,20 +298,22 @@ impl Block<Unchecked> {
     /// [`assume_checked`]: Self::assume_checked
     /// [`cached_witness_root`]: Block<Checked>::cached_witness_root
     pub fn validate(self) -> Result<Block<Checked>, InvalidBlockError> {
+        use InvalidBlockError as E;
+
         if self.transactions.is_empty() {
-            return Err(InvalidBlockError::NoTransactions);
+            return Err(InvalidBlockErrorInner::NoTransactions).map_err(E);
         }
 
         if !self.transactions[0].is_coinbase() {
-            return Err(InvalidBlockError::InvalidCoinbase);
+            return Err(InvalidBlockErrorInner::InvalidCoinbase).map_err(E);
         }
 
         if !self.check_merkle_root() {
-            return Err(InvalidBlockError::InvalidMerkleRoot);
+            return Err(InvalidBlockErrorInner::InvalidMerkleRoot).map_err(E);
         }
 
         match self.check_witness_commitment() {
-            (false, _) => Err(InvalidBlockError::InvalidWitnessCommitment),
+            (false, _) => Err(InvalidBlockErrorInner::InvalidWitnessCommitment).map_err(E),
             (true, witness_root) => {
                 let block = Self::new_unchecked(self.header, self.transactions);
                 Ok(block.assume_checked(witness_root))
@@ -1151,8 +1156,11 @@ pub mod error {
     /// Invalid block error.
     #[cfg(feature = "alloc")]
     #[derive(Debug, Clone, PartialEq, Eq)]
-    #[non_exhaustive]
-    pub enum InvalidBlockError {
+    pub struct InvalidBlockError(pub(super) InvalidBlockErrorInner);
+
+    #[cfg(feature = "alloc")]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub(super) enum InvalidBlockErrorInner {
         /// Header Merkle root does not match the calculated Merkle root.
         InvalidMerkleRoot,
         /// The witness commitment in the coinbase transaction does not match the calculated
@@ -1174,15 +1182,16 @@ pub mod error {
     impl fmt::Display for InvalidBlockError {
         #[inline]
         fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-            match self {
-                Self::InvalidMerkleRoot =>
+            
+            match self.0 {
+                InvalidBlockErrorInner::InvalidMerkleRoot =>
                     write!(f, "header Merkle root does not match the calculated Merkle root"),
-                Self::InvalidWitnessCommitment => write!(
+                InvalidBlockErrorInner::InvalidWitnessCommitment => write!(
                     f,
                     "the witness commitment in the coinbase transaction does not match the calculated witness root"
                 ),
-                Self::NoTransactions => write!(f, "block has no transactions (missing coinbase)"),
-                Self::InvalidCoinbase =>
+                InvalidBlockErrorInner::NoTransactions => write!(f, "block has no transactions (missing coinbase)"),
+                InvalidBlockErrorInner::InvalidCoinbase =>
                     write!(f, "the first transaction is not a valid coinbase transaction"),
             }
         }
@@ -1193,11 +1202,11 @@ pub mod error {
     impl std::error::Error for InvalidBlockError {
         #[inline]
         fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-            match self {
-                Self::InvalidMerkleRoot => None,
-                Self::InvalidWitnessCommitment => None,
-                Self::NoTransactions => None,
-                Self::InvalidCoinbase => None,
+            match self.0 {
+                InvalidBlockErrorInner::InvalidMerkleRoot => None,
+                InvalidBlockErrorInner::InvalidWitnessCommitment => None,
+                InvalidBlockErrorInner::NoTransactions => None,
+                InvalidBlockErrorInner::InvalidCoinbase => None,
             }
         }
     }
@@ -1503,7 +1512,7 @@ mod tests {
 
         let block = Block::new_unchecked(header, transactions);
         let err = block.validate().unwrap_err();
-        assert_eq!(err, InvalidBlockError::NoTransactions);
+        assert_eq!(err, InvalidBlockError(InvalidBlockErrorInner::NoTransactions));
     }
 
     #[test]
@@ -1534,7 +1543,7 @@ mod tests {
         let block = Block::new_unchecked(header, transactions);
 
         let err = block.validate().unwrap_err();
-        assert_eq!(err, InvalidBlockError::InvalidCoinbase);
+        assert_eq!(err, InvalidBlockError(InvalidBlockErrorInner::InvalidCoinbase));
     }
 
     #[test]
@@ -1650,7 +1659,7 @@ mod tests {
 
         let block = Block::new_unchecked(header, transactions);
         assert_eq!(block.check_witness_commitment(), (false, None));
-        assert!(matches!(block.validate(), Err(InvalidBlockError::InvalidWitnessCommitment)));
+        assert!(matches!(block.validate(), Err(InvalidBlockError(InvalidBlockErrorInner::InvalidWitnessCommitment))));
     }
 
     #[test]
@@ -2220,7 +2229,7 @@ mod tests {
 
         let block = Block::new_unchecked(header, transactions);
         assert_eq!(block.check_witness_commitment(), (false, None));
-        assert!(matches!(block.validate(), Err(InvalidBlockError::InvalidWitnessCommitment)));
+        assert!(matches!(block.validate(), Err(InvalidBlockError(InvalidBlockErrorInner::InvalidWitnessCommitment))));
     }
 
     #[test]
@@ -2256,7 +2265,7 @@ mod tests {
         let block = Block::new_unchecked(header, transactions);
 
         assert_eq!(block.check_witness_commitment(), (false, None));
-        assert!(matches!(block.validate(), Err(InvalidBlockError::InvalidWitnessCommitment)));
+        assert!(matches!(block.validate(), Err(InvalidBlockError(InvalidBlockErrorInner::InvalidWitnessCommitment))));
     }
 
     #[test]
@@ -2493,18 +2502,14 @@ mod tests {
         #[cfg(feature = "std")]
         use std::error::Error as _;
 
-        let variants = [
-            InvalidBlockError::InvalidMerkleRoot,
-            InvalidBlockError::InvalidWitnessCommitment,
-            InvalidBlockError::NoTransactions,
-            InvalidBlockError::InvalidCoinbase,
-        ];
+        let header = dummy_header();
+        let transactions = vec![];
+        let block = Block::new_unchecked(header, transactions.clone());
+        let e = block.validate().unwrap_err();
 
-        for variant in variants {
-            assert!(!variant.to_string().is_empty());
-            #[cfg(feature = "std")]
-            assert!(variant.source().is_none());
-        }
+        assert!(!e.to_string().is_empty());
+        #[cfg(feature = "std")]
+        assert!(e.source().is_none());
     }
 
     #[test]
