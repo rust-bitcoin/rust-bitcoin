@@ -17,8 +17,6 @@
 // Coding conventions.
 #![warn(missing_docs)]
 #![doc(test(attr(warn(unused))))]
-// Pedantic lints that we enforce.
-#![warn(clippy::return_self_not_must_use)]
 
 #[cfg(feature = "alloc")]
 extern crate alloc;
