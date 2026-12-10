@@ -44,7 +44,7 @@ internal_macros::define_extension_trait! {
         /// 2-of-3 multisig).
         fn p2wsh(satisfaction: &[&[u8]], witness_script: &WitnessScript) -> Self {
             let mut witness: Witness = satisfaction.iter().collect();
-            witness.push(witness_script.as_bytes());
+            witness.extend([witness_script.as_bytes()]);
             witness
         }
 
@@ -57,11 +57,8 @@ internal_macros::define_extension_trait! {
 
         /// Finishes constructing the P2TR script spend witness by pushing the required items.
         fn push_p2tr_script_spend(&mut self, script: impl AsRef<TaprootLeaf>, control_block: &ControlBlock<impl AsRef<TaprootMerkleBranch>>, annex: Option<&[u8]>) {
-            self.push(script.as_ref().as_bytes());
-            self.push(&*control_block.encode_to_arrayvec());
-            if let Some(annex) = annex {
-                self.push(annex);
-            }
+            self.extend([script.as_ref().as_bytes(), &control_block.encode_to_arrayvec()]);
+            self.extend(annex);
         }
 
         /// Pushes, as a new element on the witness, an ECDSA signature.
@@ -248,8 +245,7 @@ mod test {
         let el_1 = hex!("000000").to_vec();
 
         let mut want_witness = Witness::default();
-        want_witness.push(&el_0);
-        want_witness.push(&el_1);
+        want_witness.extend([&el_0, &el_1]);
 
         let vec = vec![el_0, el_1];
 
