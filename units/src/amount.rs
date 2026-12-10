@@ -2931,6 +2931,31 @@ mod tests {
         assert_eq!(without, serde_json::from_value(value_without).unwrap());
     }
 
+    #[cfg(feature = "serde")]
+    #[cfg(feature = "alloc")]
+    #[test]
+    fn serde_opt_null_through_flatten() {
+        #[derive(Debug, PartialEq, Serialize, Deserialize)]
+        struct Inner {
+            #[serde(with = "crate::amount::serde::as_sat::opt")]
+            a: Option<Amount>,
+            #[serde(with = "crate::amount::serde::as_btc::opt")]
+            b: Option<SignedAmount>,
+        }
+
+        #[derive(Debug, PartialEq, Serialize, Deserialize)]
+        struct Outer {
+            #[serde(flatten)]
+            inner: Inner,
+        }
+
+        let none = Outer { inner: Inner { a: None, b: None } };
+        let json = r#"{"a":null,"b":null}"#;
+
+        assert_eq!(serde_json::from_str::<Outer>(json).unwrap(), none);
+        assert_eq!(serde_json::to_string(&none).unwrap(), json);
+    }
+
     #[test]
     fn sum_amounts() {
         assert_eq!(Amount::from_sat(0), [].into_iter().sum::<Amount>());
