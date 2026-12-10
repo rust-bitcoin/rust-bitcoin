@@ -397,3 +397,31 @@ fn serde_regression_target() {
     let want = include_bytes!("data/serde/u256_bincode") as &[_];
     assert_eq!(got, want)
 }
+
+#[test]
+fn serde_opt_null_through_flatten() {
+    use actual_serde::{Deserialize, Serialize};
+    use bitcoin::{amount, SignedAmount};
+
+    #[derive(Debug, PartialEq, Serialize, Deserialize)]
+    #[serde(crate = "actual_serde")]
+    struct Inner {
+        #[serde(with = "amount::serde::as_sat::opt")]
+        a: Option<Amount>,
+        #[serde(with = "amount::serde::as_btc::opt")]
+        b: Option<SignedAmount>,
+    }
+
+    #[derive(Debug, PartialEq, Serialize, Deserialize)]
+    #[serde(crate = "actual_serde")]
+    struct Outer {
+        #[serde(flatten)]
+        inner: Inner,
+    }
+
+    let none = Outer { inner: Inner { a: None, b: None } };
+    let json = "{\"a\":null,\"b\":null}";
+
+    assert_eq!(serde_json::from_str::<Outer>(json).unwrap(), none);
+    assert_eq!(serde_json::to_string(&none).unwrap(), json);
+}
