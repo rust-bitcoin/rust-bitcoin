@@ -822,7 +822,7 @@ impl serde::Serialize for NodeInfo {
     {
         use serde::ser::SerializeSeq;
         let mut seq = serializer.serialize_seq(Some(self.leaves.len() * 2))?;
-        for tap_leaf in self.leaves.iter() {
+        for tap_leaf in &self.leaves {
             seq.serialize_element(&tap_leaf.merkle_branch().len())?;
             seq.serialize_element(&tap_leaf.leaf)?;
         }
@@ -1694,7 +1694,7 @@ mod test {
          *   3            55 51
          */
 
-        for (script, length) in [("51", 3), ("52", 2), ("53", 2), ("54", 2), ("55", 3)].iter() {
+        for (script, length) in &[("51", 3), ("52", 2), ("53", 2), ("54", 2), ("55", 3)] {
             assert_eq!(
                 *length,
                 tree_info

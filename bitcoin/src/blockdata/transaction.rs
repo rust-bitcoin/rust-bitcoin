@@ -1609,7 +1609,7 @@ mod tests {
         }
         fn return_none(_outpoint: &OutPoint) -> Option<TxOut> { None }
 
-        for (hx, expected, spent_fn, expected_none) in tx_hexes.iter() {
+        for (hx, expected, spent_fn, expected_none) in &tx_hexes {
             let tx_bytes = hex::decode_to_vec(hx).unwrap();
             let tx: Transaction = decode_from_slice(&tx_bytes).unwrap();
             assert_eq!(tx.total_sigop_cost(spent_fn), *expected);

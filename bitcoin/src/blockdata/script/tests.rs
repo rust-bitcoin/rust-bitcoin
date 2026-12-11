@@ -394,7 +394,7 @@ fn scriptint_round_trip() {
         (1 << 31) - 1,
         -((1 << 31) - 1),
     ];
-    for &i in test_vectors.iter() {
+    for &i in &test_vectors {
         assert_eq!(
             Ok(i),
             PushBytes::read_scriptint(
