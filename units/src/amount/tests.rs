@@ -175,6 +175,14 @@ fn hex_parse_errors_do_not_retain_unbounded_input() {
 }
 
 #[test]
+fn decimal_width() {
+    assert_eq!(dec_width(0), 1);
+    assert_eq!(dec_width(9), 1);
+    assert_eq!(dec_width(10), 2);
+    assert_eq!(dec_width(u64::MAX), 20);
+}
+
+#[test]
 #[cfg(feature = "alloc")]
 fn display_display_struct() {
     let display_fixed_btc = Display {

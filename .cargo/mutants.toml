@@ -25,8 +25,6 @@ exclude_re = [
     "units/.* replace > with >= in fmt_satoshi_in", # Unreachable, needs a denomination bigger than BTC and none exists
     "units/.* replace \\+ with - in fmt_satoshi_in", # The exponent added is zero unless a denomination is bigger than BTC
     "units/.* replace < with <= in fmt_satoshi_in", # With num_width == width the padding is zero either way
-    "units/.* replace /= with %= in dec_width", # Replacing /= with %= causes an infinite loop
-    "units/.* replace == with != in dec_width", # Replacing == with != causes an infinite loop
     # src/locktime/relative.rs
     "units/.* replace \\| with \\^ in LockTime::to_consensus_u32", # Mutant from replacing | with ^, this returns the same value since the XOR is taken against the u16 with an all-zero bitmask
     "units/.* replace \\| with \\^ in Sequence::from_512_second_intervals", # Mutant from replacing | with ^, this returns the same value since the XOR is taken against the u16 with an all-zero bitmask
