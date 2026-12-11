@@ -183,7 +183,9 @@ pub use ::key_expression::bip32;
 /// Key expressions for output descriptors.
 pub mod key_expression {
     #[doc(inline)]
-    pub use ::key_expression::{ParsePublicKeyExpressionError, PublicKeyExpression};
+    pub use ::key_expression::{
+        KeyExpressionWildcard, ParsePublicKeyExpressionError, PublicKeyExpression,
+    };
 }
 
 #[doc(inline)]
