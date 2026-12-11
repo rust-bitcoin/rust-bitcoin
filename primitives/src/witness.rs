@@ -2217,6 +2217,33 @@ mod tests {
     }
 
     #[test]
+    fn witness_decoder_defers_index_reservation_until_last_element() {
+        let mut decoder = WitnessDecoder::new();
+        let mut first = &[200, 1, 42][..];
+        assert!(decoder.push_bytes(&mut first).unwrap().needs_more());
+        assert!(first.is_empty());
+        assert!(decoder.content.capacity() < 200 * 4);
+    }
+
+    #[test]
+    fn witness_decoder_reserves_space_for_indices_with_final_payload() {
+        const ELEMENTS: usize = 16;
+        let mut encoded = vec![ELEMENTS as u8];
+        encoded.extend([0; ELEMENTS - 1]);
+        encoded.extend_from_slice(crate::compact_size_encode(300).as_slice());
+        encoded.extend([42; 300]);
+
+        let mut decoder = WitnessDecoder::new();
+        assert!(decoder.push_bytes(&mut encoded.as_slice()).unwrap().is_ready());
+
+        let capacity = decoder.content.capacity();
+        let required = decoder.content.len() + ELEMENTS * core::mem::size_of::<u32>();
+        assert!(capacity >= required);
+        assert!(capacity <= 2 * required);
+        assert_eq!(decoder.end().unwrap().content.capacity(), capacity);
+    }
+
+    #[test]
     fn decoder_end_without_witness_count_errors() {
         let err = WitnessDecoder::new().end().unwrap_err();
         assert!(matches!(
