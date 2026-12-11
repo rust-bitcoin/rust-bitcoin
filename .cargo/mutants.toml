@@ -58,5 +58,4 @@ exclude_re = [
     "consensus_encoding/.* <impl Decoder for .*>::end", # Mutations cause an infinite loop
     "consensus_encoding/.* <impl Decoder for .*>::push_bytes", # Mutations cause an infinite loop
     "consensus_encoding/.* EncoderStatus::has_more", # Replacing with true causes an infinite loop
-    "consensus_encoding/.* ExactSizeEncoder::is_empty", # Too trivial to test.
 ]
