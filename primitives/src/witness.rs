@@ -777,6 +777,9 @@ impl<'a> Iterator for Iter<'a> {
     type Item = &'a [u8];
 
     fn next(&mut self) -> Option<Self::Item> {
+        if self.len() == 0 {
+            return None;
+        }
         let index = decode_cursor(self.inner, self.indices_start, self.current_index)?;
         let mut slice = &self.inner[index..]; // Start of element.
         let element_len = decode_unchecked(&mut slice);
@@ -2104,9 +2107,10 @@ mod tests {
     }
 
     #[test]
-    fn iter_next_none_if_cursor_decode_fails() {
-        let witness = Witness { content: vec![], witness_elements: 1, indices_start: 0 };
-        assert!(witness.iter().next().is_none());
+    fn decode_cursor_rejects_missing_index() {
+        let bytes = 1_u32.to_ne_bytes();
+        assert_eq!(decode_cursor(&bytes, 0, 0), Some(1));
+        assert_eq!(decode_cursor(&bytes, 0, 1), None);
     }
 
     #[test]
