@@ -286,16 +286,12 @@ impl<T> ScriptBuf<T> {
             }
             n if n < 0x10000 => {
                 this.push(opcodes::OP_PUSHDATA2);
-                this.push((n % 0x100) as u8);
-                this.push((n / 0x100) as u8);
+                this.extend_from_slice(&(n as u16).to_le_bytes());
             }
             // `PushBytes` enforces len < 0x100000000
             n => {
                 this.push(opcodes::OP_PUSHDATA4);
-                this.push((n % 0x100) as u8);
-                this.push(((n / 0x100) % 0x100) as u8);
-                this.push(((n / 0x10000) % 0x100) as u8);
-                this.push((n / 0x0100_0000) as u8);
+                this.extend_from_slice(&(n as u32).to_le_bytes());
             }
         }
         // Then push the raw bytes
