@@ -65,6 +65,22 @@ fn sanity_check() {
 }
 
 #[test]
+fn amount_range_error_reports_signedness_and_direction() {
+    let below = SignedAmount::from_sat(i64::MIN).unwrap_err();
+    assert!(below.is_signed());
+    assert!(below.is_below_min());
+    assert!(!below.is_above_max());
+
+    let above = Amount::from_sat(u64::MAX).unwrap_err();
+    assert!(!above.is_signed());
+    assert!(!above.is_below_min());
+    assert!(above.is_above_max());
+
+    #[cfg(feature = "alloc")]
+    assert_eq!(below.to_string(), format!("the amount is less than {}", SignedAmount::MIN));
+}
+
+#[test]
 fn check_if_num_is_too_precise() {
     // Has decimal, not too precise
     assert_eq!(is_too_precise("1234.5678", 4), Some(0));

@@ -487,4 +487,19 @@ mod tests {
             assert!(!rendered.chars().any(char::is_control));
         }
     }
+
+    #[test]
+    #[cfg(feature = "alloc")]
+    fn parse_height_error_display_distinguishes_overflow_and_invalid_input() {
+        for input in ["500000000", "9223372036854775808"] {
+            let e = Height::from_str(input).unwrap_err();
+            assert!(e.to_string().contains("above limit 499999999"));
+        }
+        for input in ["-1", "-9223372036854775809"] {
+            let e = Height::from_str(input).unwrap_err();
+            assert!(e.to_string().contains("below limit 0"));
+        }
+        let e = Height::from_str("invalid").unwrap_err();
+        assert!(e.to_string().ends_with("(block height)"));
+    }
 }
