@@ -58,6 +58,7 @@ pub mod serde;
 
 use core::convert::Infallible;
 use core::fmt::{self, Write as _};
+use core::num::NonZeroU8;
 use core::str::FromStr;
 
 #[cfg(feature = "arbitrary")]
@@ -463,13 +464,14 @@ fn fmt_satoshi_in(
     show_denom: bool,
     options: FormatOptions,
 ) -> fmt::Result {
-    let precision = denom.precision();
+    let precision = NonZeroU8::new(denom.precision());
     // First we normalize the number:
     // {num_before_decimal_point}{:0exp}{"." if nb_decimals > 0}{:0nb_decimals}{num_after_decimal_point}{:0trailing_decimal_zeros}
     let mut num_after_decimal_point = 0;
     let mut norm_nb_decimals = 0;
     let mut num_before_decimal_point = satoshi;
-    let trailing_decimal_zeros = if precision > 0 {
+    let trailing_decimal_zeros = if let Some(precision) = precision {
+        let precision = precision.get();
         // round the number if needed
         // rather than fiddling with chars, we just modify satoshi and let the simpler algorithm take over.
         if let Some(format_precision) = options.precision {
