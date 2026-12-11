@@ -5,7 +5,6 @@ exclude_globs = [
 ]
 exclude_re = [
     "impl Arbitrary",
-    "impl fmt::Debug",
     "Error>::", # Trait impls of error types
     "deserialize", # Skip serde mutation tests
     "Iterator", # Mutating operations in an iterator can result in an infinite loop

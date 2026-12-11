@@ -220,6 +220,8 @@ fn c_debug_nonempty() {
     assert!(!debug.is_empty());
     let debug = format!("{:?}", SliceEncoder::without_length_prefix(&[Foo::dummy()]));
     assert!(!debug.is_empty());
+    let debug = format!("{:?}", encoding::PrefixedSliceEncoder::new(&[Foo::dummy()]));
+    assert!(!debug.is_empty());
     #[cfg(feature = "alloc")]
     {
         let debug = format!("{:?}", VecDecoder::<Foo>::default());
