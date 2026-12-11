@@ -55,7 +55,7 @@ crate::internal_macros::define_extension_trait! {
 /// The internal implementation for reading a script integer.
 ///
 /// As with `read_cltv_scriptint`, this returns an i64, since that is the maximum size we might
-/// need to return data. In practice, if the max_size parameter is 4 or less, this function
+/// need to return data. In practice, if the `max_size` parameter is 4 or less, this function
 /// will always return a value that can fit into an i32, and can thus be safely cast.
 fn read_scriptint_internal(bytes: &PushBytes, max_size: usize) -> Result<i64, ScriptIntError> {
     let Some(last) = bytes.as_bytes().last() else {

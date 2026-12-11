@@ -185,7 +185,7 @@ pub struct TaprootSpendInfo {
     output_key_parity: secp256k1::Parity,
     /// The tweaked output key.
     output_key: TweakedPublicKey,
-    /// Map from (script, leaf_version) to (sets of) [`TaprootMerkleBranchBuf`]. More than one control
+    /// Map from (script, `leaf_version`) to (sets of) [`TaprootMerkleBranchBuf`]. More than one control
     /// block for a given script is only possible if it appears in multiple branches of the tree. In
     /// all cases, keeping one should be enough for spending funds, but we keep all of the paths so
     /// that a full tree can be constructed again from spending data if required.
@@ -600,7 +600,7 @@ impl Default for TaprootBuilder {
 /// Taproot tree representing a complete binary tree without any hidden nodes.
 ///
 /// This is in contrast to [`NodeInfo`], which allows hidden nodes.
-/// The implementations for Eq, PartialEq and Hash compare the Merkle root of the tree
+/// The implementations for `Eq`, `PartialEq` and `Hash` compare the Merkle root of the tree
 //
 // This is a bug in BIP-0370 that does not specify how to share trees with hidden nodes,
 // for which we need a separate type.
@@ -736,7 +736,7 @@ pub struct NodeInfo {
     pub(crate) has_hidden_nodes: bool,
 }
 
-/// Explicitly implement Ord so future changes to NodeInfo (e.g. adding a new field) won't result in
+/// Explicitly implement Ord so future changes to `NodeInfo` (e.g. adding a new field) won't result in
 /// potentially changing addresses out from under users
 impl Ord for NodeInfo {
     fn cmp(&self, other: &Self) -> Ordering {

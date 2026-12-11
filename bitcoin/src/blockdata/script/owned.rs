@@ -29,7 +29,7 @@ internal_macros::define_extension_trait! {
         ///
         /// # Errors
         ///
-        /// Only errors if `data == i32::MIN` (CScriptNum cannot have value -2^31).
+        /// Only errors if `data == i32::MIN` (`CScriptNum` cannot have value -2^31).
         fn push_int(&mut self, n: i32) -> Result<(), Error> {
             if n == i32::MIN {
                 // ref: https://github.com/bitcoin/bitcoin/blob/cac846c2fbf6fc69bfc288fd387aa3f68d84d584/src/script/script.h#L230

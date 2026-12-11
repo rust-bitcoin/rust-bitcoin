@@ -13,7 +13,7 @@ use hex::hex;
 
 //run with: cargo run --example sighash
 
-/// Computes SegWit sighash for a transaction input that spends a p2wpkh output with "witness_v0_keyhash" scriptPubKey.type
+/// Computes SegWit sighash for a transaction input that spends a p2wpkh output with `witness_v0_keyhash` scriptPubKey.type
 ///
 /// # Parameters
 ///
@@ -58,7 +58,7 @@ fn compute_sighash_p2wpkh(raw_tx: &[u8], inp_idx: usize, amount: Amount) {
 ///
 /// * `raw_tx` - the spending tx hex
 /// * `inp_idx` - the spending tx input index
-/// * `script_pubkey_bytes_opt` - the Option with scriptPubKey bytes. If None, it's p2sh case, i.e., reftx output's scriptPubKey.type is "scripthash". In this case scriptPubkey is extracted from the spending transaction's scriptSig. If Some(), it's p2ms case, i.e., reftx output's scriptPubKey.type is "multisig", and the scriptPubkey is supplied from the referenced output.
+/// * `script_pubkey_bytes_opt` - the Option with scriptPubKey bytes. If `None`, it's p2sh case, i.e., reftx output's scriptPubKey.type is "scripthash". In this case scriptPubkey is extracted from the spending transaction's scriptSig. If `Some()`, it's p2ms case, i.e., reftx output's scriptPubKey.type is "multisig", and the scriptPubkey is supplied from the referenced output.
 fn compute_sighash_legacy(raw_tx: &[u8], inp_idx: usize, script_pubkey_bytes_opt: Option<&[u8]>) {
     let tx: Transaction = encoding::decode_from_slice(raw_tx).unwrap();
     let inp = &tx.inputs[inp_idx];
@@ -97,7 +97,7 @@ fn compute_sighash_legacy(raw_tx: &[u8], inp_idx: usize, script_pubkey_bytes_opt
     }
 }
 
-/// Computes sighash for a SegWit multisig transaction input that spends a p2wsh output with "witness_v0_scripthash" scriptPubKey.type
+/// Computes sighash for a SegWit multisig transaction input that spends a p2wsh output with `witness_v0_scripthash` scriptPubKey.type
 ///
 /// # Parameters
 ///
