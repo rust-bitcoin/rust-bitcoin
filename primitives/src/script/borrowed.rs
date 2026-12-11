@@ -231,10 +231,6 @@ impl<T> Script<T> {
         let ver_opcode = Opcode::from(self.as_bytes()[0]); // Version 0 or PUSHNUM_1-PUSHNUM_16
         let push_opbyte = self.as_bytes()[1]; // Second byte push opcode 2-40 bytes
 
-        // If push_opbyte < OP_PUSHBYTES_2 || push_opbyte > OP_PUSHBYTES_40
-        if push_opbyte < 0x02 || push_opbyte > 0x28 {
-            return None;
-        }
         // Check that the rest of the script has the correct size
         if script_len - 2 != push_opbyte as usize {
             return None;
