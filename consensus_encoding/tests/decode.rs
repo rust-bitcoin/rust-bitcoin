@@ -266,6 +266,10 @@ fn decode_from_slice_unexpected_eof() {
     let data = [1, 2, 3];
     let result: Result<TestArray, _> = decode_from_slice(&data);
     assert!(result.is_err());
+    let err = result.unwrap_err();
+    assert!(!err.to_string().is_empty());
+    #[cfg(feature = "std")]
+    assert!(std::error::Error::source(&err).unwrap().is::<UnexpectedEofError>());
 }
 
 #[test]
@@ -275,6 +279,9 @@ fn decode_from_slice_extra_data() {
     assert!(result.is_err());
     let err = result.unwrap_err();
     assert!(matches!(err, DecodeError::Unconsumed(_)));
+    assert!(!err.to_string().is_empty());
+    #[cfg(feature = "std")]
+    assert!(std::error::Error::source(&err).unwrap().is::<encoding::UnconsumedError>());
 }
 
 #[test]
@@ -299,6 +306,9 @@ fn decode_from_hex_test() {
     assert_eq!(result.unwrap().0, [0x01, 0x02, 0x03, 0x04]);
     let result = decode_from_hex_with_decoder::<TestArrayDecoder>("DEADBEEF");
     assert_eq!(result.unwrap().0, [0xDE, 0xAD, 0xBE, 0xEF]);
+
+    let err = decode_from_hex::<TestArray>("f").unwrap_err();
+    assert!(!err.to_string().is_empty());
 }
 
 #[test]
@@ -423,6 +433,9 @@ fn decode_from_read_unexpected_eof() {
     let cursor = Cursor::new(&data);
     let result: Result<TestArray, _> = decode_from_read(cursor);
     assert!(matches!(result, Err(ReadError::Decode(_))));
+    let err = result.unwrap_err();
+    assert!(!err.to_string().is_empty());
+    assert!(std::error::Error::source(&err).unwrap().is::<UnexpectedEofError>());
 }
 
 #[test]
@@ -743,6 +756,9 @@ fn decode_vec_decoder_end_incomplete_item() {
 
     let err = decoder.end().unwrap_err();
     assert!(matches!(err, encoding::VecDecoderError { .. }));
+    assert!(!err.to_string().is_empty());
+    #[cfg(feature = "std")]
+    assert!(std::error::Error::source(&err).unwrap().is::<UnexpectedEofError>());
 }
 
 #[test]
