@@ -450,13 +450,11 @@ pub mod error {
             if self.len() <= ERROR_STRING_LEN_LIMIT {
                 (self.into(), false)
             } else {
-                let mut end = ERROR_STRING_LEN_LIMIT;
-                loop {
-                    if let Some(truncated) = self.get(..end) {
-                        break (truncated.into(), true);
-                    }
-                    end -= 1;
-                }
+                let truncated = (0..=ERROR_STRING_LEN_LIMIT)
+                    .rev()
+                    .find_map(|end| self.get(..end))
+                    .expect("the empty prefix is always a valid substring");
+                (truncated.into(), true)
             }
         }
     }
@@ -722,6 +720,13 @@ mod tests {
         assert!(err.truncated);
         assert!(format!("{err}").contains("..."));
         assert!(!format!("{err:?}").contains(&long));
+
+        let prefix = "f".repeat(error::ERROR_STRING_LEN_LIMIT - 3);
+        let suffix = core::str::from_utf8(b"\xf0\x9f\xa6\x80").unwrap();
+        let long = format!("{prefix}{suffix}");
+        let err = int_from_str::<u32>(&long).unwrap_err();
+        assert!(err.truncated);
+        assert_eq!(err.input, prefix.into());
 
         // Short borrowed input is retained as-is with no marker.
         let err = int_from_str::<u32>("nope").unwrap_err();
