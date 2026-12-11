@@ -56,9 +56,9 @@ pub mod error;
 #[cfg(feature = "serde")]
 pub mod serde;
 
-use core::cmp::Ordering;
 use core::convert::Infallible;
 use core::fmt::{self, Write as _};
+use core::num::NonZeroU8;
 use core::str::FromStr;
 
 #[cfg(feature = "arbitrary")]
@@ -520,23 +520,15 @@ fn fmt_satoshi_in(
     show_denom: bool,
     options: FormatOptions,
 ) -> fmt::Result {
-    let precision = denom.precision();
+    let precision = NonZeroU8::new(denom.precision().unsigned_abs());
     // First we normalize the number:
-    // {num_before_decimal_point}{:0exp}{"." if nb_decimals > 0}{:0nb_decimals}{num_after_decimal_point}{:0trailing_decimal_zeros}
+    // {num_before_decimal_point}{"." if nb_decimals > 0}{:0nb_decimals}{num_after_decimal_point}{:0trailing_decimal_zeros}
     let mut num_after_decimal_point = 0;
     let mut norm_nb_decimals = 0;
     let mut num_before_decimal_point = satoshi;
-    let mut exp = 0;
-    let trailing_decimal_zeros = match precision.cmp(&0) {
-        // We add the number of zeroes to the end
-        Ordering::Greater => {
-            if satoshi > 0 {
-                exp = precision as usize; // Cast ok, checked not negative above.
-            }
-            options.precision.unwrap_or(0)
-        }
-        Ordering::Less => {
-            let precision = precision.unsigned_abs();
+    let trailing_decimal_zeros = match precision {
+        Some(precision) => {
+            let precision = precision.get();
             // round the number if needed
             // rather than fiddling with chars, we just modify satoshi and let the simpler algorithm take over.
             if let Some(format_precision) = options.precision {
@@ -568,7 +560,7 @@ fn fmt_satoshi_in(
             let opt_precision = options.precision.unwrap_or(0);
             opt_precision.saturating_sub(norm_nb_decimals)
         }
-        Ordering::Equal => options.precision.unwrap_or(0),
+        None => options.precision.unwrap_or(0),
     };
     let total_decimals = norm_nb_decimals + trailing_decimal_zeros;
     // Compute expected width of the number
@@ -578,7 +570,7 @@ fn fmt_satoshi_in(
     } else {
         0
     };
-    num_width += dec_width(num_before_decimal_point) + exp;
+    num_width += dec_width(num_before_decimal_point);
     if options.sign_plus || negative {
         num_width += 1;
     }
@@ -588,16 +580,14 @@ fn fmt_satoshi_in(
         num_width += denom.as_str().len() + 1;
     }
 
-    let width = options.width.unwrap_or(0);
+    let padding = options.width.unwrap_or(0).saturating_sub(num_width);
     let align = options.align.unwrap_or(fmt::Alignment::Right);
-    let (left_pad, pad_right) = match (num_width < width, options.sign_aware_zero_pad, align) {
-        (false, _, _) => (0, 0),
+    let (left_pad, pad_right) = match (options.sign_aware_zero_pad, align) {
         // Alignment is always right (ignored) when zero-padding
-        (true, true, _) | (true, false, fmt::Alignment::Right) => (width - num_width, 0),
-        (true, false, fmt::Alignment::Left) => (0, width - num_width),
+        (true, _) | (false, fmt::Alignment::Right) => (padding, 0),
+        (false, fmt::Alignment::Left) => (0, padding),
         // If the required padding is odd it needs to be skewed to the left
-        (true, false, fmt::Alignment::Center) =>
-            ((width - num_width) / 2, (width - num_width).div_ceil(2)),
+        (false, fmt::Alignment::Center) => (padding / 2, padding.div_ceil(2)),
     };
 
     if !options.sign_aware_zero_pad {
@@ -615,8 +605,6 @@ fn fmt_satoshi_in(
     }
 
     write!(f, "{}", num_before_decimal_point)?;
-
-    repeat_char(f, '0', exp)?;
 
     if total_decimals > 0 {
         write!(f, ".")?;
