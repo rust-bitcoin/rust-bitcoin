@@ -314,15 +314,12 @@ internal_macros::define_extension_trait! {
         fn is_provably_unspendable(&self) -> bool {
             use crate::opcodes::Class::{IllegalOp, ReturnOp};
 
-            match self.as_bytes().first() {
-                Some(b) => {
-                    let first = Opcode::from(*b);
-                    let class = first.classify(opcodes::ClassifyContext::Legacy);
+            self.as_bytes().first().is_some_and(|b| {
+                let first = Opcode::from(*b);
+                let class = first.classify(opcodes::ClassifyContext::Legacy);
 
-                    class == ReturnOp || class == IllegalOp
-                }
-                None => false,
-            }
+                class == ReturnOp || class == IllegalOp
+            })
         }
 
         /// Returns the minimum value an output with this script should have in order to be

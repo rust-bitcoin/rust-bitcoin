@@ -132,12 +132,9 @@ impl<'a> Instructions<'a> {
             self.kill();
             return Some(Err(Error::EarlyEndOfScript));
         };
-        let n = match usize::try_from(n) {
-            Ok(n) => n,
-            Err(_) => {
-                self.kill();
-                return Some(Err(Error::EarlyEndOfScript));
-            }
+        let Ok(n) = usize::try_from(n) else {
+            self.kill();
+            return Some(Err(Error::EarlyEndOfScript));
         };
         if self.enforce_minimal && n < min_push_len {
             self.kill();
