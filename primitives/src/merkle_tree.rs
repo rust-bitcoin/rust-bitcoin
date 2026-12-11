@@ -70,7 +70,7 @@ pub(crate) trait MerkleNode: Copy + PartialEq {
             for (mut n, leaf) in iter.enumerate() {
                 #[cfg(not(feature = "alloc"))]
                 // This is the only time that the stack actually grows, rather than being combined.
-                if stack.len() == 15 {
+                if stack.spare_capacity_mut().is_empty() {
                     return None;
                 }
                 stack.push((0, Self::from_leaf(leaf)));
@@ -104,13 +104,13 @@ pub(crate) trait MerkleNode: Copy + PartialEq {
             // Instead we just have to reject the clearly-invalid half of the collision
             // (see previous comment).
             while stack.len() > 1 {
-                let mut right = stack.pop().unwrap();
-                let left = stack.pop().unwrap();
-                while right.0 != left.0 {
-                    assert!(right.0 < left.0);
-                    right = (right.0 + 1, right.1.combine(&right.1)); // combine with self
+                let (right_depth, mut right) = stack.pop().unwrap();
+                let (left_depth, left) = stack.pop().unwrap();
+                assert!(right_depth <= left_depth);
+                for _ in right_depth..left_depth {
+                    right = right.combine(&right);
                 }
-                stack.push((left.0 + 1, left.1.combine(&right.1)));
+                stack.push((left_depth + 1, left.combine(&right)));
             }
 
             stack.pop().map(|(_, h)| h)
@@ -401,7 +401,11 @@ mod tests {
     fn calculate_root_five_leaves_unbalanced() { assert_roots_match(&[1, 2, 3, 4, 5]); }
 
     #[test]
-    fn calculate_root_seven_leaves_unbalanced() { assert_roots_match(&[1, 2, 3, 4, 5, 6, 7]); }
+    fn calculate_root_six_and_seven_leaves_unbalanced() {
+        let leaves = [1, 2, 3, 4, 5, 6, 7];
+        assert_roots_match(&leaves[..6]);
+        assert_roots_match(&leaves);
+    }
 
     #[test]
     fn calculate_root_thirty_two_leaves() {
