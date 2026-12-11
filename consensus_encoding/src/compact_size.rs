@@ -330,9 +330,9 @@ mod tests {
             assert_eq!(CompactSizeEncoder::encoded_size(v as usize), 1);
             // Should be encoded as the value as a u8.
             let want = [v as u8];
-            let got = CompactSizeEncoder::encode(v);
-            assert_eq!(got.as_slice().len(), 1); // sanity check
-            assert_eq!(got.as_slice(), want);
+            let mut encoder = CompactSizeEncoder::new_u64(v);
+            assert_eq!(encoder.current_chunk(), want);
+            assert!(!encoder.advance().has_more());
         }
     }
 

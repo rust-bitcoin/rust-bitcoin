@@ -56,5 +56,4 @@ exclude_re = [
 
     # consensus_encoding - most of these are for mutations in the logic used to determine when to stop encoding or decoding.
     "consensus_encoding/.* <impl Decoder for .*>::push_bytes", # Mutations cause an infinite loop
-    "consensus_encoding/.* EncoderStatus::has_more", # Replacing with true causes an infinite loop
 ]
