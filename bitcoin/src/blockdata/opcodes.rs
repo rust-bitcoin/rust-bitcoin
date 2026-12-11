@@ -37,7 +37,7 @@ macro_rules! all_opcodes {
                 pub const $op: Opcode = Opcode::from_u8($val);
             )*
 
-            /// Helper function for as_str in OpcodeExt.
+            /// Helper function for `as_str` in `OpcodeExt`.
             pub(super) fn opcode_to_str(opcode: Opcode) -> &'static str {
                 match opcode {
                     $(
@@ -55,9 +55,9 @@ macro_rules! all_opcodes {
             pub const OP_FALSE: Opcode = OP_PUSHBYTES_0;
             /// Number 1 is also TRUE.
             pub const OP_TRUE: Opcode = OP_1;
-            /// Previously called OP_NOP2.
+            /// Previously called `OP_NOP2`.
             pub const OP_NOP2: Opcode = OP_CLTV;
-            /// Previously called OP_NOP3.
+            /// Previously called `OP_NOP3`.
             pub const OP_NOP3: Opcode = OP_CSV;
 
             /// Push the array `0x81` onto the stack.

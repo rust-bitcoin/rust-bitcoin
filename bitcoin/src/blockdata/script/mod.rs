@@ -102,7 +102,7 @@ pub fn p2wpkh_script_code(wpkh: WPubkeyHash) -> P2wpkhScriptCode {
     P2wpkhScriptCode::new_p2wpkh(wpkh)
 }
 
-/// Encodes an integer in script(minimal CScriptNum) format.
+/// Encodes an integer in script(minimal `CScriptNum`) format.
 ///
 /// Writes bytes into the buffer and returns the number of bytes written.
 ///

@@ -37,7 +37,7 @@ crate::internal_macros::define_extension_trait! {
         ///
         /// # Errors
         ///
-        /// Only errors if `data == i32::MIN` (CScriptNum cannot have value -2^31).
+        /// Only errors if `data == i32::MIN` (`CScriptNum` cannot have value -2^31).
         fn push_int(self, n: i32) -> Result<Builder<T>, Error> {
             let mut script = self.into_script();
             script.push_int(n)?;

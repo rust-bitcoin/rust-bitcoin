@@ -17,7 +17,7 @@ mod tests {
     use crate::{LegacySighash, SegwitV0Sighash, TapSighash, XKeyIdentifier};
 
     #[rustfmt::skip]
-    /// SHA256d of the empty string
+    /// `SHA256d` of the empty string
     const DUMMY32: [u8; 32] = [
         0x5d, 0xf6, 0xe0, 0xe2, 0x76, 0x13, 0x59, 0xd3,
         0x0a, 0x82, 0x75, 0x05, 0x8e, 0x29, 0x9f, 0xcc,
