@@ -55,7 +55,6 @@ exclude_re = [
     "primitives/.* replace \\|\\| with && in Script<T>::witness_version", # && is impossible, and every byte is rejected by the length checks
 
     # consensus_encoding - most of these are for mutations in the logic used to determine when to stop encoding or decoding.
-    "consensus_encoding/.* <impl Decoder for .*>::end", # Mutations cause an infinite loop
     "consensus_encoding/.* <impl Decoder for .*>::push_bytes", # Mutations cause an infinite loop
     "consensus_encoding/.* EncoderStatus::has_more", # Replacing with true causes an infinite loop
 ]
