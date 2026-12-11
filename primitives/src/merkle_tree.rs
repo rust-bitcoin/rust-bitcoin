@@ -125,7 +125,7 @@ fn calculate_root_batched(mut nodes: Vec<[u8; 32]>) -> Option<[u8; 32]> {
         return None;
     }
 
-    while nodes.len() > 1 {
+    while let [_, _, ..] = nodes.as_slice() {
         // check consecutive duplicates which would trigger CVE-2012-2459
         for pair in nodes.chunks_exact(2) {
             if pair[0] == pair[1] {
@@ -133,24 +133,19 @@ fn calculate_root_batched(mut nodes: Vec<[u8; 32]>) -> Option<[u8; 32]> {
             }
         }
 
-        // if odd count, duplicate last element
-        if nodes.len() % 2 != 0 {
-            let last = *nodes.last().expect("nodes is not empty");
-            nodes.push(last);
-        }
-
-        let pair_count = nodes.len() / 2;
         let inputs: Vec<[u8; 64]> = nodes
-            .chunks_exact(2)
+            .chunks(2)
             .map(|pair| {
+                let left = &pair[0];
+                let right = pair.get(1).unwrap_or(left);
                 let mut block = [0u8; 64];
-                block[..32].copy_from_slice(&pair[0]);
-                block[32..].copy_from_slice(&pair[1]);
+                block[..32].copy_from_slice(left);
+                block[32..].copy_from_slice(right);
                 block
             })
             .collect();
 
-        let mut outputs = alloc::vec![[0u8; 32]; pair_count];
+        let mut outputs = alloc::vec![[0u8; 32]; inputs.len()];
         sha256d::Hash::hash_64_many(&mut outputs, &inputs);
         nodes = outputs;
     }
@@ -245,6 +240,8 @@ mod tests {
         // Duplicate transaction list should be rejected (CVE-2012-2459).
         let root = TxMerkleNode::calculate_root([leaf, leaf]);
         assert_eq!(root, None);
+        let (other, _) = make_leaf_node(4);
+        assert_eq!(TxMerkleNode::calculate_root([leaf, leaf, other]), None);
     }
 
     #[test]
