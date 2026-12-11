@@ -530,12 +530,13 @@ impl encoding::Decoder for WitnessDecoder {
                 *bytes = &bytes[can_copy..];
                 let remaining = bytes_to_read - can_copy;
 
-                if remaining == 0 {
-                    // Element complete, move to next element.
-                    self.element_idx += 1;
-                    self.element_bytes_remaining = None;
-                } else {
-                    self.element_bytes_remaining = Some(remaining);
+                match remaining {
+                    0 => {
+                        // Element complete, move to next element.
+                        self.element_idx += 1;
+                        self.element_bytes_remaining = None;
+                    }
+                    remaining => self.element_bytes_remaining = Some(remaining),
                 }
             } else {
                 if self
@@ -1846,8 +1847,8 @@ mod tests {
         decoder.push_bytes(&mut c).unwrap();
         decoder.push_bytes(&mut d).unwrap();
         decoder.push_bytes(&mut e).unwrap();
-        decoder.push_bytes(&mut f).unwrap();
-        decoder.push_bytes(&mut g).unwrap();
+        assert!(decoder.push_bytes(&mut f).unwrap().needs_more());
+        assert!(decoder.push_bytes(&mut g).unwrap().is_ready());
 
         let got = decoder.end().unwrap();
 
