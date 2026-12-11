@@ -5,16 +5,13 @@ exclude_globs = [
 ]
 exclude_re = [
     "impl Arbitrary",
-    "impl Debug",
     "impl fmt::Debug",
     "Error>::", # Trait impls of error types
     "Error<.*>>::", # Trait impls of generic error types
     "Error::", # Methods of error types
     "deserialize", # Skip serde mutation tests
-    "serde_details::<impl de::Visitor<'_>", # Skip serde mutation tests
     "Iterator", # Mutating operations in an iterator can result in an infinite loop
     "Decode::decoder", # Mutant replacing Self::Decoder::default() with Default::default() is equivalent
-    "<impl .*Decode for .*>::decoder", # Mutant replacing Default::default() is equivalent to returning new()
     "<impl .*Decoder for .*>::read_limit", # Function is for optimization and does not need to be tested.
 
 
@@ -40,25 +37,10 @@ exclude_re = [
     "units/.* replace -= with /= in .*into_bounded_input", # /= leaves the decrement at the same value, causing an infinite loop
 
     # primitives
-    "primitives/.* Opcode::classify", # Not possible to kill all mutants without individually checking every opcode classification
-    "primitives/.* Block<Checked>::cached_witness_root", # Skip getters
-    "primitives/.* Block<Checked>::transactions", # Skip getters
     "primitives/.* <impl PushBytesErrorReport for core::convert::Infallible>::input_len", # Uninhabited type, cannot be called
-    "primitives/.* Script::to_bytes", # Deprecated
     "primitives/.* decode_cursor", # Mutating operations in decode_cursor can result in an infinite loop
-    "primitives/.* fmt_debug", # Mutants from formatting/display changes
-    "primitives/.* fmt_debug_pretty", # Mutants from formatting/display changes
-    "primitives/.* Script::to_hex", # Deprecated
     "primitives/.* Script<T>::to_hex", # Deprecated
-    "primitives/.* ScriptBuf::to_hex", # Deprecated
     "primitives/.* ScriptBuf<T>::to_hex", # Deprecated
-    "primitives/.* <impl Encoder for .*Encoder<'_>>::current_chunk", # Replacing the return with Some(vec![]) causes an infinite loop.
-    "primitives/.* <impl Encoder for .*Encoder<'_>>::advance", # Replacing the return with true causes an infinite loop.
-    "primitives/.* <impl Decoder for WitnessDecoder>::push_bytes", # Replacing == with != causes an infinite loop
-    "primitives/.* WitnessDecoder::resize_if_needed", # Replacing *= with += still resizes the buffer making the mutant untestable.
-    "primitives/.* WitnessDecoder::reserve_batch", # Mutations cause an infinite loop
-    "primitives/.* <impl encoding::Encoder for WitnessesEncoder<'_>>::advance -> bool", # Replacing with `true` cause an infinite loop
-    "primitives/.* <impl encoding::Encoder for WitnessEncoder<'_>>::advance -> bool", # Replacing with `true` cause an infinite loop
     "primitives/.* == with != in <impl encoding::Decoder for WitnessDecoder>::push_bytes", # Replacing == with != causes an infinite loop
     "primitives/.* replace \\+ with \\* in MerkleNode::calculate_root", # Replacing + with * causes an infinite loop
     "primitives/.* replace == with != in MerkleNode::calculate_root", # Replacing == with != isn't caught unless alloc is disabled.
@@ -68,25 +50,14 @@ exclude_re = [
     "primitives/.* replace \\+ with \\* in <impl encoding::Decoder for WitnessDecoder>::push_bytes", # reserve_exact only reserves capacity
     "primitives/.* replace \\* with \\+ in <impl encoding::Decoder for WitnessDecoder>::push_bytes", # reserve_exact only reserves capacity
     "primitives/.* replace \\* with / in <impl encoding::Decoder for WitnessDecoder>::push_bytes", # reserve_exact only reserves capacity
-    # TODO: remove after x86 SIMD support lands (https://github.com/rust-bitcoin/rust-bitcoin/issues/5540)
     "primitives/.* calculate_root_batched", # Behind cfg(target_arch = "aarch64"), not compiled on x86_64 CI runner
-    "primitives/.* <impl MerkleNode for TxMerkleNode>::calculate_root", # Behind cfg(target_arch = "aarch64"), not compiled on x86_64 CI runner
-    "primitives/.* <impl MerkleNode for WitnessMerkleNode>::calculate_root", # Behind cfg(target_arch = "aarch64"), not compiled on x86_64 CI runner
     "primitives/.* replace \\% with \\+ in ScriptBuf<T>::push_slice_no_opt", # as u8 truncation makes >= 0x100 impossible to test
     "primitives/.* replace \\|\\| with && in Script<T>::witness_version", # && is impossible, and every byte is rejected by the length checks
 
     # consensus_encoding - most of these are for mutations in the logic used to determine when to stop encoding or decoding.
-    "consensus_encoding/.* <impl Decoder for ArrayDecoder<N>>::push_bytes", # Mutations cause an infinite loop
     "consensus_encoding/.* <impl Decoder for .*>::end", # Mutations cause an infinite loop
-    "consensus_encoding/.* encode_to_vec", # Mutations cause an infinite loop
-    "consensus_encoding/.* encode_to_writer", # Mutations cause an infinite loop
-    "consensus_encoding/.* decode_from_slice", # Mutations cause an infinite loop
     "consensus_encoding/.* decode_from_read", # Mutations cause an infinite loop
     "consensus_encoding/.* <impl Decoder for .*>::push_bytes", # Mutations cause an infinite loop
-    "consensus_encoding/.* <impl Encoder for .*>::advance", # Replacing the return with true causes an infinite loop.
     "consensus_encoding/.* EncoderStatus::has_more", # Replacing with true causes an infinite loop
-    "consensus_encoding/.* DecoderStatus::is_ready", # Replacing with true causes an infinite loop
-    "consensus_encoding/.* delete ! in drain_to_vec", # Causes an infinite loop.
-    "consensus_encoding/.* delete ! in drain_to_writer", # Causes an infinite loop.
     "consensus_encoding/.* ExactSizeEncoder::is_empty", # Too trivial to test.
 ]
