@@ -899,8 +899,40 @@ mod tests {
     #[cfg(feature = "alloc")]
     use alloc::vec::Vec;
 
-    #[cfg(feature = "alloc")]
     use super::*;
+
+    #[test]
+    fn array_decoder_reports_remaining_bytes_at_eof() {
+        let mut decoder = ArrayDecoder::<5>::new();
+        assert!(decoder.push_bytes(&mut &[1, 2][..]).unwrap().needs_more());
+        assert_eq!(decoder.end(), Err(UnexpectedEofError { missing: 3 }));
+    }
+
+    #[test]
+    #[cfg(feature = "alloc")]
+    fn byte_vec_reports_remaining_payload_at_eof() {
+        let mut decoder = ByteVecDecoder::new();
+        assert!(decoder.push_bytes(&mut &[5, 1, 2][..]).unwrap().needs_more());
+        assert_eq!(
+            decoder.end(),
+            Err(ByteVecDecoderError(ByteVecDecoderErrorInner::UnexpectedEof(UnexpectedEofError {
+                missing: 3,
+            })))
+        );
+    }
+
+    #[test]
+    #[cfg(feature = "alloc")]
+    fn exact_vec_reports_remaining_items_at_eof() {
+        let mut decoder = ExactVecDecoderWith::<ArrayDecoder<2>>::new(3);
+        assert!(decoder.push_bytes(&mut &[1, 2, 3][..]).unwrap().needs_more());
+        assert_eq!(
+            decoder.end(),
+            Err(VecDecoderError(VecDecoderErrorInner::UnexpectedEof(UnexpectedEofError {
+                missing: 2,
+            })))
+        );
+    }
 
     #[test]
     #[cfg(feature = "alloc")]

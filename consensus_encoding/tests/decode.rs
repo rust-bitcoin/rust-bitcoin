@@ -3,7 +3,7 @@
 //! Integration tests for decode module.
 
 #[cfg(feature = "std")]
-use std::io::{Cursor, Read};
+use std::io::{self, BufReader, Cursor, ErrorKind, Read};
 
 use bitcoin_consensus_encoding as encoding;
 #[cfg(feature = "hex")]
@@ -228,19 +228,19 @@ fn decode_byte_vec_decoder_does_not_overconsume_on_second_chunk() {
 }
 
 #[derive(Debug, PartialEq)]
-struct TestArray([u8; 4]);
+struct TestArray<const N: usize = 4>([u8; N]);
 
-impl Decode for TestArray {
-    type Decoder = TestArrayDecoder;
+impl<const N: usize> Decode for TestArray<N> {
+    type Decoder = TestArrayDecoder<N>;
 }
 
 #[derive(Default)]
-struct TestArrayDecoder {
-    inner: ArrayDecoder<4>,
+struct TestArrayDecoder<const N: usize = 4> {
+    inner: ArrayDecoder<N>,
 }
 
-impl Decoder for TestArrayDecoder {
-    type Output = TestArray;
+impl<const N: usize> Decoder for TestArrayDecoder<N> {
+    type Output = TestArray<N>;
     type Error = UnexpectedEofError;
 
     fn push_bytes(&mut self, bytes: &mut &[u8]) -> Result<encoding::DecoderStatus, Self::Error> {
@@ -266,6 +266,10 @@ fn decode_from_slice_unexpected_eof() {
     let data = [1, 2, 3];
     let result: Result<TestArray, _> = decode_from_slice(&data);
     assert!(result.is_err());
+    let err = result.unwrap_err();
+    assert!(!err.to_string().is_empty());
+    #[cfg(feature = "std")]
+    assert!(std::error::Error::source(&err).unwrap().is::<UnexpectedEofError>());
 }
 
 #[test]
@@ -275,6 +279,9 @@ fn decode_from_slice_extra_data() {
     assert!(result.is_err());
     let err = result.unwrap_err();
     assert!(matches!(err, DecodeError::Unconsumed(_)));
+    assert!(!err.to_string().is_empty());
+    #[cfg(feature = "std")]
+    assert!(std::error::Error::source(&err).unwrap().is::<encoding::UnconsumedError>());
 }
 
 #[test]
@@ -299,6 +306,9 @@ fn decode_from_hex_test() {
     assert_eq!(result.unwrap().0, [0x01, 0x02, 0x03, 0x04]);
     let result = decode_from_hex_with_decoder::<TestArrayDecoder>("DEADBEEF");
     assert_eq!(result.unwrap().0, [0xDE, 0xAD, 0xBE, 0xEF]);
+
+    let err = decode_from_hex::<TestArray>("f").unwrap_err();
+    assert!(!err.to_string().is_empty());
 }
 
 #[test]
@@ -363,6 +373,46 @@ fn decode_from_read_extra_data() {
     assert!(result.is_ok());
     let decoded = result.unwrap();
     assert_eq!(decoded.0, [1, 2, 3, 4]);
+    assert_eq!(cursor.position(), 4);
+}
+
+#[cfg(feature = "std")]
+struct ErrorOnce(Option<ErrorKind>);
+
+#[cfg(feature = "std")]
+impl Read for ErrorOnce {
+    fn read(&mut self, _: &mut [u8]) -> io::Result<usize> {
+        self.0.take().map_or(Ok(0), |kind| Err(kind.into()))
+    }
+}
+
+#[test]
+#[cfg(feature = "std")]
+fn readers_retry_interrupted_and_propagate_other_errors() {
+    let decode_both = |kind| {
+        let reader = || ErrorOnce(Some(kind)).chain(&[1, 2, 3, 4][..]);
+        [
+            decode_from_read::<TestArray, _>(BufReader::new(reader())),
+            decode_from_read_unbuffered::<TestArray, _>(reader()),
+        ]
+    };
+
+    for result in decode_both(ErrorKind::Interrupted) {
+        assert_eq!(result.unwrap(), TestArray([1, 2, 3, 4]));
+    }
+
+    for result in decode_both(ErrorKind::PermissionDenied) {
+        assert!(matches!(result, Err(ReadError::Io(e)) if e.kind() == ErrorKind::PermissionDenied));
+    }
+}
+
+#[test]
+#[cfg(feature = "std")]
+fn unbuffered_reader_does_not_read_for_complete_decoder() {
+    let mut reader = ErrorOnce(Some(ErrorKind::PermissionDenied));
+    let decoded = decode_from_read_unbuffered::<TestArray<0>, _>(&mut reader).unwrap();
+    assert_eq!(decoded, TestArray([]));
+    assert_eq!(reader.0, Some(ErrorKind::PermissionDenied));
 }
 
 #[test]
@@ -383,6 +433,9 @@ fn decode_from_read_unexpected_eof() {
     let cursor = Cursor::new(&data);
     let result: Result<TestArray, _> = decode_from_read(cursor);
     assert!(matches!(result, Err(ReadError::Decode(_))));
+    let err = result.unwrap_err();
+    assert!(!err.to_string().is_empty());
+    assert!(std::error::Error::source(&err).unwrap().is::<UnexpectedEofError>());
 }
 
 #[test]
@@ -703,6 +756,9 @@ fn decode_vec_decoder_end_incomplete_item() {
 
     let err = decoder.end().unwrap_err();
     assert!(matches!(err, encoding::VecDecoderError { .. }));
+    assert!(!err.to_string().is_empty());
+    #[cfg(feature = "std")]
+    assert!(std::error::Error::source(&err).unwrap().is::<UnexpectedEofError>());
 }
 
 #[test]
