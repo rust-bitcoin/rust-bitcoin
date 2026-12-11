@@ -342,7 +342,7 @@ impl<'a, W: Write> GcsFilterWriter<'a, W> {
         // write number of elements as varint
         let mut encoder = CompactSizeEncoder::new(mapped.len());
         let mut wrote = encoder.len();
-        io::drain_to_writer(&mut encoder, &mut self.writer)?;
+        io::drain_to_writer(&mut encoder, &mut *self.writer)?;
 
         // write out deltas of sorted values into a Golomb-Rice coded bit stream
         let mut writer = BitStreamWriter::new(self.writer);
