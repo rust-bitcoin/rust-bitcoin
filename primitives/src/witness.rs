@@ -2060,6 +2060,20 @@ mod tests {
     }
 
     #[test]
+    fn witness_decoder_reserves_space_for_empty_element_indices() {
+        const ELEMENTS: usize = 80;
+        let mut encoded = [0; ELEMENTS + 1];
+        encoded[0] = ELEMENTS as u8;
+        let mut decoder = WitnessDecoder::new();
+        assert!(decoder.push_bytes(&mut encoded.as_slice()).unwrap().is_ready());
+
+        let mut expected = Vec::with_capacity(decoder.content.capacity());
+        expected.extend_from_slice(&decoder.content);
+        expected.reserve(ELEMENTS * core::mem::size_of::<u32>());
+        assert_eq!(decoder.end().unwrap().content.capacity(), expected.capacity());
+    }
+
+    #[test]
     fn decoder_end_without_witness_count_errors() {
         let err = WitnessDecoder::new().end().unwrap_err();
         assert!(matches!(
