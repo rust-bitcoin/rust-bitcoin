@@ -851,8 +851,7 @@ impl<'de> serde::Deserialize<'de> for NodeInfo {
                 let size = seq
                     .size_hint()
                     .map(|x| core::mem::size_of::<usize>() * 8 - x.leading_zeros() as usize)
-                    .map(|x| x / 2) // Each leaf is serialized as two elements.
-                    .unwrap_or(0)
+                    .map_or(0, |x| x / 2) // Each leaf is serialized as two elements.
                     .min(TAPROOT_CONTROL_MAX_NODE_COUNT); // no more than 128 nodes
                 let mut builder = TaprootBuilder::with_capacity(size);
                 while let Some(depth) = seq.next_element()? {
