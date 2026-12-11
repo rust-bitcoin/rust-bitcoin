@@ -300,22 +300,20 @@ where
 
 impl SplitAnyoneCanPay for EcdsaSighashType {
     fn split_anyonecanpay_flag(self) -> (Self, bool) {
-        use EcdsaSighashType::*;
-
         match self {
-            All => (All, false),
-            None => (None, false),
-            Single => (Single, false),
-            AllPlusAnyoneCanPay => (All, true),
-            NonePlusAnyoneCanPay => (None, true),
-            SinglePlusAnyoneCanPay => (Single, true),
-            NonStandard(n) => {
+            Self::All => (Self::All, false),
+            Self::None => (Self::None, false),
+            Self::Single => (Self::Single, false),
+            Self::AllPlusAnyoneCanPay => (Self::All, true),
+            Self::NonePlusAnyoneCanPay => (Self::None, true),
+            Self::SinglePlusAnyoneCanPay => (Self::Single, true),
+            Self::NonStandard(n) => {
                 let n = n.to_u32();
                 // Check sighash type
                 let sighash_type = match n & 0x1f {
-                    0x02 => None,
-                    0x03 => Single,
-                    _ => All,
+                    0x02 => Self::None,
+                    0x03 => Self::Single,
+                    _ => Self::All,
                 };
                 // Check ACP
                 (sighash_type, n & 0x80 == 0x80)
@@ -326,16 +324,14 @@ impl SplitAnyoneCanPay for EcdsaSighashType {
 
 impl SplitAnyoneCanPay for TapSighashType {
     fn split_anyonecanpay_flag(self) -> (Self, bool) {
-        use TapSighashType::*;
-
         match self {
-            Default => (Default, false),
-            All => (All, false),
-            None => (None, false),
-            Single => (Single, false),
-            AllPlusAnyoneCanPay => (All, true),
-            NonePlusAnyoneCanPay => (None, true),
-            SinglePlusAnyoneCanPay => (Single, true),
+            Self::Default => (Self::Default, false),
+            Self::All => (Self::All, false),
+            Self::None => (Self::None, false),
+            Self::Single => (Self::Single, false),
+            Self::AllPlusAnyoneCanPay => (Self::All, true),
+            Self::NonePlusAnyoneCanPay => (Self::None, true),
+            Self::SinglePlusAnyoneCanPay => (Self::Single, true),
         }
     }
 }

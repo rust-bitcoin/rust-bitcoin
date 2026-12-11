@@ -121,7 +121,7 @@ mod message_signing {
 
         use base64::prelude::{Engine as _, BASE64_STANDARD};
 
-        use super::*;
+        use super::{MessageSignature, MessageSignatureError};
         use crate::prelude::String;
 
         impl MessageSignature {
