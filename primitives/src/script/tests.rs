@@ -828,6 +828,9 @@ fn witness_version_valid() {
     assert!(ScriptPubKeyBuf::from(witness_program_bytes(0x51, 0x28, 41))
         .witness_version()
         .is_none());
+    assert!(ScriptPubKeyBuf::from(witness_program_bytes(0x51, 0x29, 41))
+        .witness_version()
+        .is_none());
 
     assert!(ScriptPubKeyBuf::from(vec![0x00, 0x01, 0xab, 0xab]).witness_version().is_none());
 
