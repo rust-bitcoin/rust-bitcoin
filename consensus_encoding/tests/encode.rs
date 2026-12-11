@@ -607,3 +607,9 @@ fn check_encoder_composite_exact_size_len_contract() {
     let _ = e.advance();
     assert_eq!(e.len(), 2, "len() should be 2 after first encoder exhausted");
 }
+
+#[test]
+fn exact_size_encoder_is_empty() {
+    assert!(ArrayEncoder::without_length_prefix([]).is_empty());
+    assert!(!ArrayEncoder::without_length_prefix([42]).is_empty());
+}
