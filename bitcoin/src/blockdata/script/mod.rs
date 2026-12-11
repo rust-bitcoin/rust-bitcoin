@@ -57,7 +57,10 @@ pub mod witness_version;
 
 use self::witness_version::WitnessVersion;
 use crate::key::WPubkeyHash;
-use crate::opcodes::all::*;
+use crate::opcodes::all::{
+    OP_CHECKMULTISIG, OP_CHECKMULTISIGVERIFY, OP_CHECKSIG, OP_CHECKSIGVERIFY, OP_EQUAL,
+    OP_EQUALVERIFY, OP_NUMEQUAL, OP_NUMEQUALVERIFY,
+};
 use crate::opcodes::Opcode;
 
 #[rustfmt::skip]                // Keep public re-exports separate.

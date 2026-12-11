@@ -300,7 +300,10 @@ where
 
 impl SplitAnyoneCanPay for EcdsaSighashType {
     fn split_anyonecanpay_flag(self) -> (Self, bool) {
-        use EcdsaSighashType::*;
+        use EcdsaSighashType::{
+            All, AllPlusAnyoneCanPay, NonStandard, None, NonePlusAnyoneCanPay, Single,
+            SinglePlusAnyoneCanPay,
+        };
 
         match self {
             All => (All, false),
@@ -326,7 +329,10 @@ impl SplitAnyoneCanPay for EcdsaSighashType {
 
 impl SplitAnyoneCanPay for TapSighashType {
     fn split_anyonecanpay_flag(self) -> (Self, bool) {
-        use TapSighashType::*;
+        use TapSighashType::{
+            All, AllPlusAnyoneCanPay, Default, None, NonePlusAnyoneCanPay, Single,
+            SinglePlusAnyoneCanPay,
+        };
 
         match self {
             Default => (Default, false),

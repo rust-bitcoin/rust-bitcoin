@@ -7,6 +7,7 @@ use hex::hex;
 use super::*;
 use crate::crypto::key::{FullPublicKey, LegacyPublicKey, XOnlyPublicKey};
 use crate::encoding::{decode_from_slice, encode_to_vec};
+use crate::opcodes::all::*;
 use crate::opcodes::OpcodeExt as _;
 use crate::prelude::Vec;
 use crate::script::borrowed::{ScriptPubKeyExt as _, ScriptPubKeyExtPriv as _, TapScriptExt as _};

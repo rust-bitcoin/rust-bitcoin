@@ -11,7 +11,7 @@ use super::{
 
 /// Makes sure only the allowed conversions are accessible to external code.
 mod privacy_boundary {
-    use super::*;
+    use super::TapNodeHash;
 
     // Defined in `REPO_DIR/include/newtype.rs`.
     transparent_newtype! {

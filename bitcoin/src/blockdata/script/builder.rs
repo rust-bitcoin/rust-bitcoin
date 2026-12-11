@@ -3,7 +3,7 @@
 use super::{opcode_to_verify, Error};
 use crate::key::{LegacyPublicKey, XOnlyPublicKey};
 use crate::locktime::absolute;
-use crate::opcodes::all::*;
+use crate::opcodes::all::OP_VERIFY;
 use crate::prelude::Vec;
 use crate::script::{ScriptBufExt as _, ScriptBufExtPriv as _, ScriptExtPriv as _};
 use crate::{relative, Sequence};

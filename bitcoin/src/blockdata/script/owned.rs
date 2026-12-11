@@ -8,7 +8,7 @@ use super::{
     ScriptExtPriv as _, ScriptSigBuf, WitnessScript,
 };
 use crate::key::{FullPublicKey, WPubkeyHash};
-use crate::opcodes::all::*;
+use crate::opcodes::all::{OP_1, OP_1NEGATE, OP_PUSHBYTES_0, OP_VERIFY};
 use crate::opcodes::{self, Opcode};
 use crate::prelude::Vec;
 use crate::script::witness_version::WitnessVersion;
