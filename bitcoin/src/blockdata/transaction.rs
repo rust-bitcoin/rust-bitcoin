@@ -536,7 +536,7 @@ impl TransactionExtPriv for Transaction {
             }
         }
 
-        fn count_sigops(prevout: TxOut, input: &TxIn) -> usize {
+        fn count_sigops(prevout: &TxOut, input: &TxIn) -> usize {
             let script_sig = &input.script_sig;
             let witness = &input.witness;
 
@@ -563,7 +563,7 @@ impl TransactionExtPriv for Transaction {
         let mut count: usize = 0;
         for input in &self.inputs {
             if let Some(prevout) = spent(&input.previous_output) {
-                count = count.saturating_add(count_sigops(prevout, input));
+                count = count.saturating_add(count_sigops(&prevout, input));
             }
         }
         count
