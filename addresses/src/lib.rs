@@ -137,8 +137,6 @@ use primitives::script::{
 use primitives::script::{ScriptHash, WScriptHash};
 #[cfg(feature = "alloc")]
 use primitives::witness_version::WitnessVersion;
-#[cfg(feature = "serde")]
-use serde::{Deserialize, Serialize};
 use taproot_primitives::TapNodeHash;
 #[cfg(feature = "alloc")]
 use taproot_primitives::TapTweak as _;
@@ -299,13 +297,11 @@ pub trait NetworkValidationUnchecked:
 /// Marker that address's network has been successfully validated. See section [*Parsing addresses*](Address#parsing-addresses)
 /// on [`Address`] for details.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub enum NetworkChecked {}
 
 /// Marker that address's network has not yet been validated. See section [*Parsing addresses*](Address#parsing-addresses)
 /// on [`Address`] for details.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub enum NetworkUnchecked {}
 
 impl NetworkValidation for NetworkChecked {
@@ -316,6 +312,34 @@ impl NetworkValidation for NetworkUnchecked {
 }
 
 impl NetworkValidationUnchecked for NetworkUnchecked {}
+
+#[cfg(feature = "serde")]
+impl serde::Serialize for NetworkChecked {
+    fn serialize<S: serde::Serializer>(&self, _serializer: S) -> Result<S::Ok, S::Error> {
+        match *self {}
+    }
+}
+
+#[cfg(feature = "serde")]
+impl<'de> serde::Deserialize<'de> for NetworkChecked {
+    fn deserialize<D: serde::Deserializer<'de>>(_deserializer: D) -> Result<Self, D::Error> {
+        Err(serde::de::Error::custom("NetworkChecked has no variants"))
+    }
+}
+
+#[cfg(feature = "serde")]
+impl serde::Serialize for NetworkUnchecked {
+    fn serialize<S: serde::Serializer>(&self, _serializer: S) -> Result<S::Ok, S::Error> {
+        match *self {}
+    }
+}
+
+#[cfg(feature = "serde")]
+impl<'de> serde::Deserialize<'de> for NetworkUnchecked {
+    fn deserialize<D: serde::Deserializer<'de>>(_deserializer: D) -> Result<Self, D::Error> {
+        Err(serde::de::Error::custom("NetworkUnchecked has no variants"))
+    }
+}
 
 /// The inner representation of an address, without the network validation tag.
 ///
