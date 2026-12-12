@@ -162,7 +162,7 @@ impl BlockCheckedExt for Block<Checked> {
         let mut size = Header::SIZE;
 
         size += CompactSizeEncoder::encoded_size(self.transactions().len());
-        size += self.transactions().iter().map(|tx| tx.total_size()).sum::<usize>();
+        size += self.transactions().iter().map(Transaction::total_size).sum::<usize>();
 
         size
     }
@@ -208,7 +208,7 @@ fn block_base_size(transactions: &[Transaction]) -> usize {
     let mut size = Header::SIZE;
 
     size += CompactSizeEncoder::encoded_size(transactions.len());
-    size += transactions.iter().map(|tx| tx.base_size()).sum::<usize>();
+    size += transactions.iter().map(Transaction::base_size).sum::<usize>();
 
     size
 }

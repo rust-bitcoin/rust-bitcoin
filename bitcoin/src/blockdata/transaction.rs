@@ -367,10 +367,10 @@ impl TransactionExt for Transaction {
         let mut size: usize = 4; // Serialized length of a u32 for the version number.
 
         size += CompactSizeEncoder::encoded_size(self.inputs.len());
-        size += self.inputs.iter().map(|input| input.base_size()).sum::<usize>();
+        size += self.inputs.iter().map(TxIn::base_size).sum::<usize>();
 
         size += CompactSizeEncoder::encoded_size(self.outputs.len());
-        size += self.outputs.iter().map(|output| output.size()).sum::<usize>();
+        size += self.outputs.iter().map(TxOut::size).sum::<usize>();
 
         size + absolute::LockTime::SIZE
     }
@@ -392,7 +392,7 @@ impl TransactionExt for Transaction {
             .sum::<usize>();
 
         size += CompactSizeEncoder::encoded_size(self.outputs.len());
-        size += self.outputs.iter().map(|output| output.size()).sum::<usize>();
+        size += self.outputs.iter().map(TxOut::size).sum::<usize>();
 
         size + absolute::LockTime::SIZE
     }
@@ -412,7 +412,7 @@ impl TransactionExt for Transaction {
         self.lock_time.is_satisfied_by(height, time)
     }
 
-    fn is_lock_time_enabled(&self) -> bool { self.inputs.iter().any(|i| i.enables_lock_time()) }
+    fn is_lock_time_enabled(&self) -> bool { self.inputs.iter().any(TxIn::enables_lock_time) }
 
     fn script_pubkey_lens(&self) -> TxOutToScriptPubkeyLengthIter<'_> {
         TxOutToScriptPubkeyLengthIter { inner: self.outputs.iter() }
