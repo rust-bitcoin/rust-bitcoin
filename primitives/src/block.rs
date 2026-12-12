@@ -1164,6 +1164,10 @@ pub mod error {
         NoTransactions,
         /// The first transaction is not a valid coinbase transaction.
         InvalidCoinbase,
+        /// Stops users from casting this enum to an integer.
+        // May get removed if one day Rust supports disabling casts natively.
+        #[doc(hidden)]
+        _DoNotUse(Infallible),
     }
 
     #[cfg(feature = "alloc")]
@@ -1186,6 +1190,7 @@ pub mod error {
                 Self::NoTransactions => write!(f, "block has no transactions (missing coinbase)"),
                 Self::InvalidCoinbase =>
                     write!(f, "the first transaction is not a valid coinbase transaction"),
+                Self::_DoNotUse(infallible) => match *infallible {},
             }
         }
     }
@@ -1200,6 +1205,7 @@ pub mod error {
                 Self::InvalidWitnessCommitment => None,
                 Self::NoTransactions => None,
                 Self::InvalidCoinbase => None,
+                Self::_DoNotUse(infallible) => match *infallible {},
             }
         }
     }
