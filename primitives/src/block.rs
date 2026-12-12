@@ -626,7 +626,9 @@ crate::decoder_newtype! {
             result.map_err(error::BlockDecoderErrorInner::Decode).map_err(BlockDecoderError)?;
         let weight = block_weight_wu(&transactions);
         if weight > crate::transaction::MAX_BLOCK_WEIGHT.to_wu() {
-            return Err(BlockDecoderError(error::BlockDecoderErrorInner::BlockTooHeavy(weight)));
+            return Err(weight)
+                .map_err(error::BlockDecoderErrorInner::BlockTooHeavy)
+                .map_err(BlockDecoderError);
         }
         Ok(Self::Output::new_unchecked(header, transactions))
     }

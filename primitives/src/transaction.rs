@@ -711,7 +711,7 @@ impl encoding::Decoder for TransactionDecoder {
                 // the more expensive checks below.
                 let weight = transaction_weight(&tx);
                 if weight > MAX_BLOCK_WEIGHT {
-                    return Err(E(Inner::TransactionTooHeavy(weight.to_wu())));
+                    return Err(weight.to_wu()).map_err(Inner::TransactionTooHeavy).map_err(E);
                 }
                 // check for null prevout in non-coinbase txs
                 if tx.inputs.len() > 1 {
