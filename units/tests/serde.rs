@@ -640,6 +640,44 @@ fn serde_fee_rate_floor_vs_ceil() {
 }
 
 #[test]
+fn serde_fee_rate_opt_rounding() {
+    #[derive(Serialize, Deserialize)]
+    struct T {
+        #[serde(with = "fee_rate::serde::as_sat_per_vb_floor::opt")]
+        floor: Option<FeeRate>,
+        #[serde(with = "fee_rate::serde::as_sat_per_vb_ceil::opt")]
+        ceil: Option<FeeRate>,
+    }
+
+    let rate = Some(fee_rate_kwu(375));
+    let json = serde_json::to_string(&T { floor: rate, ceil: rate }).unwrap();
+    assert_eq!(json, r#"{"floor":1,"ceil":2}"#);
+
+    let decoded: T = serde_json::from_str(&json).unwrap();
+    assert_eq!(decoded.floor, Some(fee_rate_vb(1)));
+    assert_eq!(decoded.ceil, Some(fee_rate_vb(2)));
+}
+
+#[test]
+fn serde_fee_rate_vec_rounding() {
+    #[derive(Serialize, Deserialize)]
+    struct T {
+        #[serde(with = "fee_rate::serde::as_sat_per_vb_floor::vec")]
+        floor: Vec<FeeRate>,
+        #[serde(with = "fee_rate::serde::as_sat_per_vb_ceil::vec")]
+        ceil: Vec<FeeRate>,
+    }
+
+    let rates = [0, 125, 250, 375].map(fee_rate_kwu).to_vec();
+    let json = serde_json::to_string(&T { floor: rates.clone(), ceil: rates }).unwrap();
+    assert_eq!(json, r#"{"floor":[0,0,1,1],"ceil":[0,1,1,2]}"#);
+
+    let decoded: T = serde_json::from_str(&json).unwrap();
+    assert_eq!(decoded.floor, [0, 0, 1, 1].map(fee_rate_vb));
+    assert_eq!(decoded.ceil, [0, 1, 1, 2].map(fee_rate_vb));
+}
+
+#[test]
 #[cfg(feature = "serde")]
 #[cfg(feature = "alloc")]
 fn serde_fee_rate_as_sat_per_kwu_floor_opt() {
