@@ -85,10 +85,18 @@ impl fmt::Display for Error {
     }
 }
 
-#[cfg(feature = "std")]
-impl std::error::Error for Error {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        self.error.as_ref().and_then(|e| e.as_ref().source())
+internals::impl_std_error! {
+    impl error::Error for Error {
+        fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+            #[cfg(feature = "std")]
+            {
+                self.error.as_ref().and_then(|e| e.as_ref().source())
+            }
+            #[cfg(not(feature = "std"))]
+            {
+                None
+            }
+        }
     }
 }
 
@@ -228,14 +236,16 @@ impl<D: fmt::Display> fmt::Display for ReadError<D> {
 }
 
 #[cfg(feature = "std")]
-impl<D> std::error::Error for ReadError<D>
-where
-    D: fmt::Debug + fmt::Display + std::error::Error + 'static,
-{
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        match self {
-            Self::Io(e) => Some(e),
-            Self::Decode(e) => Some(e),
+internals::impl_std_error! {
+    impl<D> error::Error for ReadError<D>
+    where
+        D: fmt::Debug + fmt::Display + error::Error + 'static,
+    {
+        fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+            match self {
+                Self::Io(e) => Some(e),
+                Self::Decode(e) => Some(e),
+            }
         }
     }
 }
