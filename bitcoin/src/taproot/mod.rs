@@ -185,7 +185,7 @@ pub struct TaprootSpendInfo {
     output_key_parity: secp256k1::Parity,
     /// The tweaked output key.
     output_key: TweakedPublicKey,
-    /// Map from (script, leaf_version) to (sets of) [`TaprootMerkleBranchBuf`]. More than one control
+    /// Map from (script, `leaf_version`) to (sets of) [`TaprootMerkleBranchBuf`]. More than one control
     /// block for a given script is only possible if it appears in multiple branches of the tree. In
     /// all cases, keeping one should be enough for spending funds, but we keep all of the paths so
     /// that a full tree can be constructed again from spending data if required.
@@ -600,7 +600,7 @@ impl Default for TaprootBuilder {
 /// Taproot tree representing a complete binary tree without any hidden nodes.
 ///
 /// This is in contrast to [`NodeInfo`], which allows hidden nodes.
-/// The implementations for Eq, PartialEq and Hash compare the Merkle root of the tree
+/// The implementations for `Eq`, `PartialEq` and `Hash` compare the Merkle root of the tree
 //
 // This is a bug in BIP-0370 that does not specify how to share trees with hidden nodes,
 // for which we need a separate type.
@@ -736,7 +736,7 @@ pub struct NodeInfo {
     pub(crate) has_hidden_nodes: bool,
 }
 
-/// Explicitly implement Ord so future changes to NodeInfo (e.g. adding a new field) won't result in
+/// Explicitly implement Ord so future changes to `NodeInfo` (e.g. adding a new field) won't result in
 /// potentially changing addresses out from under users
 impl Ord for NodeInfo {
     fn cmp(&self, other: &Self) -> Ordering {
@@ -822,7 +822,7 @@ impl serde::Serialize for NodeInfo {
     {
         use serde::ser::SerializeSeq;
         let mut seq = serializer.serialize_seq(Some(self.leaves.len() * 2))?;
-        for tap_leaf in self.leaves.iter() {
+        for tap_leaf in &self.leaves {
             seq.serialize_element(&tap_leaf.merkle_branch().len())?;
             seq.serialize_element(&tap_leaf.leaf)?;
         }
@@ -851,8 +851,7 @@ impl<'de> serde::Deserialize<'de> for NodeInfo {
                 let size = seq
                     .size_hint()
                     .map(|x| core::mem::size_of::<usize>() * 8 - x.leading_zeros() as usize)
-                    .map(|x| x / 2) // Each leaf is serialized as two elements.
-                    .unwrap_or(0)
+                    .map_or(0, |x| x / 2) // Each leaf is serialized as two elements.
                     .min(TAPROOT_CONTROL_MAX_NODE_COUNT); // no more than 128 nodes
                 let mut builder = TaprootBuilder::with_capacity(size);
                 while let Some(depth) = seq.next_element()? {
@@ -1694,7 +1693,7 @@ mod test {
          *   3            55 51
          */
 
-        for (script, length) in [("51", 3), ("52", 2), ("53", 2), ("54", 2), ("55", 3)].iter() {
+        for (script, length) in &[("51", 3), ("52", 2), ("53", 2), ("54", 2), ("55", 3)] {
             assert_eq!(
                 *length,
                 tree_info

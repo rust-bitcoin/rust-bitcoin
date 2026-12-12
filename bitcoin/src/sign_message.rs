@@ -45,7 +45,7 @@ mod message_signing {
     }
 
     impl MessageSignature {
-        /// Constructs a new [MessageSignature].
+        /// Constructs a new [`MessageSignature`].
         pub fn new(signature: RecoverableSignature, compressed: bool) -> Self {
             Self { signature, compressed }
         }
@@ -82,7 +82,7 @@ mod message_signing {
 
         /// Attempt to recover a public key from the signature and the signed message.
         ///
-        /// To get the message hash from a message, use [super::signed_msg_hash].
+        /// To get the message hash from a message, use [`super::signed_msg_hash`].
         pub fn recover_pubkey(
             &self,
             msg_hash: sha256d::Hash,
@@ -97,7 +97,7 @@ mod message_signing {
 
         /// Verifies that the signature signs the message and was signed by the given address.
         ///
-        /// To get the message hash from a message, use [super::signed_msg_hash].
+        /// To get the message hash from a message, use [`super::signed_msg_hash`].
         pub fn is_signed_by_address(
             &self,
             address: &Address,
@@ -121,7 +121,7 @@ mod message_signing {
 
         use base64::prelude::{Engine as _, BASE64_STANDARD};
 
-        use super::*;
+        use super::{MessageSignature, MessageSignatureError};
         use crate::prelude::String;
 
         impl MessageSignature {

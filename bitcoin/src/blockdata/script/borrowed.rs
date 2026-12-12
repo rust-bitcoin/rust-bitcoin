@@ -12,7 +12,10 @@ use super::{
 };
 use crate::encoding::{Encode, ExactSizeEncoder};
 use crate::key::{LegacyPublicKey, UntweakedPublicKey, WPubkeyHash};
-use crate::opcodes::all::*;
+use crate::opcodes::all::{
+    OP_CHECKMULTISIG, OP_CHECKMULTISIGVERIFY, OP_CHECKSIG, OP_CHECKSIGVERIFY, OP_PUSHBYTES_32,
+    OP_PUSHBYTES_33, OP_PUSHBYTES_65,
+};
 use crate::opcodes::{self, Opcode, OpcodeExt as _};
 use crate::policy::{DUST_RELAY_TX_FEE, MAX_OP_RETURN_RELAY};
 use crate::prelude::{String, ToString};
@@ -26,36 +29,36 @@ internal_macros::define_extension_trait! {
         /// Counts the sigops for this Script using accurate counting.
         ///
         /// In Bitcoin Core, there are two ways to count sigops, "accurate" and "legacy".
-        /// This method uses "accurate" counting. This means that OP_CHECKMULTISIG and its
+        /// This method uses "accurate" counting. This means that `OP_CHECKMULTISIG` and its
         /// verify variant count for N sigops where N is the number of pubkeys used in the
         /// multisig. However, it will count for 20 sigops if CHECKMULTISIG is not preceded by an
-        /// OP_PUSHNUM from 1 - 16 (this would be an invalid script)
+        /// `OP_PUSHNUM` from 1 - 16 (this would be an invalid script)
         ///
         /// Bitcoin Core uses accurate counting for sigops contained within redeemScripts (P2SH)
         /// and witnessScripts (P2WSH) only. It uses legacy for sigops in scriptSigs and scriptPubkeys.
         ///
         /// (Note: Taproot scripts don't count toward the sigop count of the block,
-        /// nor do they have CHECKMULTISIG operations. This function does not count OP_CHECKSIGADD,
+        /// nor do they have CHECKMULTISIG operations. This function does not count `OP_CHECKSIGADD`,
         /// so do not use this to try and estimate if a Taproot script goes over the sigop budget.)
         fn count_sigops(&self) -> usize { self.count_sigops_internal(true) }
 
         /// Counts the sigops for this Script using legacy counting.
         ///
         /// In Bitcoin Core, there are two ways to count sigops, "accurate" and "legacy".
-        /// This method uses "legacy" counting. This means that OP_CHECKMULTISIG and its
+        /// This method uses "legacy" counting. This means that `OP_CHECKMULTISIG` and its
         /// verify variant count for 20 sigops.
         ///
         /// Bitcoin Core uses legacy counting for sigops contained within scriptSigs and
         /// scriptPubkeys. It uses accurate for redeemScripts (P2SH) and witnessScripts (P2WSH).
         ///
         /// (Note: Taproot scripts don't count toward the sigop count of the block,
-        /// nor do they have CHECKMULTISIG operations. This function does not count OP_CHECKSIGADD,
+        /// nor do they have `CHECKMULTISIG` operations. This function does not count `OP_CHECKSIGADD`,
         /// so do not use this to try and estimate if a Taproot script goes over the sigop budget.)
         fn count_sigops_legacy(&self) -> usize { self.count_sigops_internal(false) }
 
         /// Checks whether a script is push only.
         ///
-        /// Note: `OP_RESERVED` (`0x50`) and all the OP_PUSHNUM operations
+        /// Note: `OP_RESERVED` (`0x50`) and all the `OP_PUSHNUM` operations
         /// are considered push operations.
         #[inline]
         fn is_push_only(&self) -> bool {
@@ -295,7 +298,7 @@ internal_macros::define_extension_trait! {
                 && self.as_bytes()[1] == OP_PUSHBYTES_32.to_u8()
         }
 
-        /// Check if this is an OP_RETURN that obeys Bitcoin Core standardness policy.
+        /// Check if this is an `OP_RETURN` that obeys Bitcoin Core standardness policy.
         ///
         /// What this function considers to be standard may change without warning pending Bitcoin Core
         /// changes.
@@ -311,15 +314,12 @@ internal_macros::define_extension_trait! {
         fn is_provably_unspendable(&self) -> bool {
             use crate::opcodes::Class::{IllegalOp, ReturnOp};
 
-            match self.as_bytes().first() {
-                Some(b) => {
-                    let first = Opcode::from(*b);
-                    let class = first.classify(opcodes::ClassifyContext::Legacy);
+            self.as_bytes().first().is_some_and(|b| {
+                let first = Opcode::from(*b);
+                let class = first.classify(opcodes::ClassifyContext::Legacy);
 
-                    class == ReturnOp || class == IllegalOp
-                }
-                None => false,
-            }
+                class == ReturnOp || class == IllegalOp
+            })
         }
 
         /// Returns the minimum value an output with this script should have in order to be

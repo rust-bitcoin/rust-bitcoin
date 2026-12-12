@@ -65,10 +65,10 @@ where
     pub fn new(iter: impl IntoIterator<IntoIter = I>) -> Self {
         // Protect against poorly implemented iterators.
         let mut iter = iter.into_iter().fuse();
-        let state = match iter.next() {
-            Some(enc) => EncoderState::Encoding { current: enc, remaining: iter },
-            None => EncoderState::Done,
-        };
+        let state = iter.next().map_or(EncoderState::Done, |current| EncoderState::Encoding {
+            current,
+            remaining: iter,
+        });
         let mut this = Self { state };
         this.skip_empty();
         this

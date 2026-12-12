@@ -82,7 +82,7 @@ impl TaprootMerkleBranchBuf {
 
     /// Serializes `self` as bytes.
     pub fn serialize(&self) -> Vec<u8> {
-        self.iter().flat_map(|e| e.as_byte_array()).copied().collect::<Vec<u8>>()
+        self.iter().flat_map(TapNodeHash::as_byte_array).copied().collect::<Vec<u8>>()
     }
 
     /// Appends elements to proof.

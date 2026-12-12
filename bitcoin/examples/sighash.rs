@@ -13,7 +13,7 @@ use hex::hex;
 
 //run with: cargo run --example sighash
 
-/// Computes SegWit sighash for a transaction input that spends a p2wpkh output with "witness_v0_keyhash" scriptPubKey.type
+/// Computes SegWit sighash for a transaction input that spends a p2wpkh output with `witness_v0_keyhash` scriptPubKey.type
 ///
 /// # Parameters
 ///
@@ -58,7 +58,7 @@ fn compute_sighash_p2wpkh(raw_tx: &[u8], inp_idx: usize, amount: Amount) {
 ///
 /// * `raw_tx` - the spending tx hex
 /// * `inp_idx` - the spending tx input index
-/// * `script_pubkey_bytes_opt` - the Option with scriptPubKey bytes. If None, it's p2sh case, i.e., reftx output's scriptPubKey.type is "scripthash". In this case scriptPubkey is extracted from the spending transaction's scriptSig. If Some(), it's p2ms case, i.e., reftx output's scriptPubKey.type is "multisig", and the scriptPubkey is supplied from the referenced output.
+/// * `script_pubkey_bytes_opt` - the Option with scriptPubKey bytes. If `None`, it's p2sh case, i.e., reftx output's scriptPubKey.type is "scripthash". In this case scriptPubkey is extracted from the spending transaction's scriptSig. If `Some()`, it's p2ms case, i.e., reftx output's scriptPubKey.type is "multisig", and the scriptPubkey is supplied from the referenced output.
 fn compute_sighash_legacy(raw_tx: &[u8], inp_idx: usize, script_pubkey_bytes_opt: Option<&[u8]>) {
     let tx: Transaction = encoding::decode_from_slice(raw_tx).unwrap();
     let inp = &tx.inputs[inp_idx];
@@ -70,14 +70,13 @@ fn compute_sighash_legacy(raw_tx: &[u8], inp_idx: usize, script_pubkey_bytes_opt
     //Here we assume that we have an M of N multisig scriptPubKey.
     let mut instructions: Vec<_> = script_sig.instructions().collect();
     let script_pubkey_p2sh;
-    let script_pubkey_bytes = match script_pubkey_bytes_opt {
+    let script_pubkey_bytes = if let Some(bytes) = script_pubkey_bytes_opt {
         //In the P2MS case, the scriptPubKey is in the referenced output, passed into this function
-        Some(bytes) => bytes,
+        bytes
+    } else {
         //In the P2SH case, the scriptPubKey is the last scriptSig PushBytes instruction
-        None => {
-            script_pubkey_p2sh = instructions.pop().unwrap().unwrap();
-            script_pubkey_p2sh.push_bytes().unwrap().as_bytes()
-        }
+        script_pubkey_p2sh = instructions.pop().unwrap().unwrap();
+        script_pubkey_p2sh.push_bytes().unwrap().as_bytes()
     };
     let script_code = ScriptPubKey::from_bytes(script_pubkey_bytes);
     let pushbytes_0 = instructions.remove(0).unwrap();
@@ -97,7 +96,7 @@ fn compute_sighash_legacy(raw_tx: &[u8], inp_idx: usize, script_pubkey_bytes_opt
     }
 }
 
-/// Computes sighash for a SegWit multisig transaction input that spends a p2wsh output with "witness_v0_scripthash" scriptPubKey.type
+/// Computes sighash for a SegWit multisig transaction input that spends a p2wsh output with `witness_v0_scripthash` scriptPubKey.type
 ///
 /// # Parameters
 ///

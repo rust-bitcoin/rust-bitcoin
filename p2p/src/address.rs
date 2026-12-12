@@ -1099,7 +1099,7 @@ mod test {
 
     #[test]
     fn encode_decode_address_roundtrip() {
-        let sock = SocketAddr::new(IpAddr::V4(Ipv4Addr::new(127, 0, 0, 1)), 8333);
+        let sock = SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), 8333);
         let addr = Address::new(&sock, ServiceFlags::NETWORK | ServiceFlags::WITNESS);
         let encoded_addr = encoding::encode_to_vec(&addr);
         let decoded_addr = encoding::decode_from_slice::<Address>(&encoded_addr).unwrap();
@@ -1191,7 +1191,7 @@ mod test {
 
     #[test]
     fn address_ipv4_mapped_roundtrip() {
-        let socket = SocketAddr::V4(SocketAddrV4::new(Ipv4Addr::new(127, 0, 0, 1), 8333));
+        let socket = SocketAddr::V4(SocketAddrV4::new(Ipv4Addr::LOCALHOST, 8333));
         let addr = Address::new(&socket, ServiceFlags::NONE);
         // Real IPv4 addresses are stored as IPv4-mapped IPv6 and must round-trip.
         assert_eq!(addr.socket_addr().unwrap(), socket);

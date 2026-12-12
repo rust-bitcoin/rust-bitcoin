@@ -1,6 +1,6 @@
 //! Regression tests for _most_ types that implement `serde::Serialize`.
 //!
-//! For remaining types see: ./serde_opcodes.rs
+//! For remaining types see: ./`serde_opcodes.rs`
 //!
 //! If you find a type defined in `rust-bitcoin` that implements `Serialize` and does _not_ have a
 //! regression test please add it.

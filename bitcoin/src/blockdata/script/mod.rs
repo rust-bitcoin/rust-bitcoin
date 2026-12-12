@@ -57,7 +57,10 @@ pub mod witness_version;
 
 use self::witness_version::WitnessVersion;
 use crate::key::WPubkeyHash;
-use crate::opcodes::all::*;
+use crate::opcodes::all::{
+    OP_CHECKMULTISIG, OP_CHECKMULTISIGVERIFY, OP_CHECKSIG, OP_CHECKSIGVERIFY, OP_EQUAL,
+    OP_EQUALVERIFY, OP_NUMEQUAL, OP_NUMEQUALVERIFY,
+};
 use crate::opcodes::Opcode;
 
 #[rustfmt::skip]                // Keep public re-exports separate.
@@ -102,7 +105,7 @@ pub fn p2wpkh_script_code(wpkh: WPubkeyHash) -> P2wpkhScriptCode {
     P2wpkhScriptCode::new_p2wpkh(wpkh)
 }
 
-/// Encodes an integer in script(minimal CScriptNum) format.
+/// Encodes an integer in script(minimal `CScriptNum`) format.
 ///
 /// Writes bytes into the buffer and returns the number of bytes written.
 ///
@@ -130,14 +133,13 @@ pub fn write_scriptint(out: &mut [u8; 8], n: i64) -> usize {
         out[len] = abs as u8;
         len += 1;
         out[len] = if neg { 0x80u8 } else { 0u8 };
-        len += 1;
     }
     // Otherwise we just set the sign bit ourselves
     else {
         abs |= if neg { 0x80 } else { 0 };
         out[len] = abs as u8;
-        len += 1;
     }
+    len += 1;
     len
 }
 
