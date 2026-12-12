@@ -133,14 +133,13 @@ pub fn write_scriptint(out: &mut [u8; 8], n: i64) -> usize {
         out[len] = abs as u8;
         len += 1;
         out[len] = if neg { 0x80u8 } else { 0u8 };
-        len += 1;
     }
     // Otherwise we just set the sign bit ourselves
     else {
         abs |= if neg { 0x80 } else { 0 };
         out[len] = abs as u8;
-        len += 1;
     }
+    len += 1;
     len
 }
 
