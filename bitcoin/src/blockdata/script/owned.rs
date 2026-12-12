@@ -268,7 +268,7 @@ impl<'a, Tg> Extend<Instruction<'a>> for ScriptBuf<Tg> {
                 core::any::type_name::<T::IntoIter>()
             );
             self.reserve(total_size);
-            for instr in head.iter().cloned().flatten() {
+            for instr in head.iter().copied().flatten() {
                 self.push_instruction_no_opt(instr);
             }
         } else {
