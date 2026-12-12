@@ -622,12 +622,14 @@ impl encoding::Decoder for WitnessDecoder {
     }
 
     fn read_limit(&self) -> usize {
-        if self.witness_elements.is_none() {
+        match self.witness_elements {
             // Reading witness count (haven't started processing elements yet).
-            self.witness_count_decoder.read_limit()
-        } else {
+            None => self.witness_count_decoder.read_limit(),
+            Some(witness_elements) if self.element_idx >= witness_elements => 0,
             // Reading an element.
-            self.element_bytes_remaining.unwrap_or_else(|| self.element_length_decoder.read_limit())
+            Some(_) => self
+                .element_bytes_remaining
+                .unwrap_or_else(|| self.element_length_decoder.read_limit()),
         }
     }
 }
@@ -2012,6 +2014,18 @@ mod tests {
         let mut bytes = [0xAAu8].as_slice();
         decoder.push_bytes(&mut bytes).unwrap();
         assert_eq!(decoder.read_limit(), 499);
+    }
+
+    #[test]
+    fn decoder_read_limit_zero_when_complete() {
+        // Empty witness, a one byte element and a zero length element.
+        let encodings: [&[u8]; 3] = [&[0x00], &[0x01, 0x01, 0xAA], &[0x01, 0x00]];
+        for encoded in encodings {
+            let mut bytes = encoded;
+            let mut decoder = Witness::decoder();
+            assert!(decoder.push_bytes(&mut bytes).unwrap().is_ready());
+            assert_eq!(decoder.read_limit(), 0);
+        }
     }
 
     #[test]
