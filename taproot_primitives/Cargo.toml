@@ -28,7 +28,7 @@ internals = { package = "bitcoin-internals", path = "../internals", version = "0
 
 arbitrary = { version = "1.4.1", optional = true }
 secp256k1 = { version = "0.33.0", default-features = false }
-serde = { version = "1.0.195", default-features = false, features = [ "derive" ], optional = true }
+serde = { version = "1.0.195", default-features = false, optional = true }
 
 [dev-dependencies]
 
