@@ -34,41 +34,41 @@ fn script() {
     script = script.push_int_unchecked(4);  comp.push(84u8); assert_eq!(script.as_bytes(), &comp[..]);
     script = script.push_int_unchecked(-1); comp.push(79u8); assert_eq!(script.as_bytes(), &comp[..]);
     // forced scriptint
-    script = script.push_int_non_minimal(4); comp.extend([1u8, 4].iter().cloned()); assert_eq!(script.as_bytes(), &comp[..]);
+    script = script.push_int_non_minimal(4); comp.extend([1u8, 4].iter().copied()); assert_eq!(script.as_bytes(), &comp[..]);
     // big ints
-    script = script.push_int_unchecked(17); comp.extend([1u8, 17].iter().cloned()); assert_eq!(script.as_bytes(), &comp[..]);
-    script = script.push_int_unchecked(10000); comp.extend([2u8, 16, 39].iter().cloned()); assert_eq!(script.as_bytes(), &comp[..]);
+    script = script.push_int_unchecked(17); comp.extend([1u8, 17].iter().copied()); assert_eq!(script.as_bytes(), &comp[..]);
+    script = script.push_int_unchecked(10000); comp.extend([2u8, 16, 39].iter().copied()); assert_eq!(script.as_bytes(), &comp[..]);
     // notice the sign bit set here, hence the extra zero/128 at the end
-    script = script.push_int_unchecked(10000000); comp.extend([4u8, 128, 150, 152, 0].iter().cloned()); assert_eq!(script.as_bytes(), &comp[..]);
-    script = script.push_int_unchecked(-10000000); comp.extend([4u8, 128, 150, 152, 128].iter().cloned()); assert_eq!(script.as_bytes(), &comp[..]);
+    script = script.push_int_unchecked(10000000); comp.extend([4u8, 128, 150, 152, 0].iter().copied()); assert_eq!(script.as_bytes(), &comp[..]);
+    script = script.push_int_unchecked(-10000000); comp.extend([4u8, 128, 150, 152, 128].iter().copied()); assert_eq!(script.as_bytes(), &comp[..]);
 
     // data
-    script = script.push_slice(b"NRA4VR"); comp.extend([6u8, 78, 82, 65, 52, 86, 82].iter().cloned()); assert_eq!(script.as_bytes(), &comp[..]);
+    script = script.push_slice(b"NRA4VR"); comp.extend([6u8, 78, 82, 65, 52, 86, 82].iter().copied()); assert_eq!(script.as_bytes(), &comp[..]);
     // data & number push minimality
     // 0x00 (single byte)
-    script = script.push_slice([0u8]); comp.extend([1u8, 0].iter().cloned()); assert_eq!(script.as_bytes(), &comp[..]);
-    script = script.push_slice_non_minimal([0u8]); comp.extend([1, 0u8].iter().cloned()); assert_eq!(script.as_bytes(), &comp[..]);
+    script = script.push_slice([0u8]); comp.extend([1u8, 0].iter().copied()); assert_eq!(script.as_bytes(), &comp[..]);
+    script = script.push_slice_non_minimal([0u8]); comp.extend([1, 0u8].iter().copied()); assert_eq!(script.as_bytes(), &comp[..]);
     // OP_0 (empty byte array)
-    script = script.push_int(0).unwrap(); comp.extend([0u8].iter().cloned()); assert_eq!(script.as_bytes(), &comp[..]);
-    script = script.push_int_non_minimal(0); comp.extend([0u8].iter().cloned()); assert_eq!(script.as_bytes(), &comp[..]);
+    script = script.push_int(0).unwrap(); comp.extend(core::iter::once(&0u8).copied()); assert_eq!(script.as_bytes(), &comp[..]);
+    script = script.push_int_non_minimal(0); comp.extend(core::iter::once(&0u8).copied()); assert_eq!(script.as_bytes(), &comp[..]);
     // OP_1..16
     for n in 1..=16 {
-        script = script.push_slice([n]); comp.extend([0x50 + n].iter().cloned()); assert_eq!(script.as_bytes(), &comp[..]);
-        script = script.push_slice_non_minimal([n]); comp.extend([1, n].iter().cloned()); assert_eq!(script.as_bytes(), &comp[..]);
-        script = script.push_int(n.into()).unwrap();  comp.extend([0x50 + n].iter().cloned()); assert_eq!(script.as_bytes(), &comp[..]);
-        script = script.push_int_non_minimal(n.into());  comp.extend([1, n].iter().cloned()); assert_eq!(script.as_bytes(), &comp[..]);
+        script = script.push_slice([n]); comp.extend(core::iter::once(&(0x50 + n)).copied()); assert_eq!(script.as_bytes(), &comp[..]);
+        script = script.push_slice_non_minimal([n]); comp.extend([1, n].iter().copied()); assert_eq!(script.as_bytes(), &comp[..]);
+        script = script.push_int(n.into()).unwrap();  comp.extend(core::iter::once(&(0x50 + n)).copied()); assert_eq!(script.as_bytes(), &comp[..]);
+        script = script.push_int_non_minimal(n.into());  comp.extend([1, n].iter().copied()); assert_eq!(script.as_bytes(), &comp[..]);
     }
     // OP_1NEGATE
-    script = script.push_slice([0x81]); comp.extend([0x4f].iter().cloned()); assert_eq!(script.as_bytes(), &comp[..]);
-    script = script.push_slice_non_minimal([0x81]); comp.extend([1, 0x81].iter().cloned()); assert_eq!(script.as_bytes(), &comp[..]);
-    script = script.push_int(-1).unwrap(); comp.extend([0x4f].iter().cloned()); assert_eq!(script.as_bytes(), &comp[..]);
-    script = script.push_int_non_minimal(-1); comp.extend([1, 0x81].iter().cloned()); assert_eq!(script.as_bytes(), &comp[..]);
+    script = script.push_slice([0x81]); comp.extend(core::iter::once(&0x4f).copied()); assert_eq!(script.as_bytes(), &comp[..]);
+    script = script.push_slice_non_minimal([0x81]); comp.extend([1, 0x81].iter().copied()); assert_eq!(script.as_bytes(), &comp[..]);
+    script = script.push_int(-1).unwrap(); comp.extend(core::iter::once(&0x4f).copied()); assert_eq!(script.as_bytes(), &comp[..]);
+    script = script.push_int_non_minimal(-1); comp.extend([1, 0x81].iter().copied()); assert_eq!(script.as_bytes(), &comp[..]);
 
-    script = script.push_int(0x7fffffff).unwrap(); comp.extend([4u8, 0xFF, 0xFF, 0xFF, 0x7F].iter().cloned()); assert_eq!(script.as_bytes(), &comp[..]);
-    script = script.push_int_unchecked(0x7fffffff); comp.extend([4u8, 0xFF, 0xFF, 0xFF, 0x7F].iter().cloned()); assert_eq!(script.as_bytes(), &comp[..]);
+    script = script.push_int(0x7fffffff).unwrap(); comp.extend([4u8, 0xFF, 0xFF, 0xFF, 0x7F].iter().copied()); assert_eq!(script.as_bytes(), &comp[..]);
+    script = script.push_int_unchecked(0x7fffffff); comp.extend([4u8, 0xFF, 0xFF, 0xFF, 0x7F].iter().copied()); assert_eq!(script.as_bytes(), &comp[..]);
 
-    script = script.push_int(-0x7fffffff).unwrap(); comp.extend([4u8, 0xFF, 0xFF, 0xFF, 0xFF].iter().cloned()); assert_eq!(script.as_bytes(), &comp[..]);
-    script = script.push_int_unchecked(-0x7fffffff); comp.extend([4u8, 0xFF, 0xFF, 0xFF, 0xFF].iter().cloned()); assert_eq!(script.as_bytes(), &comp[..]);
+    script = script.push_int(-0x7fffffff).unwrap(); comp.extend([4u8, 0xFF, 0xFF, 0xFF, 0xFF].iter().copied()); assert_eq!(script.as_bytes(), &comp[..]);
+    script = script.push_int_unchecked(-0x7fffffff); comp.extend([4u8, 0xFF, 0xFF, 0xFF, 0xFF].iter().copied()); assert_eq!(script.as_bytes(), &comp[..]);
 
     // keys
     const KEYSTR1: &str = "21032e58afe51f9ed8ad3cc7897f634d881fdbe49a81564629ded8156bebd2ffd1af";
@@ -96,30 +96,30 @@ fn script_buf_push_int() {
     script.push_int_unchecked(4);  comp.push(84u8); assert_eq!(script.as_bytes(), &comp[..]);
     script.push_int_unchecked(-1); comp.push(79u8); assert_eq!(script.as_bytes(), &comp[..]);
     // forced scriptint
-    script.push_int_non_minimal(4); comp.extend([1u8, 4].iter().cloned()); assert_eq!(script.as_bytes(), &comp[..]);
+    script.push_int_non_minimal(4); comp.extend([1u8, 4].iter().copied()); assert_eq!(script.as_bytes(), &comp[..]);
     // big ints
-    script.push_int_unchecked(17); comp.extend([1u8, 17].iter().cloned()); assert_eq!(script.as_bytes(), &comp[..]);
-    script.push_int_unchecked(10000); comp.extend([2u8, 16, 39].iter().cloned()); assert_eq!(script.as_bytes(), &comp[..]);
+    script.push_int_unchecked(17); comp.extend([1u8, 17].iter().copied()); assert_eq!(script.as_bytes(), &comp[..]);
+    script.push_int_unchecked(10000); comp.extend([2u8, 16, 39].iter().copied()); assert_eq!(script.as_bytes(), &comp[..]);
     // notice the sign bit set here, hence the extra zero/128 at the end
-    script.push_int_unchecked(10000000); comp.extend([4u8, 128, 150, 152, 0].iter().cloned()); assert_eq!(script.as_bytes(), &comp[..]);
-    script.push_int_unchecked(-10000000); comp.extend([4u8, 128, 150, 152, 128].iter().cloned()); assert_eq!(script.as_bytes(), &comp[..]);
+    script.push_int_unchecked(10000000); comp.extend([4u8, 128, 150, 152, 0].iter().copied()); assert_eq!(script.as_bytes(), &comp[..]);
+    script.push_int_unchecked(-10000000); comp.extend([4u8, 128, 150, 152, 128].iter().copied()); assert_eq!(script.as_bytes(), &comp[..]);
 
-    script.push_int(0).unwrap(); comp.extend([0u8].iter().cloned()); assert_eq!(script.as_bytes(), &comp[..]);
-    script.push_int_non_minimal(0); comp.extend([0u8].iter().cloned()); assert_eq!(script.as_bytes(), &comp[..]);
+    script.push_int(0).unwrap(); comp.extend(core::iter::once(&0u8).copied()); assert_eq!(script.as_bytes(), &comp[..]);
+    script.push_int_non_minimal(0); comp.extend(core::iter::once(&0u8).copied()); assert_eq!(script.as_bytes(), &comp[..]);
     // OP_1..16
     for n in 1..=16 {
-        script.push_int(n.into()).unwrap();  comp.extend([0x50 + n].iter().cloned()); assert_eq!(script.as_bytes(), &comp[..]);
-        script.push_int_non_minimal(n.into());  comp.extend([1, n].iter().cloned()); assert_eq!(script.as_bytes(), &comp[..]);
+        script.push_int(n.into()).unwrap();  comp.extend(core::iter::once(&(0x50 + n)).copied()); assert_eq!(script.as_bytes(), &comp[..]);
+        script.push_int_non_minimal(n.into());  comp.extend([1, n].iter().copied()); assert_eq!(script.as_bytes(), &comp[..]);
     }
 
-    script.push_int(-1).unwrap(); comp.extend([0x4f].iter().cloned()); assert_eq!(script.as_bytes(), &comp[..]);
-    script.push_int_non_minimal(-1); comp.extend([1, 0x81].iter().cloned()); assert_eq!(script.as_bytes(), &comp[..]);
+    script.push_int(-1).unwrap(); comp.extend(core::iter::once(&0x4f).copied()); assert_eq!(script.as_bytes(), &comp[..]);
+    script.push_int_non_minimal(-1); comp.extend([1, 0x81].iter().copied()); assert_eq!(script.as_bytes(), &comp[..]);
 
-    script.push_int(0x7fffffff).unwrap(); comp.extend([4u8, 0xFF, 0xFF, 0xFF, 0x7F].iter().cloned()); assert_eq!(script.as_bytes(), &comp[..]);
-    script.push_int_unchecked(0x7fffffff); comp.extend([4u8, 0xFF, 0xFF, 0xFF, 0x7F].iter().cloned()); assert_eq!(script.as_bytes(), &comp[..]);
+    script.push_int(0x7fffffff).unwrap(); comp.extend([4u8, 0xFF, 0xFF, 0xFF, 0x7F].iter().copied()); assert_eq!(script.as_bytes(), &comp[..]);
+    script.push_int_unchecked(0x7fffffff); comp.extend([4u8, 0xFF, 0xFF, 0xFF, 0x7F].iter().copied()); assert_eq!(script.as_bytes(), &comp[..]);
 
-    script.push_int(-0x7fffffff).unwrap(); comp.extend([4u8, 0xFF, 0xFF, 0xFF, 0xFF].iter().cloned()); assert_eq!(script.as_bytes(), &comp[..]);
-    script.push_int_unchecked(-0x7fffffff); comp.extend([4u8, 0xFF, 0xFF, 0xFF, 0xFF].iter().cloned()); assert_eq!(script.as_bytes(), &comp[..]);
+    script.push_int(-0x7fffffff).unwrap(); comp.extend([4u8, 0xFF, 0xFF, 0xFF, 0xFF].iter().copied()); assert_eq!(script.as_bytes(), &comp[..]);
+    script.push_int_unchecked(-0x7fffffff); comp.extend([4u8, 0xFF, 0xFF, 0xFF, 0xFF].iter().copied()); assert_eq!(script.as_bytes(), &comp[..]);
 }
 
 #[test]
@@ -854,7 +854,7 @@ fn instruction_push_bytes_lifetime() {
 fn script_extend() {
     fn cmp_scripts(new_script: &Script, orig_script: &[Instruction<'_>]) {
         let mut new_instr = new_script.instructions();
-        let mut orig_instr = orig_script.iter().cloned();
+        let mut orig_instr = orig_script.iter().copied();
         for (new, orig) in new_instr.by_ref().zip(orig_instr.by_ref()) {
             assert_eq!(new.unwrap(), orig);
         }
@@ -868,7 +868,7 @@ fn script_extend() {
         Instruction::Op(OP_EQUALVERIFY),
         Instruction::Op(OP_CHECKSIG),
     ];
-    let new_script = script_5_items.iter().cloned().collect::<ScriptBuf>();
+    let new_script = script_5_items.iter().copied().collect::<ScriptBuf>();
     cmp_scripts(&new_script, &script_5_items);
 
     let script_6_items = [
@@ -879,7 +879,7 @@ fn script_extend() {
         Instruction::Op(OP_CHECKSIG),
         Instruction::Op(OP_NOP),
     ];
-    let new_script = script_6_items.iter().cloned().collect::<ScriptBuf>();
+    let new_script = script_6_items.iter().copied().collect::<ScriptBuf>();
     cmp_scripts(&new_script, &script_6_items);
 
     let script_7_items = [
@@ -890,7 +890,7 @@ fn script_extend() {
         Instruction::Op(OP_CHECKSIG),
         Instruction::Op(OP_NOP),
     ];
-    let new_script = script_7_items.iter().cloned().collect::<ScriptBuf>();
+    let new_script = script_7_items.iter().copied().collect::<ScriptBuf>();
     cmp_scripts(&new_script, &script_7_items);
 }
 
