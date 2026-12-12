@@ -2620,7 +2620,7 @@ mod test {
             NetworkMessage::FeeFilter(FeeFilter::from(FeeRate::from_sat_per_vb_u32(1))),
             NetworkMessage::WtxidRelay,
             NetworkMessage::AddrV2(AddrV2Payload(vec![AddrV2Message {
-                addr: AddrV2::Ipv4(Ipv4Addr::new(127, 0, 0, 1)),
+                addr: AddrV2::Ipv4(Ipv4Addr::LOCALHOST),
                 port: 0,
                 services: ServiceFlags::NONE,
                 time: 0,
