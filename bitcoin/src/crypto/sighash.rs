@@ -256,7 +256,7 @@ where
                 },
             Prevouts::All(prevouts) => prevouts
                 .get(input_index)
-                .map(|x| x.borrow())
+                .map(Borrow::borrow)
                 .ok_or(PrevoutsIndexError::InvalidAllIndex),
         }
     }
