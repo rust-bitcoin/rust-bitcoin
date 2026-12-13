@@ -27,9 +27,17 @@ impl fmt::Debug for SerializedSignature {
 }
 
 impl fmt::Display for SerializedSignature {
-    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        hex::fmt_hex_exact!(f, MAX_LEN, self, hex::Case::Lower)
-    }
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result { fmt::LowerHex::fmt(self, f) }
+}
+
+impl fmt::LowerHex for SerializedSignature {
+    #[inline]
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result { self.fmt_internal(f, hex::Case::Lower) }
+}
+
+impl fmt::UpperHex for SerializedSignature {
+    #[inline]
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result { self.fmt_internal(f, hex::Case::Upper) }
 }
 
 impl PartialEq for SerializedSignature {
@@ -168,6 +176,17 @@ impl SerializedSignature {
     #[inline]
     pub fn write_to<W: Write + ?Sized>(&self, writer: &mut W) -> Result<(), io::Error> {
         writer.write_all(self)
+    }
+
+    fn is_default(&self) -> bool { self.len() != MAX_LEN }
+
+    #[inline]
+    fn fmt_internal(&self, f: &mut fmt::Formatter, case: hex::Case) -> fmt::Result {
+        if self.is_default() {
+            hex::fmt_hex_exact!(f, MAX_LEN - 1, self, case)
+        } else {
+            hex::fmt_hex_exact!(f, MAX_LEN, self, case)
+        }
     }
 }
 
