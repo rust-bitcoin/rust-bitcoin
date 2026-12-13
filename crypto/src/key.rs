@@ -370,17 +370,13 @@ impl fmt::Display for SerializedLegacyPublicKey {
 #[cfg(feature = "hex")]
 impl fmt::LowerHex for SerializedLegacyPublicKey {
     #[inline]
-    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        fmt::LowerHex::fmt(&self.as_hex(), f)
-    }
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result { fmt::LowerHex::fmt(&self.as_hex(), f) }
 }
 
 #[cfg(feature = "hex")]
 impl fmt::UpperHex for SerializedLegacyPublicKey {
     #[inline]
-    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        fmt::UpperHex::fmt(&self.as_hex(), f)
-    }
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result { fmt::UpperHex::fmt(&self.as_hex(), f) }
 }
 
 impl XOnlyPublicKey {
