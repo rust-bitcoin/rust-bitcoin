@@ -918,36 +918,6 @@ hashes::impl_hex_for_newtype!(PubkeyHash, WPubkeyHash);
 #[cfg(feature = "serde")]
 hashes::impl_serde_for_newtype!(PubkeyHash, WPubkeyHash);
 
-impl From<LegacyPublicKey> for PubkeyHash {
-    #[inline]
-    fn from(key: LegacyPublicKey) -> Self { key.pubkey_hash() }
-}
-
-impl From<&LegacyPublicKey> for PubkeyHash {
-    #[inline]
-    fn from(key: &LegacyPublicKey) -> Self { key.pubkey_hash() }
-}
-
-impl From<FullPublicKey> for PubkeyHash {
-    #[inline]
-    fn from(key: FullPublicKey) -> Self { key.pubkey_hash() }
-}
-
-impl From<&FullPublicKey> for PubkeyHash {
-    #[inline]
-    fn from(key: &FullPublicKey) -> Self { key.pubkey_hash() }
-}
-
-impl From<FullPublicKey> for WPubkeyHash {
-    #[inline]
-    fn from(key: FullPublicKey) -> Self { key.wpubkey_hash() }
-}
-
-impl From<&FullPublicKey> for WPubkeyHash {
-    #[inline]
-    fn from(key: &FullPublicKey) -> Self { key.wpubkey_hash() }
-}
-
 impl FullPublicKey {
     /// Returns the Bitcoin 160-bit hash of the public key.
     #[inline]
