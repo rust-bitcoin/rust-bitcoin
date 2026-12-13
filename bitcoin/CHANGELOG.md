@@ -1,5 +1,7 @@
 # unreleased
 
+- Backport: Make `Xpriv` debug formatting redact the private-key field consistently with and without `std` [#7125](https://github.com/rust-bitcoin/rust-bitcoin/pull/7125)
+
 # 0.32.103 - 2026-12-09
 
 - Fix underflow in difficulty adjustment timespan [#7263](https://github.com/rust-bitcoin/rust-bitcoin/pull/7263)
