@@ -464,18 +464,6 @@ impl<V: Validation> PartialEq for Block<V> {
 #[cfg(feature = "alloc")]
 impl<V: Validation> Eq for Block<V> {}
 
-#[cfg(feature = "alloc")]
-impl From<Block> for BlockHash {
-    #[inline]
-    fn from(block: Block) -> Self { block.block_hash() }
-}
-
-#[cfg(feature = "alloc")]
-impl From<&Block> for BlockHash {
-    #[inline]
-    fn from(block: &Block) -> Self { block.block_hash() }
-}
-
 /// Marker that the block passed the checks in [`validate`] or was marked checked with
 /// [`assume_checked`]. This does not imply full consensus validation.
 ///
@@ -921,16 +909,6 @@ impl HeaderDecoder {
             encoding::Decoder6Error::Sixth(e) => HeaderDecoderError::Nonce(e),
         }
     }
-}
-
-impl From<Header> for BlockHash {
-    #[inline]
-    fn from(header: Header) -> Self { header.block_hash() }
-}
-
-impl From<&Header> for BlockHash {
-    #[inline]
-    fn from(header: &Header) -> Self { header.block_hash() }
 }
 
 /// Bitcoin block version number.
@@ -1680,40 +1658,6 @@ mod tests {
             encoding::encode_to_vec(&high_bits).cmp(&encoding::encode_to_vec(&low_bits))
         );
         assert!(high_bits < low_bits);
-    }
-
-    #[test]
-    fn block_hash_from_header() {
-        let header = dummy_header();
-        let block_hash = header.block_hash();
-        assert_eq!(block_hash, BlockHash::from(header));
-    }
-
-    #[test]
-    fn block_hash_from_header_ref() {
-        let header = dummy_header();
-        let block_hash: BlockHash = BlockHash::from(&header);
-        assert_eq!(block_hash, header.block_hash());
-    }
-
-    #[test]
-    #[cfg(feature = "alloc")]
-    fn block_hash_from_block() {
-        let header = dummy_header();
-        let transactions = vec![];
-        let block = Block::new_unchecked(header, transactions);
-        let block_hash: BlockHash = BlockHash::from(block);
-        assert_eq!(block_hash, header.block_hash());
-    }
-
-    #[test]
-    #[cfg(feature = "alloc")]
-    fn block_hash_from_block_ref() {
-        let header = dummy_header();
-        let transactions = vec![];
-        let block = Block::new_unchecked(header, transactions);
-        let block_hash: BlockHash = BlockHash::from(&block);
-        assert_eq!(block_hash, header.block_hash());
     }
 
     #[test]
