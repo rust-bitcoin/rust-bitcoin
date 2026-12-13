@@ -1,3 +1,7 @@
+# unreleased
+
+- Backport: Make `Xpriv` debug formatting redact the private-key field consistently with and without `std` [#7125](https://github.com/rust-bitcoin/rust-bitcoin/pull/7125)
+
 # 0.32.11 - 2026-07-14
 
 - Backport: Make `SendCmpct` idempotent [#6527](https://github.com/rust-bitcoin/rust-bitcoin/pull/6527)
