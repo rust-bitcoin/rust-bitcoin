@@ -280,7 +280,32 @@ mod into_iter {
 
 #[cfg(test)]
 mod tests {
-    use super::{SerializedSignature, MAX_LEN};
+    use hex::FromHex;
+
+    use super::{SerializedSignature, Signature, MAX_LEN};
+
+    const SIG_STRINGS: &[&str] = &[
+        // default sighash type
+        "abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab",
+        // various sighash types
+        "abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab01",
+        "abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab02",
+        "abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab03",
+        "7777777777777777abababababababababababababababababababababababababababababababababababababababababababababababababababababababab81",
+    ];
+
+    #[test]
+    fn serialized_signature_hex() {
+        for &want in SIG_STRINGS {
+            let bytes = Vec::<u8>::from_hex(want).unwrap();
+            let sig = Signature::from_slice(&bytes).unwrap();
+            let ser = sig.serialize();
+
+            assert_eq!(ser.to_string(), want);
+            assert_eq!(format!("{:x}", ser), want);
+            assert_eq!(format!("{:X}", ser), want.to_uppercase());
+        }
+    }
 
     #[test]
     fn iterator_ops_are_homomorphic() {
