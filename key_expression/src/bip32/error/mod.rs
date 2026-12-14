@@ -260,11 +260,12 @@ impl From<Infallible> for MaximumDepthExceededError {
     fn from(never: Infallible) -> Self { match never {} }
 }
 
-#[cfg(feature = "std")]
-impl std::error::Error for MaximumDepthExceededError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        let Self {} = self;
-        None
+internals::impl_std_error! {
+    impl error::Error for MaximumDepthExceededError {
+        fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+            let Self {} = self;
+            None
+        }
     }
 }
 
@@ -285,11 +286,12 @@ impl From<Infallible> for CannotDeriveHardenedChildError {
     fn from(never: Infallible) -> Self { match never {} }
 }
 
-#[cfg(feature = "std")]
-impl std::error::Error for CannotDeriveHardenedChildError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        let Self {} = self;
-        None
+internals::impl_std_error! {
+    impl error::Error for CannotDeriveHardenedChildError {
+        fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+            let Self {} = self;
+            None
+        }
     }
 }
 
@@ -313,12 +315,13 @@ impl From<Infallible> for DeriveXpubError {
     fn from(never: Infallible) -> Self { match never {} }
 }
 
-#[cfg(feature = "std")]
-impl std::error::Error for DeriveXpubError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        match self {
-            Self::CannotDeriveHardenedChild(ref e) => Some(e),
-            Self::MaximumDepthExceeded(ref e) => Some(e),
+internals::impl_std_error! {
+    impl error::Error for DeriveXpubError {
+        fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+            match self {
+                Self::CannotDeriveHardenedChild(ref e) => Some(e),
+                Self::MaximumDepthExceeded(ref e) => Some(e),
+            }
         }
     }
 }
