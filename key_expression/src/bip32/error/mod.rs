@@ -350,11 +350,12 @@ impl From<Infallible> for IndexOutOfRangeError {
     fn from(never: Infallible) -> Self { match never {} }
 }
 
-#[cfg(feature = "std")]
-impl std::error::Error for IndexOutOfRangeError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        let Self { index: _ } = self;
-        None
+internals::impl_std_error! {
+    impl error::Error for IndexOutOfRangeError {
+        fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+            let Self { index: _ } = self;
+            None
+        }
     }
 }
 
@@ -377,12 +378,13 @@ impl From<Infallible> for ParseChildNumberError {
     fn from(never: Infallible) -> Self { match never {} }
 }
 
-#[cfg(feature = "std")]
-impl std::error::Error for ParseChildNumberError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        match *self {
-            Self::IndexOutOfRange(ref e) => Some(e),
-            Self::ParseInt(ref e) => Some(e),
+internals::impl_std_error! {
+    impl error::Error for ParseChildNumberError {
+        fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+            match *self {
+                Self::IndexOutOfRange(ref e) => Some(e),
+                Self::ParseInt(ref e) => Some(e),
+            }
         }
     }
 }
@@ -412,12 +414,13 @@ impl From<Infallible> for ParseRelativeDerivationPathError {
     fn from(never: Infallible) -> Self { match never {} }
 }
 
-#[cfg(feature = "std")]
-impl std::error::Error for ParseRelativeDerivationPathError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        match *self {
-            Self::Child(ref e) => Some(e),
-            Self::EmptyChild | Self::UnexpectedMasterPrefix => None,
+internals::impl_std_error! {
+    impl error::Error for ParseRelativeDerivationPathError {
+        fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+            match *self {
+                Self::Child(ref e) => Some(e),
+                Self::EmptyChild | Self::UnexpectedMasterPrefix => None,
+            }
         }
     }
 }
@@ -449,12 +452,13 @@ impl From<Infallible> for ParseAbsoluteDerivationPathError {
     fn from(never: Infallible) -> Self { match never {} }
 }
 
-#[cfg(feature = "std")]
-impl std::error::Error for ParseAbsoluteDerivationPathError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        match *self {
-            Self::Child(ref e) => Some(e),
-            Self::EmptyChild | Self::MissingMasterPrefix => None,
+internals::impl_std_error! {
+    impl error::Error for ParseAbsoluteDerivationPathError {
+        fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+            match *self {
+                Self::Child(ref e) => Some(e),
+                Self::EmptyChild | Self::MissingMasterPrefix => None,
+            }
         }
     }
 }
