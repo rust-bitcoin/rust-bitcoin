@@ -71,6 +71,7 @@ pub extern crate encoding;
 pub extern crate hashes;
 pub extern crate hex;
 pub extern crate io;
+pub extern crate key_expression;
 pub extern crate primitives;
 pub extern crate secp256k1;
 pub extern crate taproot_primitives;
@@ -179,12 +180,6 @@ pub type PublicKey = LegacyPublicKey;
 // Re-export modules directly from lower level crates
 #[doc(inline)]
 pub use ::key_expression::bip32;
-
-/// Key expressions for output descriptors.
-pub mod key_expression {
-    #[doc(inline)]
-    pub use ::key_expression::{ParsePublicKeyExpressionError, PublicKeyExpression};
-}
 
 #[doc(inline)]
 pub use crate::{
