@@ -161,6 +161,8 @@ The `serde` serialization for `Psbt` has changed.
 
 ## [0.32.102] - 2026-07-06
 
+Adds support for the new `consensus_encoding` traits to all remaining types.
+
 - Backport: Make `SendCmpct` idempotent [#6525](https://github.com/rust-bitcoin/rust-bitcoin/pull/6525)
 - Add `consensus_encoding` to block/compact-block p2p message types [#6457](https://github.com/rust-bitcoin/rust-bitcoin/pull/6457)
 - Add `consensus_encoding` support to types in `bitcoin-primitives` [#6333](https://github.com/rust-bitcoin/rust-bitcoin/pull/6333)
@@ -168,7 +170,7 @@ The `serde` serialization for `Psbt` has changed.
 - Add `consensus_encoding` support to BIP157/158 filter message types [#6444](https://github.com/rust-bitcoin/rust-bitcoin/pull/6444)
 - Use `write!` in `ParseNetwork` and `UnknownAddressType` error displays [#6386](https://github.com/rust-bitcoin/rust-bitcoin/pull/6386)
 
-## [0.32.101] - 2026-06-24
+## [0.32.101] - 2026-06-25
 
 **Bump the MSRV to Rust 1.60.0**
 
@@ -177,21 +179,22 @@ Exposes the new stabilized encoding library through the optional `encoding` feat
 - Remove mutagen [#6337](https://github.com/rust-bitcoin/rust-bitcoin/pull/6337)
 - Use `write!` in `ParseNetwork` and `UnknownAddressType` error displays [#6386](https://github.com/rust-bitcoin/rust-bitcoin/pull/6386)
 - Add `consensus_encoding` to types present in units 1.0 [#6184](https://github.com/rust-bitcoin/rust-bitcoin/pull/6184)
+- Backport: Make `SendCmpct` idempotent [#6525](https://github.com/rust-bitcoin/rust-bitcoin/pull/6525)
+- Revert MSRV bump to 1.60 [#6385](https://github.com/rust-bitcoin/rust-bitcoin/pull/6385)
 
-## [0.32.100] - 2026-05-26 [YANKED]
+## [0.32.100] - 2026-05-25 [YANKED]
 
 > This release was yanked because the MSRV bump to 1.74.0 was too aggressive for some users. See version 0.32.101 for a smaller upgrade to 1.60.0.
 
-**Bump the MSRV to Rust 1.74.0**
-
-Note the version number jump. We jumped to `v0.32.100` when doing the MSRV bump so as to
-leave room for a bunch of security releases up to this number if needed.
-
+- Bump MSRV to Rust 1.74.0 [#6126](https://github.com/rust-bitcoin/rust-bitcoin/pull/6126)
 - Our primary users (BDK and LDK) are at 1.85 already well ahead of `1.74`.
 - We would like to deliver the new sans-IO `consensus_encoding` crate in a point release.
 - The would like to later support ergonomic conversion to other 1.0 types (from `bitcoin-units`, and
   and `bitcoin-primitives`) without forcing the whole ecosystem to upgrade.
 - Opens the door to the possibility of doing releases and then using the semver trick.
+
+Note the version number jump. We jumped to `v0.32.100` when doing the MSRV bump so as to
+leave room for a bunch of security releases up to this number if needed.
 
 ## [0.32.11] - 2026-07-14
 
