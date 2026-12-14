@@ -530,15 +530,16 @@ impl From<Infallible> for PushBytesError {
     fn from(never: Infallible) -> Self { match never {} }
 }
 
-#[cfg(feature = "std")]
-impl std::error::Error for PushBytesError {
-    #[inline]
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        #[cfg(any(target_pointer_width = "16", target_pointer_width = "32"))]
-        let Self { never: _ } = self;
-        #[cfg(not(any(target_pointer_width = "16", target_pointer_width = "32")))]
-        let Self { len: _ } = self;
-        None
+internals::impl_std_error! {
+    impl error::Error for PushBytesError {
+        #[inline]
+        fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+            #[cfg(any(target_pointer_width = "16", target_pointer_width = "32"))]
+            let Self { never: _ } = self;
+            #[cfg(not(any(target_pointer_width = "16", target_pointer_width = "32")))]
+            let Self { len: _ } = self;
+            None
+        }
     }
 }
 

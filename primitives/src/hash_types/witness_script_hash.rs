@@ -107,12 +107,14 @@ impl fmt::Display for WitnessScriptSizeError {
     }
 }
 
-#[cfg(feature = "std")]
-impl std::error::Error for WitnessScriptSizeError {
-    #[inline]
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        let Self { size: _ } = self;
-        None
+#[cfg(feature = "alloc")]
+internals::impl_std_error! {
+    impl error::Error for WitnessScriptSizeError {
+        #[inline]
+        fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+            let Self { size: _ } = self;
+            None
+        }
     }
 }
 

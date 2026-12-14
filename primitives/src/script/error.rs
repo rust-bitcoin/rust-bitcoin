@@ -30,8 +30,9 @@ impl fmt::Display for ScriptBufDecoderError {
     }
 }
 
-#[cfg(feature = "std")]
-impl std::error::Error for ScriptBufDecoderError {
-    #[inline]
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> { Some(&self.0) }
+internals::impl_std_error! {
+    impl error::Error for ScriptBufDecoderError {
+        #[inline]
+        fn source(&self) -> Option<&(dyn error::Error + 'static)> { Some(&self.0) }
+    }
 }

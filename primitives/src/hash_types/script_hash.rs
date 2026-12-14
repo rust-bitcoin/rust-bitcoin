@@ -136,13 +136,15 @@ impl fmt::Display for RedeemScriptError {
     }
 }
 
-#[cfg(feature = "std")]
-impl std::error::Error for RedeemScriptError {
-    #[inline]
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        match self {
-            Self::Size(e) => Some(e),
-            Self::WitnessVersion(_) => None,
+#[cfg(feature = "alloc")]
+internals::impl_std_error! {
+    impl error::Error for RedeemScriptError {
+        #[inline]
+        fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+            match self {
+                Self::Size(e) => Some(e),
+                Self::WitnessVersion(_) => None,
+            }
         }
     }
 }
@@ -176,12 +178,14 @@ impl fmt::Display for RedeemScriptSizeError {
     }
 }
 
-#[cfg(feature = "std")]
-impl std::error::Error for RedeemScriptSizeError {
-    #[inline]
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        let Self { size: _ } = self;
-        None
+#[cfg(feature = "alloc")]
+internals::impl_std_error! {
+    impl error::Error for RedeemScriptSizeError {
+        #[inline]
+        fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+            let Self { size: _ } = self;
+            None
+        }
     }
 }
 
