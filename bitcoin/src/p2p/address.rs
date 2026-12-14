@@ -1033,6 +1033,25 @@ mod test {
         assert_eq!(ip, AddrV2::Unknown(170, vec![]));
     }
 
+    #[cfg(feature = "encoding")]
+    #[test]
+    fn decode_addrv2_encoding_test() {
+        // Invalid IPv6, internal-in-IPv6 prefix (BIP155 NET_INTERNAL, see #6924).
+        let internal = hex!("0210fd6b88c0872400040005000600070008");
+        assert_eq!(
+            encoding::decode_from_slice::<AddrV2>(&internal),
+            Err(encoding::DecodeError::Parse(super::AddrV2DecoderError::InternalInIpv6))
+        );
+
+        // Valid IPv6, unique-local address outside the internal-in-IPv6 prefix.
+        let ula = hex!("0210fc000001000200030004000500060007");
+        let ip: AddrV2 = encoding::decode_from_slice(&ula).unwrap();
+        assert_eq!(
+            ip,
+            AddrV2::Ipv6(Ipv6Addr::from_str("fc00:1:2:3:4:5:6:7").unwrap())
+        );
+    }
+
     #[test]
     fn addrv2message_test() {
         let raw = hex!("0261bc6649019902abab208d79627683fd4804010409090909208d");
