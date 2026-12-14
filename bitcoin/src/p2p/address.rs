@@ -26,6 +26,9 @@ pub struct Address {
 }
 
 const ONION: [u16; 3] = [0xFD87, 0xD87E, 0xEB43];
+// Internal-in-IPv6 prefix (0xFD + sha256("bitcoin")[0:5]), see
+// [BIP-0155](https://github.com/bitcoin/bips/blob/master/bip-0155.mediawiki).
+const INTERNAL_IN_IPV6: [u16; 3] = [0xFD6B, 0x88C0, 0x8724];
 
 impl Address {
     /// Create an address message for a socket
@@ -193,6 +196,11 @@ impl Decodable for AddrV2 {
                 if addr[0..6] == [0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0xFFFF] {
                     return Err(encode::Error::ParseFailed(
                         "IPV4 wrapped address sent with IPv6 network id",
+                    ));
+                }
+                if addr[0..3] == INTERNAL_IN_IPV6 {
+                    return Err(encode::Error::ParseFailed(
+                        "Internal-in-IPV6 address sent with IPv6 network id",
                     ));
                 }
                 AddrV2::Ipv6(Ipv6Addr::new(
@@ -464,6 +472,15 @@ mod test {
 
         // Invalid IPv6, contains embedded TORv2.
         assert!(deserialize::<AddrV2>(&hex!("0210fd87d87eeb430102030405060708090a")).is_err());
+
+        // Invalid IPv6, internal-in-IPv6 prefix (BIP155 NET_INTERNAL, see #6924).
+        let internal = hex!("0210fd6b88c0872400040005000600070008");
+        assert!(deserialize::<AddrV2>(&internal).is_err());
+
+        // Valid IPv6, unique-local address outside the internal-in-IPv6 prefix.
+        let ula = hex!("0210fc000001000200030004000500060007");
+        let ip: AddrV2 = deserialize(&ula).unwrap();
+        assert_eq!(ip, AddrV2::Ipv6(Ipv6Addr::from_str("fc00:1:2:3:4:5:6:7").unwrap()));
 
         // Valid TORv2.
         let ip: AddrV2 = deserialize(&hex!("030af1f2f3f4f5f6f7f8f9fa")).unwrap();
