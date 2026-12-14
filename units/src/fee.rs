@@ -201,6 +201,20 @@ mod tests {
     }
 
     #[test]
+    fn to_fee_rounds_up() {
+        let fee_rate = FeeRate::from_sat_per_vb_u32(1);
+        assert_eq!(fee_rate.to_fee(Weight::from_wu(400)), Amount::from_sat_u32(100));
+        assert_eq!(fee_rate.to_fee(Weight::from_wu(401)), Amount::from_sat_u32(101));
+        assert_eq!(fee_rate.to_fee(Weight::from_wu(404)), Amount::from_sat_u32(101));
+    }
+
+    #[test]
+    fn to_fee_saturates_on_overflow() {
+        assert!(FeeRate::MAX.mul_by_weight(Weight::MAX).is_error());
+        assert_eq!(FeeRate::MAX.to_fee(Weight::MAX), Amount::MAX);
+    }
+
+    #[test]
     fn weight_mul() {
         let weight = Weight::from_vb(10).unwrap();
         let fee: Amount =
