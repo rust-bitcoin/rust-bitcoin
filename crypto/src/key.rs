@@ -2193,11 +2193,12 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for VerifyError {
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-            let Self {} = self;
-            None
+    internals::impl_std_error! {
+        impl error::Error for VerifyError {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+                let Self {} = self;
+                None
+            }
         }
     }
 }
