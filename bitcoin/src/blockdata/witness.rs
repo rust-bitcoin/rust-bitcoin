@@ -940,7 +940,7 @@ impl<'de> serde::Deserialize<'de> for Witness {
     {
         struct Visitor; // Human-readable visitor.
         impl<'de> serde::de::Visitor<'de> for Visitor {
-            type Value = Witness;
+            type Value = Vec<Vec<u8>>;
 
             fn expecting(&self, f: &mut core::fmt::Formatter) -> core::fmt::Result {
                 write!(f, "a sequence of hex arrays")
@@ -976,14 +976,22 @@ impl<'de> serde::Deserialize<'de> for Witness {
                     })?;
                     ret.push(vec);
                 }
-                Ok(Witness::from_slice(&ret))
+                Ok(ret)
             }
         }
 
-        if deserializer.is_human_readable() {
+        let vec = if deserializer.is_human_readable() {
             deserializer.deserialize_seq(Visitor)
         } else {
-            let vec: Vec<Vec<u8>> = serde::Deserialize::deserialize(deserializer)?;
+            serde::Deserialize::deserialize(deserializer)
+        }?;
+        let total_length = vec.iter().fold(0usize, |total, elem| total.saturating_add(elem.len()));
+        if total_length > MAX_VEC_SIZE {
+            Err(serde::de::Error::invalid_length(
+                total_length,
+                &"a sequence of witness elements less than u32::MAX bytes in total length",
+            ))
+        } else {
             Ok(Witness::from_slice(&vec))
         }
     }
