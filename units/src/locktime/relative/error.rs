@@ -43,9 +43,9 @@ internals::impl_std_error! {
     }
 }
 
-/// Error returned when [`is_satisfied_by`] fails.
+/// Error returned when [`is_satisfied_in_next_block`] fails.
 ///
-/// [`is_satisfied_by`]: super::LockTime::is_satisfied_by
+/// [`is_satisfied_in_next_block`]: super::LockTime::is_satisfied_in_next_block
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub enum IsSatisfiedByError {
     /// Error when attempting to satisfy lock by block count.
@@ -81,9 +81,9 @@ internals::impl_std_error! {
     }
 }
 
-/// Error returned when [`is_satisfied_by_height`] fails.
+/// Error returned when [`is_satisfied_in_next_block_by_height`] fails.
 ///
-/// [`is_satisfied_by_height`]: super::LockTime::is_satisfied_by_height
+/// [`is_satisfied_in_next_block_by_height`]: super::LockTime::is_satisfied_in_next_block_by_height
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum IsSatisfiedByHeightError {
     /// Satisfaction of the lock count value failed.
@@ -119,9 +119,9 @@ internals::impl_std_error! {
     }
 }
 
-/// Error returned when [`is_satisfied_by_height`] fails with a block time.
+/// Error returned when [`is_satisfied_in_next_block_by_height`] fails with a block time.
 ///
-/// [`is_satisfied_by_height`]: super::LockTime::is_satisfied_by_height
+/// [`is_satisfied_in_next_block_by_height`]: super::LockTime::is_satisfied_in_next_block_by_height
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct IncompatibleHeightError(pub(crate) NumberOf512Seconds);
 
@@ -151,9 +151,9 @@ internals::impl_std_error! {
     }
 }
 
-/// Error returned when [`is_satisfied_by_time`] fails.
+/// Error returned when [`is_satisfied_in_next_block_by_mtp`] fails.
 ///
-/// [`is_satisfied_by_time`]: super::LockTime::is_satisfied_by_time
+/// [`is_satisfied_in_next_block_by_mtp`]: super::LockTime::is_satisfied_in_next_block_by_mtp
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum IsSatisfiedByTimeError {
     /// Satisfaction of the lock time value failed.
@@ -189,9 +189,9 @@ internals::impl_std_error! {
     }
 }
 
-/// Error returned when [`is_satisfied_by_time`] fails with a block count.
+/// Error returned when [`is_satisfied_in_next_block_by_mtp`] fails with a block count.
 ///
-/// [`is_satisfied_by_time`]: super::LockTime::is_satisfied_by_time
+/// [`is_satisfied_in_next_block_by_mtp`]: super::LockTime::is_satisfied_in_next_block_by_mtp
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct IncompatibleTimeError(pub(crate) NumberOfBlocks);
 
@@ -256,9 +256,9 @@ internals::impl_std_error! {
     }
 }
 
-/// Error returned when [`is_satisfied_by`] is incorrectly called.
+/// Error returned when [`is_satisfied_in_next_block`] is incorrectly called.
 ///
-/// [`is_satisfied_by`]: super::NumberOfBlocks::is_satisfied_by
+/// [`is_satisfied_in_next_block`]: super::NumberOfBlocks::is_satisfied_in_next_block
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct InvalidHeightError {
     /// The `chain_tip` argument.
@@ -275,7 +275,7 @@ impl From<Infallible> for InvalidHeightError {
 impl fmt::Display for InvalidHeightError {
     #[inline]
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        write!(f, "is_satisfied_by arguments invalid (probably the wrong way around) chain_tip: {} utxo_mined_at: {}", self.chain_tip, self.utxo_mined_at
+        write!(f, "is_satisfied_in_next_block arguments invalid (probably the wrong way around) chain_tip: {} utxo_mined_at: {}", self.chain_tip, self.utxo_mined_at
         )
     }
 }
@@ -290,9 +290,9 @@ internals::impl_std_error! {
     }
 }
 
-/// Error returned when [`is_satisfied_by`] is incorrectly called.
+/// Error returned when [`is_satisfied_in_next_block`] is incorrectly called.
 ///
-/// [`is_satisfied_by`]: super::NumberOf512Seconds::is_satisfied_by
+/// [`is_satisfied_in_next_block`]: super::NumberOf512Seconds::is_satisfied_in_next_block
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct InvalidTimeError {
     /// The `chain_tip` argument.
@@ -309,7 +309,7 @@ impl From<Infallible> for InvalidTimeError {
 impl fmt::Display for InvalidTimeError {
     #[inline]
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        write!(f, "is_satisfied_by arguments invalid (probably the wrong way around) chain_tip: {} utxo_prev_block_mtp: {}", self.chain_tip, self.utxo_prev_block_mtp
+        write!(f, "is_satisfied_in_next_block arguments invalid (probably the wrong way around) chain_tip: {} utxo_prev_block_mtp: {}", self.chain_tip, self.utxo_prev_block_mtp
         )
     }
 }
@@ -354,19 +354,20 @@ mod tests {
         #[cfg(feature = "std")]
         assert!(e.source().is_none());
 
-        // InvalidHeightError - is_satisfied_by with invalid args
+        // InvalidHeightError - is_satisfied_in_next_block with invalid args
         let blocks = NumberOfBlocks::from_count(10);
         let e = blocks
-            .is_satisfied_by(BlockHeight::from_u32(5), Some(BlockHeight::from_u32(10)))
+            .is_satisfied_in_next_block(BlockHeight::from_u32(5), Some(BlockHeight::from_u32(10)))
             .unwrap_err();
         assert!(!e.to_string().is_empty());
         #[cfg(feature = "std")]
         assert!(e.source().is_none());
 
-        // InvalidTimeError - is_satisfied_by with invalid args
+        // InvalidTimeError - is_satisfied_in_next_block with invalid args
         let time = NumberOf512Seconds::from_512_second_intervals(10);
-        let e =
-            time.is_satisfied_by(BlockMtp::from_u32(5), Some(BlockMtp::from_u32(10))).unwrap_err();
+        let e = time
+            .is_satisfied_in_next_block(BlockMtp::from_u32(5), Some(BlockMtp::from_u32(10)))
+            .unwrap_err();
         assert!(!e.to_string().is_empty());
         #[cfg(feature = "std")]
         assert!(e.source().is_none());
@@ -379,7 +380,7 @@ mod tests {
         // Error when chain_tip < utxo_mined_at (args wrong way around)
         // blocks type
         let e = height_lock
-            .is_satisfied_by(
+            .is_satisfied_in_next_block(
                 BlockHeight::from_u32(5),
                 BlockMtp::ZERO,
                 Some(BlockHeight::from_u32(10)),
@@ -391,7 +392,7 @@ mod tests {
         assert!(e.source().is_some());
         // time type
         let e = time_lock
-            .is_satisfied_by(
+            .is_satisfied_in_next_block(
                 BlockHeight::ZERO,
                 BlockMtp::from_u32(5),
                 Some(BlockHeight::ZERO),
@@ -405,14 +406,20 @@ mod tests {
         // IsSatisfiedByHeightError
         // Incompatible type
         let e = time_lock
-            .is_satisfied_by_height(BlockHeight::from_u32(5), Some(BlockHeight::from_u32(10)))
+            .is_satisfied_in_next_block_by_height(
+                BlockHeight::from_u32(5),
+                Some(BlockHeight::from_u32(10)),
+            )
             .unwrap_err();
         assert!(!e.to_string().is_empty());
         #[cfg(feature = "std")]
         assert!(e.source().is_some());
         // Satisfaction type
         let e = height_lock
-            .is_satisfied_by_height(BlockHeight::from_u32(5), Some(BlockHeight::from_u32(10)))
+            .is_satisfied_in_next_block_by_height(
+                BlockHeight::from_u32(5),
+                Some(BlockHeight::from_u32(10)),
+            )
             .unwrap_err();
         assert!(!e.to_string().is_empty());
         #[cfg(feature = "std")]
@@ -421,14 +428,14 @@ mod tests {
         // IsSatisfiedByTimeError
         // Incompatible type
         let e = height_lock
-            .is_satisfied_by_time(BlockMtp::from_u32(5), Some(BlockMtp::from_u32(10)))
+            .is_satisfied_in_next_block_by_mtp(BlockMtp::from_u32(5), Some(BlockMtp::from_u32(10)))
             .unwrap_err();
         assert!(!e.to_string().is_empty());
         #[cfg(feature = "std")]
         assert!(e.source().is_some());
         // Satisfaction type
         let e = time_lock
-            .is_satisfied_by_time(BlockMtp::from_u32(5), Some(BlockMtp::from_u32(10)))
+            .is_satisfied_in_next_block_by_mtp(BlockMtp::from_u32(5), Some(BlockMtp::from_u32(10)))
             .unwrap_err();
         assert!(!e.to_string().is_empty());
         #[cfg(feature = "std")]
