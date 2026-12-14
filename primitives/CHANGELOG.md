@@ -190,7 +190,7 @@ Enjoy!
   `bitcoin-primitives`. The name on crates.io was generously transferred to us.
 
 [Unreleased]: https://github.com/rust-bitcoin/rust-bitcoin/compare/bitcoin-primitives-0.104.0...HEAD
-[0.104.0]: https://github.com/rust-bitcoin/rust-bitcoin/compare/primitives-0.103.0...bitcoin-primitives-0.104.0
-[0.103.0]: https://github.com/rust-bitcoin/rust-bitcoin/compare/primitives-0.102.0...bitcoin-primitives-0.103.0
-[0.102.0]: https://github.com/rust-bitcoin/rust-bitcoin/compare/primitives-0.101.0...bitcoin-primitives-0.102.0
-[0.101.0]: https://github.com/rust-bitcoin/rust-bitcoin/compare/primitives-0.100.0...primitives-0.101.0
+[0.104.0]: https://github.com/rust-bitcoin/rust-bitcoin/compare/bitcoin-primitives-0.103.0...bitcoin-primitives-0.104.0
+[0.103.0]: https://github.com/rust-bitcoin/rust-bitcoin/compare/bitcoin-primitives-0.102.0...bitcoin-primitives-0.103.0
+[0.102.0]: https://github.com/rust-bitcoin/rust-bitcoin/compare/bitcoin-primitives-0.101.0...bitcoin-primitives-0.102.0
+[0.101.0]: https://github.com/rust-bitcoin/rust-bitcoin/compare/bitcoin-primitives-0.100.0...bitcoin-primitives-0.101.0

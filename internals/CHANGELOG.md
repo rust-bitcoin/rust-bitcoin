@@ -107,7 +107,7 @@ For previous development history see the original
 [0.6.0]: https://github.com/rust-bitcoin/rust-bitcoin/compare/bitcoin-internals-0.5.0...bitcoin-internals-0.6.0
 [0.5.0]: https://github.com/rust-bitcoin/rust-bitcoin/compare/bitcoin-internals-0.4.2...bitcoin-internals-0.5.0
 [0.4.2]: https://github.com/rust-bitcoin/rust-bitcoin/compare/bitcoin-internals-0.4.1...bitcoin-internals-0.4.2
-[0.4.1]: https://github.com/rust-bitcoin/rust-bitcoin/compare/internals-0.4.0...bitcoin-internals-0.4.1
-[0.4.0]: https://github.com/rust-bitcoin/rust-bitcoin/compare/internals-0.3.0...internals-0.4.0
-[0.3.0]: https://github.com/rust-bitcoin/rust-bitcoin/compare/bitcoin-internals-0.2.1...internals-0.3.0
+[0.4.1]: https://github.com/rust-bitcoin/rust-bitcoin/compare/bitcoin-internals-0.4.0...bitcoin-internals-0.4.1
+[0.4.0]: https://github.com/rust-bitcoin/rust-bitcoin/compare/bitcoin-internals-0.3.0...bitcoin-internals-0.4.0
+[0.3.0]: https://github.com/rust-bitcoin/rust-bitcoin/compare/bitcoin-internals-0.2.1...bitcoin-internals-0.3.0
 [0.2.1]: https://github.com/rust-bitcoin/rust-bitcoin/compare/bitcoin-internals-0.2.0...bitcoin-internals-0.2.1
