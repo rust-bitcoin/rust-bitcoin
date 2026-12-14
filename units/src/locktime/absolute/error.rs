@@ -440,14 +440,14 @@ mod tests {
 
         // IncompatibleHeightError - satisfy time lock with height
         let time_lock = LockTime::from_mtp(MedianTimePast::MIN.to_u32()).unwrap();
-        let e = time_lock.is_satisfied_by_height(Height::MIN).unwrap_err();
+        let e = time_lock.is_satisfied_in_next_block_by_height(Height::MIN).unwrap_err();
         assert!(!e.to_string().is_empty());
         #[cfg(feature = "std")]
         assert!(e.source().is_none());
 
         // IncompatibleTimeError - satisfy height lock with time
         let height_lock = LockTime::from_height(Height::MIN.to_u32()).unwrap();
-        let e = height_lock.is_satisfied_by_time(MedianTimePast::MIN).unwrap_err();
+        let e = height_lock.is_satisfied_in_next_block_by_mtp(MedianTimePast::MIN).unwrap_err();
         assert!(!e.to_string().is_empty());
         #[cfg(feature = "std")]
         assert!(e.source().is_none());
