@@ -57,12 +57,18 @@ pub struct VersionMessage {
     pub start_height: i32,
     /// Whether the receiving peer should relay messages to the sender; used
     /// if the sender is bandwidth-limited and would like to support bloom
-    /// filtering. Defaults to false.
+    /// filtering.
+    ///
+    /// When this field is omitted from the wire encoding, the decoder defaults
+    /// it to `true`, matching Bitcoin Core and the text of BIP-0037.
+    ///
+    /// [`VersionMessage::new`] defaults this to `true`, but it is a public
+    /// field and callers may override it.
     pub relay: bool,
 }
 
 impl VersionMessage {
-    /// Constructs a new `version` message with `relay` set to false
+    /// Constructs a new `version` message with `relay` set to true
     #[allow(clippy::too_many_arguments)]
     pub fn new(
         version: ProtocolVersion,
@@ -83,7 +89,7 @@ impl VersionMessage {
             nonce,
             user_agent,
             start_height,
-            relay: false,
+            relay: true,
         }
     }
 }
