@@ -69,8 +69,7 @@ hash_newtype! {
 }
 
 /// Extended private key
-#[derive(Copy, Clone, PartialEq, Eq)]
-#[cfg_attr(feature = "std", derive(Debug))]
+#[derive(Copy, Clone, PartialEq, Eq, Debug)]
 pub struct Xpriv {
     /// The network this key is to be used on
     pub network: NetworkKind,
@@ -87,20 +86,6 @@ pub struct Xpriv {
 }
 #[cfg(feature = "serde")]
 crate::serde_utils::serde_string_impl!(Xpriv, "a BIP-32 extended private key");
-
-#[cfg(not(feature = "std"))]
-impl fmt::Debug for Xpriv {
-    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        f.debug_struct("Xpriv")
-            .field("network", &self.network)
-            .field("depth", &self.depth)
-            .field("parent_fingerprint", &self.parent_fingerprint)
-            .field("child_number", &self.child_number)
-            .field("chain_code", &self.chain_code)
-            .field("private_key", &"[SecretKey]")
-            .finish()
-    }
-}
 
 /// Extended public key
 #[derive(Copy, Clone, PartialEq, Eq, Debug, PartialOrd, Ord, Hash)]
@@ -923,6 +908,23 @@ mod tests {
 
     use super::ChildNumber::{Hardened, Normal};
     use super::*;
+
+    #[test]
+    fn xpriv_debug_redacts_private_key() {
+        let xpriv = Xpriv {
+            network: NetworkKind::Main,
+            depth: 0,
+            parent_fingerprint: Fingerprint::default(),
+            child_number: ChildNumber::Normal { index: 0 },
+            private_key: secp256k1::SecretKey::from_slice(&[1; 32]).unwrap(),
+            chain_code: ChainCode::from([3; 32]),
+        };
+        assert!(format!("{:?}", xpriv).contains("SecretKey(#"));
+
+        let other_metadata = Xpriv { depth: 1, ..xpriv };
+        assert_ne!(format!("{:?}", xpriv), format!("{:?}", other_metadata));
+        assert_ne!(format!("{:#?}", xpriv), format!("{:#?}", other_metadata));
+    }
 
     #[test]
     fn test_parse_derivation_path() {
