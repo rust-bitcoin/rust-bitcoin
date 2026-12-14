@@ -169,10 +169,11 @@ impl fmt::Display for UnknownXkeyVersionError {
     }
 }
 
-#[cfg(feature = "std")]
-impl std::error::Error for UnknownXkeyVersionError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        let Self { version: _ } = self;
-        None
+internals::impl_std_error! {
+    impl error::Error for UnknownXkeyVersionError {
+        fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+            let Self { version: _ } = self;
+            None
+        }
     }
 }

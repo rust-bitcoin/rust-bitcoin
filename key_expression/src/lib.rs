@@ -6,6 +6,7 @@
 //! derivation.
 
 #![no_std]
+#![cfg_attr(docsrs, feature(doc_cfg, cfg_version))]
 // Experimental features we need.
 #![doc(test(attr(warn(unused))))]
 // Coding conventions.

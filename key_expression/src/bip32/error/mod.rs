@@ -32,12 +32,13 @@ impl From<Infallible> for InvalidXkeyPartsError {
     fn from(never: Infallible) -> Self { match never {} }
 }
 
-#[cfg(feature = "std")]
-impl std::error::Error for InvalidXkeyPartsError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        match self {
-            Self::NonZeroParentFingerprintForMasterKey(_) => None,
-            Self::NonZeroChildNumberForMasterKey(_) => None,
+internals::impl_std_error! {
+    impl error::Error for InvalidXkeyPartsError {
+        fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+            match self {
+                Self::NonZeroParentFingerprintForMasterKey(_) => None,
+                Self::NonZeroChildNumberForMasterKey(_) => None,
+            }
         }
     }
 }
@@ -69,13 +70,14 @@ impl From<Infallible> for XkeyDecodeError {
     fn from(never: Infallible) -> Self { match never {} }
 }
 
-#[cfg(feature = "std")]
-impl std::error::Error for XkeyDecodeError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        match self {
-            Self::WrongExtendedKeyLength(_) => None,
-            Self::NonZeroParentFingerprintForMasterKey => None,
-            Self::NonZeroChildNumberForMasterKey => None,
+internals::impl_std_error! {
+    impl error::Error for XkeyDecodeError {
+        fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+            match self {
+                Self::WrongExtendedKeyLength(_) => None,
+                Self::NonZeroParentFingerprintForMasterKey => None,
+                Self::NonZeroChildNumberForMasterKey => None,
+            }
         }
     }
 }
