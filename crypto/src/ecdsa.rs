@@ -350,14 +350,15 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for DecodeError {
-        #[inline]
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-            match self {
-                Self::InvalidDer(ref e) => Some(e),
-                Self::SighashType(ref e) => Some(e),
-                Self::EmptySignature => None,
+    internals::impl_std_error! {
+        impl error::Error for DecodeError {
+            #[inline]
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+                match self {
+                    Self::InvalidDer(ref e) => Some(e),
+                    Self::SighashType(ref e) => Some(e),
+                    Self::EmptySignature => None,
+                }
             }
         }
     }
@@ -377,12 +378,13 @@ pub mod error {
         fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result { write!(f, "invalid DER encoding") }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for InvalidDerError {
-        #[inline]
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-            let Self {} = self;
-            None
+    internals::impl_std_error! {
+        impl error::Error for InvalidDerError {
+            #[inline]
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+                let Self {} = self;
+                None
+            }
         }
     }
 
