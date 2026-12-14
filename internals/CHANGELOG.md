@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [0.8.3] - 2026-12-09
+
+- Introduce shared visitor helpers for `serde` `Deserialize` impls [#7280](https://github.com/rust-bitcoin/rust-bitcoin/pull/7280)
+- Impl `error::Error` on Rust 1.81+ [#7227](https://github.com/rust-bitcoin/rust-bitcoin/pull/7227)
+
 ## [0.8.2] - 2026-10-30
 
 - Reject plus sign in `U256` and hex integer strings [#6974](https://github.com/rust-bitcoin/rust-bitcoin/pull/6974)
@@ -99,7 +104,8 @@ Split this crate out from the [rust-bitcoin](https://github.com/rust-bitcoin/rus
 For previous development history see the original
 [CHANGELOG](https://github.com/rust-bitcoin/rust-bitcoin/blob/master/bitcoin/CHANGELOG.md) file.
 
-[Unreleased]: https://github.com/rust-bitcoin/rust-bitcoin/compare/bitcoin-internals-0.8.2...HEAD
+[Unreleased]: https://github.com/rust-bitcoin/rust-bitcoin/compare/bitcoin-internals-0.8.3...HEAD
+[0.8.3]: https://github.com/rust-bitcoin/rust-bitcoin/compare/bitcoin-internals-0.8.2...bitcoin-internals-0.8.3
 [0.8.2]: https://github.com/rust-bitcoin/rust-bitcoin/compare/bitcoin-internals-0.8.1...bitcoin-internals-0.8.2
 [0.8.1]: https://github.com/rust-bitcoin/rust-bitcoin/compare/bitcoin-internals-0.8.0...bitcoin-internals-0.8.1
 [0.8.0]: https://github.com/rust-bitcoin/rust-bitcoin/compare/bitcoin-internals-0.7.0...bitcoin-internals-0.8.0
