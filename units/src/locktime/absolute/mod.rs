@@ -625,7 +625,13 @@ impl<'de> Deserialize<'de> for Height {
     where
         D: Deserializer<'de>,
     {
-        Self::from_u32(u32::deserialize(d)?).map_err(serde::de::Error::custom)
+        let val = u32::deserialize(d)?;
+        Self::from_u32(val).map_err(|_| {
+            serde::de::Error::invalid_value(
+                serde::de::Unexpected::Unsigned(val.into()),
+                &"a non-negative integer up to 499,999,999",
+            )
+        })
     }
 }
 
@@ -778,7 +784,13 @@ impl<'de> Deserialize<'de> for MedianTimePast {
     where
         D: Deserializer<'de>,
     {
-        Self::from_u32(u32::deserialize(d)?).map_err(serde::de::Error::custom)
+        let val = u32::deserialize(d)?;
+        Self::from_u32(val).map_err(|_| {
+            serde::de::Error::invalid_value(
+                serde::de::Unexpected::Unsigned(val.into()),
+                &"a non-negative integer from 500M to 4,294,967,295",
+            )
+        })
     }
 }
 
