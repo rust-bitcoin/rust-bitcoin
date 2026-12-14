@@ -484,11 +484,12 @@ impl From<Infallible> for InvalidSeedLengthError {
     fn from(never: Infallible) -> Self { match never {} }
 }
 
-#[cfg(feature = "std")]
-impl std::error::Error for InvalidSeedLengthError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        let Self { length: _ } = self;
-        None
+internals::impl_std_error! {
+    impl error::Error for InvalidSeedLengthError {
+        fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+            let Self { length: _ } = self;
+            None
+        }
     }
 }
 
