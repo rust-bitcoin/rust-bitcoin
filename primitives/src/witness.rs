@@ -804,8 +804,7 @@ impl<'a> DoubleEndedIterator for Iter<'a> {
             .expect("cursor for valid index is always present");
         let mut slice = &self.inner[index..]; // Start of element.
         let element_len = decode_unchecked(&mut slice);
-        let end = cast_to_usize_if_valid(element_len)
-            .expect("element length is valid");
+        let end = cast_to_usize_if_valid(element_len).expect("element length is valid");
         self.inner = &self.inner[..self.inner.len() - 4];
         Some(&slice[..end])
     }

@@ -1174,8 +1174,7 @@ impl<'de> Deserialize<'de> for OutPoint {
         if deserializer.is_human_readable() {
             use internals::serde::HexVisitor;
 
-            deserializer
-                .deserialize_str(HexVisitor::<Self>::new("a string in format 'txid:vout'"))
+            deserializer.deserialize_str(HexVisitor::<Self>::new("a string in format 'txid:vout'"))
         } else {
             struct OutPointVisitor;
 
