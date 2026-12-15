@@ -2841,7 +2841,7 @@ mod test {
             );
             assert_eq!(version_msg.timestamp, 1_548_554_224);
             assert_eq!(version_msg.nonce, 13_952_548_347_456_104_954);
-            assert_eq!(version_msg.user_agent.to_string(), "/Satoshi:0.17.1/");
+            assert_eq!(version_msg.user_agent.to_sanitized_string(), "/Satoshi:0.17.1/");
             assert_eq!(version_msg.start_height, 560_275);
             assert!(version_msg.relay);
         } else {
@@ -2879,7 +2879,7 @@ mod test {
             );
             assert_eq!(version_msg.timestamp, 1_548_554_224);
             assert_eq!(version_msg.nonce, 13_952_548_347_456_104_954);
-            assert_eq!(version_msg.user_agent.to_string(), "/Satoshi:0.17.1/");
+            assert_eq!(version_msg.user_agent.to_sanitized_string(), "/Satoshi:0.17.1/");
             assert_eq!(version_msg.start_height, 560_275);
             assert!(version_msg.relay);
         } else {
@@ -2925,7 +2925,7 @@ mod test {
             );
             assert_eq!(version_msg.timestamp, 1_548_554_224);
             assert_eq!(version_msg.nonce, 13_952_548_347_456_104_954);
-            assert_eq!(version_msg.user_agent.to_string(), "/Satoshi:0.17.1/");
+            assert_eq!(version_msg.user_agent.to_sanitized_string(), "/Satoshi:0.17.1/");
             assert_eq!(version_msg.start_height, 560_275);
             assert!(version_msg.relay);
         } else {
