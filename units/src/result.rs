@@ -51,7 +51,7 @@ pub use self::error::NumOpError;
 /// let _change = (a1 + a2 - spend - fee).unwrap();
 /// // `NumOpResult` also implements `expect`.
 /// let _change = (a1 + a2 - spend - fee).expect("we know values don't overflow");
-/// # Ok::<_, amount::OutOfRangeError>(())
+/// # Ok::<_, amount::TooHighError>(())
 /// ```
 ///
 /// ### Failure in chained operations

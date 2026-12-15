@@ -122,57 +122,35 @@ internals::impl_std_error! {
     }
 }
 
-/// Error returned when a parsed amount is too big or too small.
+/// Error returned when an amount is outside the range of its type.
 #[derive(Debug, Clone, Eq, PartialEq)]
-pub struct OutOfRangeError {
-    pub(super) is_signed: bool,
-    pub(super) is_greater_than_max: bool,
+pub enum OutOfRangeError {
+    /// The amount is greater than the maximum of its type.
+    TooHigh(TooHighError),
+    /// The amount is less than the minimum of its type.
+    TooLow(TooLowError),
 }
 
 impl OutOfRangeError {
-    /// Returns the minimum value of the type that was attempted to be parsed.
-    fn lower_bound(&self) -> SignedAmount {
-        if self.is_signed() {
-            SignedAmount::MIN
-        } else {
-            SignedAmount::ZERO
-        }
-    }
-
-    /// Returns `true` if the type that was attempted to be parsed is signed (`SignedAmount`).
-    ///
-    /// This can be used to hint to users to enter non-negative values specifically.
-    pub fn is_signed(&self) -> bool { self.is_signed }
-
     /// Returns `true` if the input value was larger than the maximum allowed value.
     #[inline]
-    pub fn is_above_max(&self) -> bool { self.is_greater_than_max }
+    pub fn is_above_max(&self) -> bool { matches!(self, Self::TooHigh(_)) }
 
     /// Returns `true` if the input value was smaller than the minimum allowed value.
     #[inline]
-    pub fn is_below_min(&self) -> bool { !self.is_greater_than_max }
-
-    #[cfg(test)]
-    #[inline]
-    pub(crate) fn too_big(is_signed: bool) -> Self { Self { is_signed, is_greater_than_max: true } }
-
-    #[cfg(test)]
-    #[inline]
-    pub(crate) fn too_small() -> Self {
-        Self {
-            // implied - negative() is used for the other
-            is_signed: true,
-            is_greater_than_max: false,
-        }
-    }
+    pub fn is_below_min(&self) -> bool { matches!(self, Self::TooLow(_)) }
 
     #[inline]
-    pub(crate) fn negative() -> Self {
-        Self {
-            // implied - too_small() is used for the other
-            is_signed: false,
-            is_greater_than_max: false,
-        }
+    pub(crate) const fn too_big() -> Self { Self::TooHigh(TooHighError) }
+
+    /// Below the minimum of `SignedAmount`.
+    #[inline]
+    pub(crate) const fn signed_too_small() -> Self { Self::TooLow(TooLowError { is_signed: true }) }
+
+    /// Below the minimum of `Amount`.
+    #[inline]
+    pub(crate) const fn unsigned_too_small() -> Self {
+        Self::TooLow(TooLowError { is_signed: false })
     }
 }
 
@@ -181,13 +159,24 @@ impl From<Infallible> for OutOfRangeError {
     fn from(never: Infallible) -> Self { match never {} }
 }
 
+impl From<TooHighError> for OutOfRangeError {
+    #[inline]
+    fn from(e: TooHighError) -> Self { Self::TooHigh(e) }
+}
+
+impl From<TooLowError> for OutOfRangeError {
+    #[inline]
+    fn from(e: TooLowError) -> Self { Self::TooLow(e) }
+}
+
 impl fmt::Display for OutOfRangeError {
     #[inline]
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        if self.is_greater_than_max {
-            write!(f, "the amount is greater than {}", SignedAmount::MAX)
-        } else {
-            write!(f, "the amount is less than {}", self.lower_bound())
+        // Print the inner message as is. A `write_err!` prefix would only repeat it,
+        // which is also why `source` returns `None`.
+        match *self {
+            Self::TooHigh(ref e) => fmt::Display::fmt(e, f),
+            Self::TooLow(ref e) => fmt::Display::fmt(e, f),
         }
     }
 }
@@ -196,7 +185,70 @@ internals::impl_std_error! {
     impl error::Error for OutOfRangeError {
         #[inline]
         fn source(&self) -> Option<&(dyn error::Error + 'static)> {
-            let Self { is_signed: _, is_greater_than_max: _ } = self;
+            match *self {
+                Self::TooHigh(_) => None,
+                Self::TooLow(_) => None,
+            }
+        }
+    }
+}
+
+/// Error returned when an amount is greater than the maximum of its type.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct TooHighError;
+
+impl From<Infallible> for TooHighError {
+    #[inline]
+    fn from(never: Infallible) -> Self { match never {} }
+}
+
+impl fmt::Display for TooHighError {
+    #[inline]
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(f, "the amount is greater than {}", SignedAmount::MAX)
+    }
+}
+
+internals::impl_std_error! {
+    impl error::Error for TooHighError {
+        #[inline]
+        fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+            let Self {} = self;
+            None
+        }
+    }
+}
+
+/// Error returned when an amount is less than the minimum of its type.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TooLowError {
+    pub(super) is_signed: bool,
+}
+
+impl TooLowError {
+    /// Returns `true` if the type being parsed or converted into is signed (`SignedAmount`).
+    pub fn is_signed(&self) -> bool { self.is_signed }
+}
+
+impl From<Infallible> for TooLowError {
+    #[inline]
+    fn from(never: Infallible) -> Self { match never {} }
+}
+
+impl fmt::Display for TooLowError {
+    #[inline]
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        let min = if self.is_signed { SignedAmount::MIN } else { SignedAmount::ZERO };
+        write!(f, "the amount is less than {}", min)
+    }
+}
+
+internals::impl_std_error! {
+    impl error::Error for TooLowError {
+        #[inline]
+        fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+            let Self { is_signed: _ } = self;
             None
         }
     }
@@ -499,13 +551,11 @@ impl AmountDecoderError {
         Self(AmountDecoderErrorInner::UnexpectedEof(e))
     }
 
-    /// Constructs an out of range ([`Amount::from_sat`]) error.
+    /// Constructs a too high ([`Amount::from_sat`]) error.
     ///
     /// [`Amount::from_sat`]: super::Amount::from_sat
     #[inline]
-    pub(super) fn out_of_range(e: OutOfRangeError) -> Self {
-        Self(AmountDecoderErrorInner::OutOfRange(e))
-    }
+    pub(super) fn too_high(e: TooHighError) -> Self { Self(AmountDecoderErrorInner::TooHigh(e)) }
 }
 
 #[cfg(feature = "encoding")]
@@ -514,7 +564,7 @@ pub(super) enum AmountDecoderErrorInner {
     /// Not enough bytes given to decoder.
     UnexpectedEof(encoding::UnexpectedEofError),
     /// Decoded amount is too big.
-    OutOfRange(OutOfRangeError),
+    TooHigh(TooHighError),
 }
 
 #[cfg(feature = "encoding")]
@@ -531,7 +581,7 @@ impl fmt::Display for AmountDecoderError {
 
         match self.0 {
             E::UnexpectedEof(ref e) => write_err!(f, "decode error"; e),
-            E::OutOfRange(ref e) => write_err!(f, "decode error"; e),
+            E::TooHigh(ref e) => write_err!(f, "decode error"; e),
         }
     }
 }
@@ -545,7 +595,7 @@ internals::impl_std_error! {
 
             match self.0 {
                 E::UnexpectedEof(ref e) => Some(e),
-                E::OutOfRange(ref e) => Some(e),
+                E::TooHigh(ref e) => Some(e),
             }
         }
     }
@@ -563,10 +613,12 @@ mod tests {
     #[cfg(feature = "encoding")]
     use encoding::{Decode as _, Decoder as _};
 
+    use super::OutOfRangeError;
     #[cfg(feature = "alloc")]
     use super::{ParseAmountError, ParseAmountErrorInner, ParseErrorInner};
+    use crate::amount::{Amount, SignedAmount};
     #[cfg(feature = "alloc")]
-    use crate::amount::{Amount, Denomination, ParseDenominationError, ParseError};
+    use crate::amount::{Denomination, ParseDenominationError, ParseError};
 
     #[test]
     #[cfg(feature = "alloc")]
@@ -710,6 +762,24 @@ mod tests {
             #[cfg(feature = "std")]
             assert!(e.source().is_some());
         }
+    }
+
+    #[test]
+    fn out_of_range_error_kind() {
+        let e = SignedAmount::from_sat(i64::MAX).unwrap_err();
+        assert!(e.is_above_max() && !e.is_below_min());
+
+        let e = SignedAmount::from_sat(i64::MIN).unwrap_err();
+        assert!(e.is_below_min() && !e.is_above_max());
+        let OutOfRangeError::TooLow(e) = e else { panic!("error should be TooLowError") };
+        assert!(e.is_signed());
+
+        let e = SignedAmount::from_sat(-1).unwrap().to_unsigned().unwrap_err();
+        assert!(!e.is_signed());
+        assert!(OutOfRangeError::from(e).is_below_min());
+
+        let e = Amount::from_sat(u64::MAX).unwrap_err();
+        assert!(OutOfRangeError::from(e).is_above_max());
     }
 
     #[test]

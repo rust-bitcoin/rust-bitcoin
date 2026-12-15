@@ -51,7 +51,7 @@
 //!
 //! let amount = Amount::from_sat(1_000)?;
 //! # let _ = amount;
-//! # Ok::<_, amount::OutOfRangeError>(())
+//! # Ok::<_, amount::TooHighError>(())
 //! ```
 //!
 //! [`bitcoin`]: https://docs.rs/bitcoin

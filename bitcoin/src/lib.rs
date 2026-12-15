@@ -255,7 +255,8 @@ pub mod amount {
     pub use self::error::{
         AmountDecoderError, BadPositionError, InvalidCharacterError, MissingDenominationError,
         MissingDigitsError, OutOfRangeError, ParseAmountError, ParseDenominationError, ParseError,
-        PossiblyConfusingDenominationError, TooPreciseError, UnknownDenominationError,
+        PossiblyConfusingDenominationError, TooHighError, TooLowError, TooPreciseError,
+        UnknownDenominationError,
     };
 
     /// Error types for bitcoin amounts.
@@ -263,8 +264,8 @@ pub mod amount {
         pub use units::amount::error::{
             AmountDecoderError, BadPositionError, InvalidCharacterError, MissingDenominationError,
             MissingDigitsError, OutOfRangeError, ParseAmountError, ParseDenominationError,
-            ParseError, PossiblyConfusingDenominationError, TooPreciseError,
-            UnknownDenominationError,
+            ParseError, PossiblyConfusingDenominationError, TooHighError, TooLowError,
+            TooPreciseError, UnknownDenominationError,
         };
     }
 }
