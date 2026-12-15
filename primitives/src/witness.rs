@@ -782,6 +782,24 @@ impl<'a> Iterator for Iter<'a> {
         Some(&slice[..end])
     }
 
+    fn nth(&mut self, n: usize) -> Option<Self::Item> {
+        let total_count = (self.inner.len() - self.indices_start) / 4;
+        let index = match self.current_index.checked_add(n) {
+            Some(index) if index < total_count => index,
+            _ => {
+                self.current_index = total_count;
+                return None;
+            }
+        };
+        let pos = decode_cursor(self.inner, self.indices_start, index)
+            .expect("cursor for valid index is always present");
+        let mut slice = &self.inner[pos..]; // Start of element.
+        let element_len = decode_unchecked(&mut slice);
+        let end = cast_to_usize_if_valid(element_len).expect("element length is valid");
+        self.current_index = index + 1;
+        Some(&slice[..end])
+    }
+
     #[inline]
     fn size_hint(&self) -> (usize, Option<usize>) {
         let total_count = (self.inner.len() - self.indices_start) / 4;
@@ -805,6 +823,24 @@ impl<'a> DoubleEndedIterator for Iter<'a> {
         let end = cast_to_usize_if_valid(element_len)
             .expect("element length is valid");
         self.inner = &self.inner[..self.inner.len() - 4];
+        Some(&slice[..end])
+    }
+
+    fn nth_back(&mut self, n: usize) -> Option<Self::Item> {
+        let total_count = (self.inner.len() - self.indices_start) / 4;
+        let remaining = total_count - self.current_index;
+        if n >= remaining {
+            // Consume the remaining elements from the back, matching `next_back`.
+            self.inner = &self.inner[..self.inner.len() - 4 * remaining];
+            return None;
+        }
+        let index = total_count - 1 - n;
+        let pos = decode_cursor(self.inner, self.indices_start, index)
+            .expect("cursor for valid index is always present");
+        let mut slice = &self.inner[pos..]; // Start of element.
+        let element_len = decode_unchecked(&mut slice);
+        let end = cast_to_usize_if_valid(element_len).expect("element length is valid");
+        self.inner = &self.inner[..self.inner.len() - 4 * (n + 1)];
         Some(&slice[..end])
     }
 }
