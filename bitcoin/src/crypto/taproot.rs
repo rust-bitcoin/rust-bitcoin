@@ -152,3 +152,38 @@ impl<'a> Arbitrary<'a> for Signature {
         })
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use hex::test_hex_unwrap as hex;
+
+    use super::*;
+
+    #[test]
+    fn signature_from_slice_sighash_type() {
+        // Key path signatures from the BIP-0341 wallet test vectors.
+        let mut default = hex!(
+            "b4010dd48a617db09926f729e79c33ae0b4e94b79f04a1ae93ede6315eb3669d\
+             e185a17d2b0ac9ee09fd4c64b678a0b61a0a86fa888a273c8511be83bfd6810f"
+        );
+        let all = hex!(
+            "ff45f742a876139946a149ab4d9185574b98dc919d2eb6754f8abaa59d18b025\
+             637a3aa043b91817739554f4ed2026cf8022dbd83e351ce1fabc272841d2510a01"
+        );
+
+        for (bytes, sighash_type) in
+            [(default.as_slice(), TapSighashType::Default), (all.as_slice(), TapSighashType::All)]
+        {
+            let sig = Signature::from_slice(bytes).unwrap();
+            assert_eq!(sig.sighash_type, sighash_type);
+            assert_eq!(sig.serialize().as_ref(), bytes);
+            assert_eq!(sig.to_vec(), bytes);
+        }
+
+        default.push(0x00);
+        assert_eq!(
+            Signature::from_slice(&default),
+            Err(SigFromSliceError::SighashType(InvalidSighashTypeError(0)))
+        );
+    }
+}
