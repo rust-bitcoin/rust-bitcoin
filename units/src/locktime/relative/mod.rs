@@ -1036,6 +1036,13 @@ mod tests {
     }
 
     #[test]
+    fn number_of_blocks_to_count() {
+        assert_eq!(NumberOfBlocks::ZERO.to_count(), 0);
+        assert_eq!(NumberOfBlocks::MAX.to_count(), u16::MAX);
+        assert_eq!(NumberOfBlocks::from_count(100).to_count(), 100);
+    }
+
+    #[test]
     fn from_512_second_intervals_roundtrip() {
         let intervals = 100_u16;
         let locktime = NumberOf512Seconds::from_512_second_intervals(intervals);
