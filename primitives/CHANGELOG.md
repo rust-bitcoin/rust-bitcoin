@@ -106,7 +106,7 @@ And also we did:
 - Bump MSRV from 1.63.0 to 1.74.0 for all crates in the repo [#4926](https://github.com/rust-bitcoin/rust-bitcoin/pull/4926)
 - Rename `units::parse` to `parse_int` [#4886](https://github.com/rust-bitcoin/rust-bitcoin/pull/4886)
 - Introduce `Ntxid` [#4839](https://github.com/rust-bitcoin/rust-bitcoin/pull/4839)
-- Remove `serde` impls from some primitive types [#4806](https://github.com/rust-bitcoin/rust-bitcoin/pull/48064806)
+- Remove `serde` impls from some primitive types [#4806](https://github.com/rust-bitcoin/rust-bitcoin/pull/4806)
 - Pluralize transaction fields [#4788](https://github.com/rust-bitcoin/rust-bitcoin/pull/4788)
 - Use `CompactSize` instead of `VarInt` [#4790](https://github.com/rust-bitcoin/rust-bitcoin/pull/4790)
 - Do not derive `Default` on `CompactTarget` [#4561](https://github.com/rust-bitcoin/rust-bitcoin/pull/4561)
@@ -137,7 +137,7 @@ And also we did:
 
 Lock times got a bit of work. A big win was:
 
-- Improve lock times - fix off-by-one bug #4468
+- Improve lock times - fix off-by-one bug [#4468](https://github.com/rust-bitcoin/rust-bitcoin/pull/4468)
 
 There was a bit of churn so we are not listing all the PRs. Better
 just to take a look at the new and improved API.
@@ -145,12 +145,12 @@ just to take a look at the new and improved API.
 If you persist locktimes using `serde` you may want to look at because
 we changed the format:
 
-- Modify locktime serde implementations #4511
+- Modify locktime serde implementations [#4511](https://github.com/rust-bitcoin/rust-bitcoin/pull/4511)
 
 ### Arbitrary
 
-- Add Arbitrary impl for BlockHash, TxMerkleNode, and Wtxid #4720
-- Add Arbitrary impl for relative::LockTime #4689
+- Add Arbitrary impl for BlockHash, TxMerkleNode, and Wtxid [#4720](https://github.com/rust-bitcoin/rust-bitcoin/pull/4720)
+- Add Arbitrary impl for relative::LockTime [#4689](https://github.com/rust-bitcoin/rust-bitcoin/pull/4689)
 
 ### Mutation testing
 
