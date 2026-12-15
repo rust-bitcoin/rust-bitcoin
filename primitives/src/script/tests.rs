@@ -4,12 +4,18 @@ use alloc::string::ToString;
 use alloc::{format, vec};
 use core::ops::Bound;
 
+#[cfg(feature = "hex")]
+use encoding::{decode_from_slice, encode_to_vec};
 use encoding::{Decode, Decoder as _};
 use hashes::{hash160, sha256};
+#[cfg(feature = "hex")]
+use hex::hex;
 
 use super::*;
+use crate::opcodes::all::{OP_10, OP_15, OP_CHECKSIG, OP_RETURN};
 
 // All tests should compile and pass no matter which script type you put here.
+type Tag = ScriptSigTag;
 type Script = ScriptSig;
 type ScriptBuf = ScriptSigBuf;
 
@@ -926,4 +932,104 @@ fn decoder_error_display() {
     assert!(!err.to_string().is_empty());
     #[cfg(feature = "std")]
     assert!(err.source().is_some());
+}
+
+#[test]
+#[rustfmt::skip]
+fn script_builder_push_slice_and_opcode() {
+    let mut comp = vec![];
+    let mut script = Builder::<Tag>::new();
+    assert_eq!(script.as_script().as_bytes(), &comp[..]);
+
+    // data
+    script = script.push_slice(b"NRA4VR"); comp.extend([6u8, 78, 82, 65, 52, 86, 82].iter().copied()); assert_eq!(script.as_script().as_bytes(), &comp[..]);
+    // data push minimality
+    // 0x00 (single byte)
+    script = script.push_slice([0u8]); comp.extend([1u8, 0].iter().copied()); assert_eq!(script.as_script().as_bytes(), &comp[..]);
+    script = script.push_slice_non_minimal([0u8]); comp.extend([1, 0u8].iter().copied()); assert_eq!(script.as_script().as_bytes(), &comp[..]);
+    // OP_1..16
+    for n in 1..=16 {
+        script = script.push_slice([n]); comp.extend([0x50 + n].iter().copied()); assert_eq!(script.as_script().as_bytes(), &comp[..]);
+        script = script.push_slice_non_minimal([n]); comp.extend([1, n].iter().copied()); assert_eq!(script.as_script().as_bytes(), &comp[..]);
+    }
+    // OP_1NEGATE
+    script = script.push_slice([0x81]); comp.extend([0x4f].iter().copied()); assert_eq!(script.as_script().as_bytes(), &comp[..]);
+    script = script.push_slice_non_minimal([0x81]); comp.extend([1, 0x81].iter().copied()); assert_eq!(script.as_script().as_bytes(), &comp[..]);
+
+    // opcodes
+    script = script.push_opcode(OP_CHECKSIG); comp.push(0xACu8); assert_eq!(script.as_script().as_bytes(), &comp[..]);
+    script = script.push_opcode(OP_CHECKSIG); comp.push(0xACu8); assert_eq!(script.as_script().as_bytes(), &comp[..]);
+}
+
+#[test]
+#[cfg(feature = "hex")]
+fn op_return_script() {
+    // Test data are taken from the second output of
+    // 2ccb3a1f745eb4eefcf29391460250adda5fab78aaddb902d25d3cd97d9d8e61 transaction
+    let data = hex!("aa21a9ed20280f53f2d21663cac89e6bd2ad19edbabb048cda08e73ed19e9268d0afea2a");
+    let op_return = ScriptPubKeyBuf::new_op_return(data);
+    assert!(op_return.is_op_return());
+    assert_eq!(
+        op_return.to_hex_string_no_length_prefix(),
+        "6a24aa21a9ed20280f53f2d21663cac89e6bd2ad19edbabb048cda08e73ed19e9268d0afea2a"
+    );
+}
+
+#[test]
+#[cfg(feature = "hex")]
+fn script_serialize() {
+    let hex_script = hex!("6c493046022100f93bb0e7d8db7bd46e40132d1f8242026e045f03a0efe71bbb8e3f475e970d790221009337cd7f1f929f00cc6ff01f03729b069a7c21b59b1736ddfee5db5946c5da8c0121033b9b137ee87d5a812d6f506efdd37f0affa7ffc310711c06c7f3e097c9447c52");
+    let script: Result<ScriptBuf, _> = decode_from_slice(&hex_script);
+    assert!(script.is_ok());
+    assert_eq!(encode_to_vec(script.unwrap().as_script()), &hex_script as &[u8]);
+}
+
+#[test]
+#[cfg(feature = "hex")]
+fn script_hashes() {
+    let script = RedeemScriptBuf::from_hex_no_length_prefix("410446ef0102d1ec5240f0d061a4246c1bdef63fc3dbab7733052fbbf0ecd8f41fc26bf049ebb4f9527f374280259e7cfa99c48b0e3f39c51347a19a5819651503a5ac").unwrap();
+    assert_eq!(
+        script.script_hash().unwrap().to_string(),
+        "8292bcfbef1884f73c813dfe9c82fd7e814291ea"
+    );
+    let script = WitnessScriptBuf::from_hex_no_length_prefix("410446ef0102d1ec5240f0d061a4246c1bdef63fc3dbab7733052fbbf0ecd8f41fc26bf049ebb4f9527f374280259e7cfa99c48b0e3f39c51347a19a5819651503a5ac").unwrap();
+    assert_eq!(
+        script.wscript_hash().unwrap().to_string(),
+        "3e1525eb183ad4f9b3c5fa3175bdca2a52e947b135bbb90383bf9f6408e2c324"
+    );
+}
+
+#[test]
+fn script_ord() {
+    let script_1 = Builder::<Tag>::new().push_slice([1, 2, 3, 4]).into_script();
+    let script_2 = Builder::new().push_opcode(OP_10).into_script();
+    let script_3 = Builder::new().push_opcode(OP_15).into_script();
+    let script_4 = Builder::new().push_opcode(OP_RETURN).into_script();
+
+    assert!(script_1 < script_2);
+    assert!(script_2 < script_3);
+    assert!(script_3 < script_4);
+
+    assert!(script_1 <= script_1);
+    assert!(script_1 >= script_1);
+
+    assert!(script_4 > script_3);
+    assert!(script_3 > script_2);
+    assert!(script_2 > script_1);
+}
+
+#[test]
+#[cfg(feature = "serde")]
+fn script_serde_human_and_not() {
+    let script = ScriptBuf::from(vec![0u8, 1u8, 2u8]);
+
+    // Serialize
+    let json = serde_json::to_string(&script).unwrap();
+    assert_eq!(json, "\"000102\"");
+    let bincode = bincode::serialize(&script).unwrap();
+    assert_eq!(bincode, [3, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2]); // bincode adds u64 for length, serde_cbor use varint
+
+    // Deserialize
+    assert_eq!(script, serde_json::from_str::<ScriptBuf>(&json).unwrap());
+    assert_eq!(script, bincode::deserialize::<ScriptBuf>(&bincode).unwrap());
 }

@@ -1352,6 +1352,9 @@ mod tests {
     #[cfg(feature = "alloc")]
     use encoding::Decode as _;
     use encoding::{check_encode, Decoder as _};
+    #[cfg(feature = "alloc")]
+    #[cfg(feature = "hex")]
+    use encoding::{decode_from_slice, encode_to_vec};
     #[cfg(feature = "hex")]
     use hex::hex;
     #[cfg(feature = "alloc")]
@@ -1360,6 +1363,9 @@ mod tests {
     use serde::{Deserialize, Serialize};
 
     use super::*;
+    #[cfg(feature = "alloc")]
+    #[cfg(feature = "hex")]
+    use crate::block;
 
     fn dummy_header() -> Header {
         Header {
@@ -1947,6 +1953,72 @@ mod tests {
         let decoded: Block = encoding::decode_from_slice(encoded.as_slice()).unwrap();
 
         assert_eq!(decoded, original);
+    }
+
+    // Mainnet block 00000000b0c5a240b2a61d2e75692224efd4cbecdf6eaf4cc2cf477ca7c270e7
+    #[cfg(feature = "alloc")]
+    #[cfg(feature = "hex")]
+    const SOME_BLOCK: &[u8] = &hex!("010000004ddccd549d28f385ab457e98d1b11ce80bfea2c5ab93015ade4973e400000000bf4473e53794beae34e64fccc471dace6ae544180816f89591894e0f417a914cd74d6e49ffff001d323b3a7b0201000000010000000000000000000000000000000000000000000000000000000000000000ffffffff0804ffff001d026e04ffffffff0100f2052a0100000043410446ef0102d1ec5240f0d061a4246c1bdef63fc3dbab7733052fbbf0ecd8f41fc26bf049ebb4f9527f374280259e7cfa99c48b0e3f39c51347a19a5819651503a5ac00000000010000000321f75f3139a013f50f315b23b0c9a2b6eac31e2bec98e5891c924664889942260000000049483045022100cb2c6b346a978ab8c61b18b5e9397755cbd17d6eb2fe0083ef32e067fa6c785a02206ce44e613f31d9a6b0517e46f3db1576e9812cc98d159bfdaf759a5014081b5c01ffffffff79cda0945903627c3da1f85fc95d0b8ee3e76ae0cfdc9a65d09744b1f8fc85430000000049483045022047957cdd957cfd0becd642f6b84d82f49b6cb4c51a91f49246908af7c3cfdf4a022100e96b46621f1bffcf5ea5982f88cef651e9354f5791602369bf5a82a6cd61a62501fffffffffe09f5fe3ffbf5ee97a54eb5e5069e9da6b4856ee86fc52938c2f979b0f38e82000000004847304402204165be9a4cbab8049e1af9723b96199bfd3e85f44c6b4c0177e3962686b26073022028f638da23fc003760861ad481ead4099312c60030d4cb57820ce4d33812a5ce01ffffffff01009d966b01000000434104ea1feff861b51fe3f5f8a3b12d0f4712db80e919548a80839fc47c6a21e66d957e9c5d8cd108c7a2d2324bad71f9904ac0ae7336507d785b17a2c115e427a32fac00000000");
+
+    #[test]
+    #[cfg(feature = "alloc")]
+    #[cfg(feature = "hex")]
+    fn block() {
+        let cutoff_block = hex!("010000004ddccd549d28f385ab457e98d1b11ce80bfea2c5ab93015ade4973e400000000bf4473e53794beae34e64fccc471dace6ae544180816f89591894e0f417a914cd74d6e49ffff001d323b3a7b0201000000010000000000000000000000000000000000000000000000000000000000000000ffffffff0804ffff001d026e04ffffffff0100f2052a0100000043410446ef0102d1ec5240f0d061a4246c1bdef63fc3dbab7733052fbbf0ecd8f41fc26bf049ebb4f9527f374280259e7cfa99c48b0e3f39c51347a19a5819651503a5ac00000000010000000321f75f3139a013f50f315b23b0c9a2b6eac31e2bec98e5891c924664889942260000000049483045022100cb2c6b346a978ab8c61b18b5e9397755cbd17d6eb2fe0083ef32e067fa6c785a02206ce44e613f31d9a6b0517e46f3db1576e9812cc98d159bfdaf759a5014081b5c01ffffffff79cda0945903627c3da1f85fc95d0b8ee3e76ae0cfdc9a65d09744b1f8fc85430000000049483045022047957cdd957cfd0becd642f6b84d82f49b6cb4c51a91f49246908af7c3cfdf4a022100e96b46621f1bffcf5ea5982f88cef651e9354f5791602369bf5a82a6cd61a62501fffffffffe09f5fe3ffbf5ee97a54eb5e5069e9da6b4856ee86fc52938c2f979b0f38e82000000004847304402204165be9a4cbab8049e1af9723b96199bfd3e85f44c6b4c0177e3962686b26073022028f638da23fc003760861ad481ead4099312c60030d4cb57820ce4d33812a5ce01ffffffff01009d966b01000000434104ea1feff861b51fe3f5f8a3b12d0f4712db80e919548a80839fc47c6a21e66d957e9c5d8cd108c7a2d2324bad71f9904ac0ae7336507d785b17a2c115e427a32fac");
+
+        let prevhash = hex!("4ddccd549d28f385ab457e98d1b11ce80bfea2c5ab93015ade4973e400000000");
+        let merkle = hex!("bf4473e53794beae34e64fccc471dace6ae544180816f89591894e0f417a914c");
+
+        let decode: Result<Block, _> = decode_from_slice(SOME_BLOCK);
+        let bad_decode: Result<Block, _> = decode_from_slice(&cutoff_block);
+
+        assert!(decode.is_ok());
+        assert!(bad_decode.is_err());
+
+        let block = decode.unwrap();
+        // should be also ok for a non-witness block as commitment is optional in that case
+        let (witness_commitment_matches, witness_root) = block.check_witness_commitment();
+        assert!(witness_commitment_matches);
+
+        let (header, transactions) = block.into_parts();
+        let real_decode =
+            Block::new_unchecked(header, transactions.clone()).assume_checked(witness_root);
+
+        assert_eq!(real_decode.header().version, Version::from_consensus(1));
+        assert_eq!(encode_to_vec(&real_decode.header().prev_blockhash), prevhash);
+        assert_eq!(
+            real_decode.header().merkle_root,
+            block::compute_merkle_root(&transactions).unwrap()
+        );
+        assert_eq!(encode_to_vec(&real_decode.header().merkle_root), merkle);
+        assert_eq!(real_decode.header().time, BlockTime::from_u32(1_231_965_655));
+        assert_eq!(real_decode.header().bits, CompactTarget::from_consensus(486_604_799));
+        assert_eq!(real_decode.header().nonce, 2_067_413_810);
+
+        assert_eq!(encode_to_vec(&real_decode), SOME_BLOCK);
+    }
+
+    #[test]
+    #[cfg(feature = "alloc")]
+    #[cfg(feature = "hex")]
+    fn header_block_hash_regression() {
+        let header: Header = decode_from_slice(&SOME_BLOCK[..Header::SIZE])
+            .expect("can't deserialize correct block header");
+        let block_hash = "00000000b0c5a240b2a61d2e75692224efd4cbecdf6eaf4cc2cf477ca7c270e7";
+
+        let want = block_hash.parse::<BlockHash>().unwrap();
+        let got = header.block_hash();
+        assert_eq!(got, want);
+    }
+
+    #[test]
+    #[cfg(feature = "alloc")]
+    #[cfg(feature = "hex")]
+    fn block_validation_success_with_coinbase() {
+        let unchecked_block: Block = decode_from_slice(SOME_BLOCK).unwrap();
+        let validated_block = unchecked_block.validate();
+
+        assert!(validated_block.is_ok(), "block with a valid coinbase should validate");
     }
 
     // Test vector provided by tm0 in issue #5023
