@@ -1217,15 +1217,16 @@ mod tests {
         assert_eq!(realtx.base_size(), tx_bytes.len());
     }
 
-    #[test]
-    fn segwit_transaction() {
-        let tx_bytes = hex!(
-            "02000000000101595895ea20179de87052b4046dfe6fd515860505d6511a9004cf12a1f93cac7c01000000\
+    const SEGWIT_TX: &str =
+        "02000000000101595895ea20179de87052b4046dfe6fd515860505d6511a9004cf12a1f93cac7c01000000\
             00ffffffff01deb807000000000017a9140f3444e271620c736808aa7b33e370bd87cb5a078702483045022\
             100fb60dad8df4af2841adc0346638c16d0b8035f5e3f3753b88db122e70c79f9370220756e6633b17fd271\
             0e626347d28d60b0a2d6cbb41de51740644b9fb3ba7751040121028fa937ca8cba2197a37c007176ed89410\
-            55d3bcb8627d085e94553e62f057dcc00000000"
-        );
+            55d3bcb8627d085e94553e62f057dcc00000000";
+
+    #[test]
+    fn segwit_transaction() {
+        let tx_bytes = hex!(SEGWIT_TX);
         let tx: Result<Transaction, _> = decode_from_slice(&tx_bytes);
         assert!(tx.is_ok());
         let realtx = tx.unwrap();
@@ -1266,11 +1267,8 @@ mod tests {
         assert_eq!(tx_without_witness.total_size(), expected_strippedsize);
     }
 
-    #[test]
-    fn txid() {
-        // SegWit tx from Liquid integration tests, txid/hash from Core decoderawtransaction
-        let tx_bytes = hex!(
-            "01000000000102ff34f95a672bb6a4f6ff4a7e90fa8c7b3be7e70ffc39bc99be3bda67942e836c00000000\
+    const LIQUID_TX: &str =
+        "01000000000102ff34f95a672bb6a4f6ff4a7e90fa8c7b3be7e70ffc39bc99be3bda67942e836c00000000\
              23220020cde476664d3fa347b8d54ef3aee33dcb686a65ced2b5207cbf4ec5eda6b9b46e4f414d4c934ad8\
              1d330314e888888e3bd22c7dde8aac2ca9227b30d7c40093248af7812201000000232200200af6f6a071a6\
              9d5417e592ed99d256ddfd8b3b2238ac73f5da1b06fc0b2e79d54f414d4c0ba0c8f505000000001976a914\
@@ -1297,8 +1295,12 @@ mod tests {
              9a56ba7b1ead724634d104f1c3f8749fe6081e6233aee3e855817a016953210260de9cc68658c61af984e3\
              ab0281d17cfca1cc035966d335f474932d5e6c5422210355fbb768ce3ce39360277345dbb5f376e706459e\
              5a2b5e0e09a535e61690647021023222ceec58b94bd25925dd9743dae6b928737491bd940fc5dd7c6f5d5f\
-             2adc1e53ae00000000"
-        );
+             2adc1e53ae00000000";
+
+    #[test]
+    fn txid() {
+        // SegWit tx from Liquid integration tests, txid/hash from Core decoderawtransaction
+        let tx_bytes = hex!(LIQUID_TX);
         let tx: Transaction = decode_from_slice(&tx_bytes).unwrap();
 
         assert_eq!(
