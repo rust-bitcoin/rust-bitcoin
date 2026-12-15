@@ -1447,6 +1447,124 @@ mod tests {
         assert_eq!(iter.next_back(), None);
     }
 
+    // `nth(0)` is intentionally tested against `next()`, so do not lint it.
+    #[allow(clippy::iter_nth_zero)]
+    #[test]
+    fn iter_nth() {
+        let witness = Witness::from_slice(&[b"a".as_slice(), b"bb", b"ccc", b"dddd"]);
+
+        // Repeated calls consume the skipped elements and the returned one.
+        let mut iter = witness.iter();
+        assert_eq!(iter.nth(0), Some(b"a".as_slice()));
+        assert_eq!(iter.nth(1), Some(b"ccc".as_slice()));
+        assert_eq!(iter.next(), Some(b"dddd".as_slice()));
+        assert_eq!(iter.next(), None);
+
+        // Requesting the last element.
+        let mut iter = witness.iter();
+        assert_eq!(iter.nth(3), Some(b"dddd".as_slice()));
+        assert_eq!(iter.next(), None);
+
+        // Out of bounds calls exhaust the iterator.
+        let mut iter = witness.iter();
+        assert_eq!(iter.nth(4), None);
+        assert_eq!(iter.next(), None);
+
+        // `usize::MAX` must not overflow.
+        let mut iter = witness.iter();
+        assert_eq!(iter.nth(usize::MAX), None);
+        assert_eq!(iter.next_back(), None);
+
+        // Bounds are relative to the elements remaining after prior consumption.
+        let mut iter = witness.iter();
+        assert_eq!(iter.next(), Some(b"a".as_slice()));
+        assert_eq!(iter.nth(1), Some(b"ccc".as_slice()));
+        assert_eq!(iter.next(), Some(b"dddd".as_slice()));
+
+        // Empty and single-element witnesses.
+        assert_eq!(Witness::new().iter().nth(0), None);
+        let single = Witness::from_slice(&[b"only".as_slice()]);
+        assert_eq!(single.iter().nth(0), Some(b"only".as_slice()));
+        assert_eq!(single.iter().nth(1), None);
+    }
+
+    #[test]
+    fn iter_nth_back() {
+        let witness = Witness::from_slice(&[b"a".as_slice(), b"bb", b"ccc", b"dddd"]);
+
+        // Repeated calls consume the skipped elements and the returned one.
+        let mut iter = witness.iter();
+        assert_eq!(iter.nth_back(0), Some(b"dddd".as_slice()));
+        assert_eq!(iter.nth_back(1), Some(b"bb".as_slice()));
+        assert_eq!(iter.next_back(), Some(b"a".as_slice()));
+        assert_eq!(iter.next_back(), None);
+
+        // Requesting the first element from the back.
+        let mut iter = witness.iter();
+        assert_eq!(iter.nth_back(3), Some(b"a".as_slice()));
+        assert_eq!(iter.next_back(), None);
+
+        // Out of bounds calls exhaust the iterator.
+        let mut iter = witness.iter();
+        assert_eq!(iter.nth_back(4), None);
+        assert_eq!(iter.next_back(), None);
+        assert_eq!(iter.next(), None);
+
+        // Out of bounds calls exhaust the iterator after front consumption too.
+        let mut iter = witness.iter();
+        assert_eq!(iter.next(), Some(b"a".as_slice()));
+        assert_eq!(iter.nth_back(3), None);
+        assert_eq!(iter.next_back(), None);
+        assert_eq!(iter.next(), None);
+
+        // `usize::MAX` must not overflow.
+        let mut iter = witness.iter();
+        assert_eq!(iter.nth_back(usize::MAX), None);
+        assert_eq!(iter.next(), None);
+
+        // Bounds are relative to the elements remaining after prior consumption.
+        let mut iter = witness.iter();
+        assert_eq!(iter.next_back(), Some(b"dddd".as_slice()));
+        assert_eq!(iter.nth_back(1), Some(b"bb".as_slice()));
+        assert_eq!(iter.next_back(), Some(b"a".as_slice()));
+
+        // Empty and single-element witnesses.
+        assert_eq!(Witness::new().iter().nth_back(0), None);
+        let single = Witness::from_slice(&[b"only".as_slice()]);
+        assert_eq!(single.iter().nth_back(0), Some(b"only".as_slice()));
+        assert_eq!(single.iter().nth_back(1), None);
+    }
+
+    // `nth(0)` is intentionally tested for mixed forward/backward iteration.
+    #[allow(clippy::iter_nth_zero)]
+    #[test]
+    fn iter_mixed_nth_and_nth_back() {
+        let witness = Witness::from_slice(&[b"a".as_slice(), b"bb", b"ccc", b"dddd", b"eeeee"]);
+
+        let mut iter = witness.iter();
+        assert_eq!(iter.next(), Some(b"a".as_slice()));
+        assert_eq!(iter.nth_back(1), Some(b"dddd".as_slice()));
+        assert_eq!(iter.next(), Some(b"bb".as_slice()));
+        assert_eq!(iter.nth_back(0), Some(b"ccc".as_slice()));
+        assert_eq!(iter.next(), None);
+        assert_eq!(iter.next_back(), None);
+
+        let mut iter = witness.iter();
+        assert_eq!(iter.next_back(), Some(b"eeeee".as_slice()));
+        assert_eq!(iter.nth(0), Some(b"a".as_slice()));
+        assert_eq!(iter.nth(1), Some(b"ccc".as_slice()));
+        assert_eq!(iter.next_back(), Some(b"dddd".as_slice()));
+        assert_eq!(iter.next(), None);
+        assert_eq!(iter.next_back(), None);
+
+        let mut iter = witness.iter();
+        assert_eq!(iter.nth_back(1), Some(b"dddd".as_slice()));
+        assert_eq!(iter.nth(0), Some(b"a".as_slice()));
+        assert_eq!(iter.nth(1), Some(b"ccc".as_slice()));
+        assert_eq!(iter.next(), None);
+        assert_eq!(iter.next_back(), None);
+    }
+
     #[test]
     fn witness_from_impl() {
         // Test From implementations with the same 2 elements
