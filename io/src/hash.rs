@@ -140,16 +140,21 @@ impl_write!(
 
 /// Hashes data from a reader.
 ///
+/// Retries reads that fail with [`crate::ErrorKind::Interrupted`].
+///
 /// # Errors
 ///
-/// If an I/O error occurs while reading from the underlying reader.
+/// Returns any other I/O error from the underlying reader.
 pub fn hash_reader<T>(reader: &mut impl BufRead) -> Result<T::Hash, crate::Error>
 where
     T: hashes::HashEngine + Default,
 {
     let mut engine = T::default();
     loop {
-        let bytes = reader.fill_buf()?;
+        let bytes = match reader.fill_buf() {
+            Err(error) if error.kind() == crate::ErrorKind::Interrupted => continue,
+            result => result?,
+        };
 
         let read = bytes.len();
         // Empty slice means EOF.
@@ -171,7 +176,7 @@ mod tests {
     use hashes::hmac;
 
     use super::*;
-    use crate::{Cursor, Write as _};
+    use crate::{Cursor, ErrorKind, Read, Write as _};
 
     macro_rules! write_test {
         ($mod:ident, $exp_empty:expr, $exp_256:expr, $exp_64k:expr,) => {
@@ -296,6 +301,48 @@ mod tests {
     // Data and expected hashes taken from `bitcoin_hashes/tests/regression.rs`.
     const DATA: &str = "arbitrary data to hash as a regression test";
     const HMAC_KEY: &[u8] = b"some key";
+
+    struct ErrorOnceReader<'a> {
+        bytes: &'a [u8],
+        error: Option<ErrorKind>,
+    }
+
+    impl Read for ErrorOnceReader<'_> {
+        fn read(&mut self, buf: &mut [u8]) -> crate::Result<usize> {
+            let read = self.fill_buf()?.read(buf)?;
+            self.consume(read);
+            Ok(read)
+        }
+    }
+
+    impl BufRead for ErrorOnceReader<'_> {
+        fn fill_buf(&mut self) -> crate::Result<&[u8]> {
+            match self.error.take() {
+                Some(kind) => Err(kind.into()),
+                None => self.bytes.fill_buf(),
+            }
+        }
+
+        fn consume(&mut self, amount: usize) { self.bytes.consume(amount); }
+    }
+
+    #[test]
+    fn hash_reader_retries_interrupted() {
+        let bytes = DATA.as_bytes();
+        let mut reader = ErrorOnceReader { bytes, error: Some(ErrorKind::Interrupted) };
+
+        let hash = hash_reader::<sha256::HashEngine>(&mut reader).unwrap();
+        assert_eq!(hash, sha256::Hash::hash(bytes));
+    }
+
+    #[test]
+    fn hash_reader_propagates_would_block() {
+        let mut reader =
+            ErrorOnceReader { bytes: DATA.as_bytes(), error: Some(ErrorKind::WouldBlock) };
+
+        let error = hash_reader::<sha256::HashEngine>(&mut reader).unwrap_err();
+        assert_eq!(error.kind(), ErrorKind::WouldBlock);
+    }
 
     macro_rules! impl_hash_reader_test {
         ($($test_name:ident, $module:ident, $want:literal);* $(;)?) => {
