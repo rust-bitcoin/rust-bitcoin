@@ -17,6 +17,7 @@ the various PRs over the last few years.
 - [Return `Self`](#return-self)
 - [Errors](#errors)
   - [`From<Infallible>` (P-ERROR-INFALLIBLE)](#frominfallible-p-error-infallible)
+  - [No `From` impls on error types (P-ERROR-FROM)](#no-from-impls-on-error-types-p-error-from)
   - [`source` (P-ERROR-SOURCE)](#source-p-error-source)
 - [`expect` messages](#expect-messages)
 - [Rustdocs](#rustdocs)
@@ -244,6 +245,25 @@ All errors that live in an `error` module (eg, `foo/error.rs`) and appear in a p
 All public error types should implement `From<Infallible>` to allow callers to seamlessly convert an operation that can never fail into one that is structurally designed to handle errors.
 
 [`Infallible`](https://doc.rust-lang.org/std/convert/enum.Infallible.html) is a "temporary" (years long) type system hack which should hopefully be replaced in the future by [a rust language feature](https://github.com/rust-lang/rfcs/blob/master/text/1216-bang-type.md). Implementing `Infallible` on rust-bitcoin errors allows callers to take advantage now and avoid orphan rule issues.
+
+### No `From` impls on error types (P-ERROR-FROM)
+
+Do not implement `From<SubError> for Error` on error types. These `From` impls become a permanent part of the public API, limiting our ability to change error types later. They also:
+
+- Hide error construction sites, making it impossible to grep for where a specific error variant is created.
+- Encourages errors to propagate without identifying which operation produced them.
+- Make type inference harder, particularly when multiple conversion layers are involved.
+
+Instead of relying on `From`-based `?` propagation, explicitly map one error into another:
+
+```rust
+// Relies on `From` impl buried in `?`:
+let value = computation()?;
+// Explicit about the conversion:
+let value = computation().map_err(ParseError::Computation)?;
+```
+
+Note `From<Infallible>` is the exception to this rule, see [P-ERROR-INFALLIBLE](#frominfallible-p-error-infallible).
 
 ### `source` (P-ERROR-SOURCE)
 
