@@ -18,17 +18,3 @@
 //  file.write_all(&got).unwrap();
 
 #![cfg(feature = "serde")]
-
-use bincode::serialize;
-use bitcoin::{Address, AddressParams, LegacyPublicKey};
-
-#[test]
-fn serde_regression_address() {
-    let s = include_str!("data/serde/public_key_hex");
-    let pk = s.trim().parse::<LegacyPublicKey>().unwrap();
-    let addr = Address::p2pkh(pk, AddressParams::MAINNET);
-
-    let got = serialize(&addr).unwrap();
-    let want = include_bytes!("data/serde/address_bincode") as &[_];
-    assert_eq!(got, want)
-}

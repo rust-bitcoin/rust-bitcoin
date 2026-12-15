@@ -112,6 +112,7 @@ version = "0.0.0"
 dependencies = [
  "base58ck 0.5.0",
  "bech32",
+ "bincode",
  "bitcoin-crypto",
  "bitcoin-internals 0.8.3",
  "bitcoin-network-kind",
