@@ -190,9 +190,11 @@ crate::decoder_newtype! {
 /// well-defined format.
 ///
 /// ref: <https://github.com/bitcoin/bips/blob/master/bip-0014.mediawiki>
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct UserAgent {
-    user_agent: String,
+    // Raw bytes exactly as sent by the peer. Untrusted: may be non-UTF-8 or contain control
+    // characters. Use `to_sanitized_string` for a sanitized view.
+    user_agent: Vec<u8>,
 }
 
 encoding::encoder_newtype_exact! {
@@ -205,7 +207,7 @@ impl encoding::Encode for UserAgent {
     type Encoder<'e> = UserAgentEncoder<'e>;
 
     fn encoder(&self) -> Self::Encoder<'_> {
-        UserAgentEncoder::new(PrefixedBytesEncoder::new(self.user_agent.as_bytes()))
+        UserAgentEncoder::new(PrefixedBytesEncoder::new(&self.user_agent))
     }
 }
 
@@ -223,9 +225,7 @@ crate::decoder_newtype! {
     fn end(
         result: Result<Vec<u8>, encoding::ByteVecDecoderError>
     ) -> Result<UserAgent, UserAgentDecoderError> {
-        let bytes = result.map_err(UserAgentDecoderError::Decoder)?;
-        let user_agent =
-            String::from_utf8(bytes).map_err(|_| UserAgentDecoderError::InvalidUtf8)?;
+        let user_agent = result.map_err(UserAgentDecoderError::Decoder)?;
         Ok(UserAgent { user_agent })
     }
 }
@@ -238,6 +238,10 @@ impl encoding::Decode for UserAgent {
 
 impl UserAgent {
     const MAX_USER_AGENT_LEN: usize = 256;
+    /// Punctuation kept when sanitizing a user agent for display.
+    ///
+    /// Inspired by Bitcoin Core's `SAFE_CHARS_DEFAULT`.
+    const SAFE_PUNCTUATION: &'static [u8] = b" .,;-_/:?@()";
 
     fn panic_invalid_chars(agent_str: &str) {
         assert!(
@@ -246,36 +250,33 @@ impl UserAgent {
         );
     }
 
-    fn panic_max_len(agent_str: &str) {
-        assert!(
-            agent_str.chars().count() <= Self::MAX_USER_AGENT_LEN,
-            "user agent cannot exceed 256 characters."
-        );
+    fn panic_max_len(agent: &[u8]) {
+        assert!(agent.len() <= Self::MAX_USER_AGENT_LEN, "user agent cannot exceed 256 bytes.");
     }
     /// Builds a new user agent from the lowest level client software. For example: `Satoshi` is
     /// used by Bitcoin Core.
     ///
     /// # Panics
     ///
-    /// If the client name contains one of: `/ ( ) :` or the user agent exceeds 256 characters.
+    /// If the client name contains one of: `/ ( ) :` or the user agent exceeds 256 bytes.
     pub fn new<S: AsRef<str>>(client_name: S, client_version: &UserAgentVersion) -> Self {
         let parsed_name = client_name.as_ref();
         Self::panic_invalid_chars(parsed_name);
         let agent = format!("/{parsed_name}:{client_version}/");
-        Self::panic_max_len(&agent);
-        Self { user_agent: agent }
+        Self::panic_max_len(agent.as_bytes());
+        Self { user_agent: agent.into_bytes() }
     }
 
     /// Builds a user agent, ignoring BIP-0014 recommendations.
     pub fn from_nonstandard<S: ToString>(agent: &S) -> Self {
-        Self { user_agent: agent.to_string() }
+        Self { user_agent: agent.to_string().into_bytes() }
     }
 
     /// Adds a client to the user agent string. Examples may include the name of a wallet software.
     ///
     /// # Panics
     ///
-    /// If the client name contains one of: `/ ( ) :` or the user agent exceeds 256 characters.
+    /// If the client name contains one of: `/ ( ) :` or the user agent exceeds 256 bytes.
     #[must_use]
     pub fn add_client<S: AsRef<str>>(
         mut self,
@@ -285,18 +286,59 @@ impl UserAgent {
         let parsed_name = client_name.as_ref();
         Self::panic_invalid_chars(parsed_name);
         let agent = format!("{parsed_name}:{client_version}/");
-        self.user_agent.push_str(&agent);
+        self.user_agent.extend_from_slice(agent.as_bytes());
         Self::panic_max_len(&self.user_agent);
         self
     }
 }
 
-impl std::fmt::Display for UserAgent {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { self.user_agent.fmt(f) }
+impl UserAgent {
+    /// Returns the user agent bytes exactly as they were sent by the peer.
+    ///
+    /// # Warning
+    ///
+    /// These bytes are **untrusted**: they may not be valid UTF-8 and may contain control
+    /// characters or other content unsafe to log or display. Prefer
+    /// [`to_sanitized_string`](Self::to_sanitized_string) unless the exact bytes are required.
+    pub fn raw_bytes(&self) -> &[u8] { &self.user_agent }
+
+    /// Returns a sanitized, displayable version of the user agent.
+    ///
+    /// Only ASCII alphanumerics and a small set of safe punctuation are kept (inspired by
+    /// Bitcoin Core's `SAFE_CHARS_DEFAULT`). Every other byte is replaced with
+    /// [`char::REPLACEMENT_CHARACTER`]. This does not allocate if every byte is safe.
+    ///
+    /// Use [`raw_bytes`](Self::raw_bytes) to get the bytes exactly as the peer sent them.
+    pub fn to_sanitized_string(&self) -> std::borrow::Cow<'_, str> {
+        if self.user_agent.iter().copied().all(Self::is_safe_byte) {
+            if let Ok(s) = core::str::from_utf8(&self.user_agent) {
+                return std::borrow::Cow::Borrowed(s);
+            }
+        }
+        std::borrow::Cow::Owned(
+            self.user_agent
+                .iter()
+                .copied()
+                .map(|b| {
+                    if Self::is_safe_byte(b) {
+                        char::from(b)
+                    } else {
+                        char::REPLACEMENT_CHARACTER
+                    }
+                })
+                .collect(),
+        )
+    }
+
+    fn is_safe_byte(b: u8) -> bool {
+        b.is_ascii_alphanumeric() || Self::SAFE_PUNCTUATION.contains(&b)
+    }
 }
 
-impl From<UserAgent> for String {
-    fn from(agent: UserAgent) -> Self { agent.user_agent }
+impl std::fmt::Debug for UserAgent {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("UserAgent").field("user_agent", &self.to_sanitized_string()).finish()
+    }
 }
 
 /// A software version field for inclusion in a user agent specified by BIP-0014.
@@ -622,8 +664,6 @@ pub mod error {
     pub enum UserAgentDecoderError {
         /// Inner decoder error.
         Decoder(<super::UserAgentInnerDecoder as encoding::Decoder>::Error),
-        /// The string did not contain valid UTF-8.
-        InvalidUtf8,
     }
 
     impl From<Infallible> for UserAgentDecoderError {
@@ -634,7 +674,6 @@ pub mod error {
         fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
             match self {
                 Self::Decoder(d) => write_err!(f, "useragent error"; d),
-                Self::InvalidUtf8 => write!(f, "invalid utf-8."),
             }
         }
     }
@@ -644,7 +683,6 @@ pub mod error {
         fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
             match self {
                 Self::Decoder(d) => Some(d),
-                Self::InvalidUtf8 => None,
             }
         }
     }
@@ -832,8 +870,6 @@ impl<'a> Arbitrary<'a> for Alert {
 
 #[cfg(test)]
 mod tests {
-    use alloc::string::ToString;
-
     use hex::hex;
 
     use super::*;
@@ -915,6 +951,14 @@ mod tests {
     }
 
     #[test]
+    fn user_agent_non_utf8_is_sanitized() {
+        let raw = [0x06_u8, b'/', 0xff, b'a', 0xc3, 0xa9, b'/'];
+        let agent: UserAgent =
+            encoding::decode_from_slice(&raw).expect("non-UTF-8 user agent must decode");
+        assert_eq!(agent.to_sanitized_string(), "/\u{FFFD}a\u{FFFD}\u{FFFD}/");
+    }
+
+    #[test]
     fn user_agent() {
         let client_name = "Satoshi";
         let client_version = UserAgentVersion::new(ClientSoftwareVersion::SemVer {
@@ -923,7 +967,7 @@ mod tests {
             revision: 0,
         });
         let user_agent = UserAgent::new(client_name, &client_version);
-        assert_eq!("/Satoshi:5.12.0/", user_agent.to_string());
+        assert_eq!("/Satoshi:5.12.0/", user_agent.to_sanitized_string());
         let wallet_name = "bitcoin-qt";
         let wallet_version = UserAgentVersion::new(ClientSoftwareVersion::SemVer {
             major: 0,
@@ -931,12 +975,12 @@ mod tests {
             revision: 0,
         });
         let user_agent = user_agent.add_client(wallet_name, &wallet_version);
-        assert_eq!("/Satoshi:5.12.0/bitcoin-qt:0.8.0/", user_agent.to_string());
+        assert_eq!("/Satoshi:5.12.0/bitcoin-qt:0.8.0/", user_agent.to_sanitized_string());
         let client_name = "BitcoinJ";
         let client_version =
             UserAgentVersion::new(ClientSoftwareVersion::Date { yyyy: 2011, mm: 1, dd: 28 });
         let user_agent = UserAgent::new(client_name, &client_version);
-        assert_eq!("/BitcoinJ:20110128/", user_agent.to_string());
+        assert_eq!("/BitcoinJ:20110128/", user_agent.to_sanitized_string());
         let wallet_name = "Electrum";
         let wallet_version = UserAgentVersion::new(ClientSoftwareVersion::SemVer {
             major: 0,
@@ -946,7 +990,10 @@ mod tests {
         let wallet_version = wallet_version.push_comment("Ubuntu");
         let wallet_version = wallet_version.push_comment("24");
         let user_agent = user_agent.add_client(wallet_name, &wallet_version);
-        assert_eq!("/BitcoinJ:20110128/Electrum:0.9.0(Ubuntu; 24)/", user_agent.to_string());
+        assert_eq!(
+            "/BitcoinJ:20110128/Electrum:0.9.0(Ubuntu; 24)/",
+            user_agent.to_sanitized_string()
+        );
     }
 
     #[test]
@@ -959,5 +1006,22 @@ mod tests {
             revision: 0,
         });
         UserAgent::new(client_name, &client_version);
+    }
+
+    #[test]
+    fn user_agent_preserves_raw_bytes() {
+        // "/Satoshi:é[x]/" with a UTF-8 "é" (0xc3 0xa9), plus an invalid byte 0xff.
+        let raw: Vec<u8> = b"/Satoshi:\xc3\xa9[x]\xff/".to_vec();
+        let mut encoded = Vec::from([u8::try_from(raw.len()).unwrap()]);
+        encoded.extend_from_slice(&raw);
+
+        let agent: UserAgent = encoding::decode_from_slice(&encoded).unwrap();
+
+        assert_eq!(agent.raw_bytes(), raw.as_slice());
+        assert_eq!(
+            agent.to_sanitized_string(),
+            "/Satoshi:\u{FFFD}\u{FFFD}\u{FFFD}x\u{FFFD}\u{FFFD}/"
+        );
+        assert_eq!(encoding::encode_to_vec(&agent), encoded);
     }
 }

@@ -263,7 +263,7 @@ fn do_test(data: &[u8]) {
     }
     compare_encoding!(data, p2p::message_blockdata::BlockLocator, Vec<bitcoin_0_32::BlockHash>);
     compare_encoding!(data, p2p::message_network::Alert, Vec<u8>);
-    compare_encoding!(data, p2p::message_network::UserAgent, String);
+    compare_encoding!(data, p2p::message_network::UserAgent, Vec<u8>);
     compare_encoding!(data, bitcoin::BlockHeight, u32);
     compare_encoding!(data, bitcoin::BlockTime, u32);
 
