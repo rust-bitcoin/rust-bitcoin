@@ -335,12 +335,7 @@ impl Witness {
     /// Returns a specific element from the witness by its index, if any.
     #[inline]
     pub fn get(&self, index: usize) -> Option<&[u8]> {
-        let pos = decode_cursor(&self.content, self.indices_start, index)?;
-
-        let mut slice = &self.content[pos..]; // Start of element.
-        let element_len = decode_unchecked(&mut slice);
-        let end = cast_to_usize_if_valid(element_len)?;
-        Some(&slice[..end])
+        get(&self.content, self.indices_start, index)
     }
 
     /// Constructs a new witness from a list of hex strings.
@@ -392,6 +387,15 @@ fn decode_cursor(bytes: &[u8], start_of_indices: usize, index: usize) -> Option<
     let start = start_of_indices.checked_add(index.checked_mul(4)?)?;
     let pos = bytes.get_array::<4>(start).map(|index_bytes| u32::from_ne_bytes(*index_bytes))?;
     usize::try_from(pos).ok()
+}
+
+fn get(bytes: &[u8], start_of_indices: usize, index: usize) -> Option<&[u8]> {
+    let pos = decode_cursor(bytes, start_of_indices, index)?;
+
+    let mut slice = &bytes[pos..]; // Start of element.
+    let element_len = decode_unchecked(&mut slice);
+    let end = cast_to_usize_if_valid(element_len)?;
+    Some(&slice[..end])
 }
 
 impl encoding::Encode for Witness {
@@ -764,6 +768,22 @@ pub struct Iter<'a> {
     current_index: usize,
 }
 
+impl<'a> Iter<'a> {
+    /// Returns the witness element at given index relative to iterator current position
+    fn get(&self, index: usize) -> Option<&'a [u8]> {
+        self.get_absolute(self.current_index.checked_add(index)?)
+    }
+
+    /// Returns the witness element at given index starting at the beginning of the witness.
+    fn get_absolute(&self, index: usize) -> Option<&'a [u8]> {
+        get(self.inner, self.indices_start, index)
+    }
+
+    fn total_count(&self) -> usize {
+        (self.inner.len() - self.indices_start) / 4
+    }
+}
+
 impl Index<usize> for Witness {
     type Output = [u8];
 
@@ -776,36 +796,27 @@ impl<'a> Iterator for Iter<'a> {
     type Item = &'a [u8];
 
     fn next(&mut self) -> Option<Self::Item> {
-        let index = decode_cursor(self.inner, self.indices_start, self.current_index)?;
-        let mut slice = &self.inner[index..]; // Start of element.
-        let element_len = decode_unchecked(&mut slice);
-        let end = cast_to_usize_if_valid(element_len)?;
+        let res = self.get_absolute(self.current_index)?;
         self.current_index += 1;
-        Some(&slice[..end])
+        Some(res)
     }
 
     fn nth(&mut self, n: usize) -> Option<Self::Item> {
-        let total_count = (self.inner.len() - self.indices_start) / 4;
-        let index = match self.current_index.checked_add(n) {
-            Some(index) if index < total_count => index,
-            _ => {
-                self.current_index = total_count;
-                return None;
+        match self.get(n) {
+            Some(slice) => {
+                self.current_index += n + 1;
+                Some(slice)
+            },
+            None => {
+                self.current_index = self.total_count();
+                None
             }
-        };
-        let pos = decode_cursor(self.inner, self.indices_start, index)
-            .expect("cursor for valid index is always present");
-        let mut slice = &self.inner[pos..]; // Start of element.
-        let element_len = decode_unchecked(&mut slice);
-        let end = cast_to_usize_if_valid(element_len).expect("element length is valid");
-        self.current_index = index + 1;
-        Some(&slice[..end])
+        }
     }
 
     #[inline]
     fn size_hint(&self) -> (usize, Option<usize>) {
-        let total_count = (self.inner.len() - self.indices_start) / 4;
-        let remaining = total_count - self.current_index;
+        let remaining = self.total_count() - self.current_index;
         (remaining, Some(remaining))
     }
 }
@@ -814,35 +825,25 @@ impl ExactSizeIterator for Iter<'_> {}
 
 impl<'a> DoubleEndedIterator for Iter<'a> {
     fn next_back(&mut self) -> Option<Self::Item> {
-        let total_count = (self.inner.len() - self.indices_start) / 4;
-        if self.current_index >= total_count {
-            return None;
+        if self.len() == 0 {
+            None
+        } else {
+            let res = self.get_absolute(self.total_count() - 1).expect("implied by if");
+            self.inner = &self.inner[..self.inner.len() - 4];
+            Some(res)
         }
-        let index = decode_cursor(self.inner, self.indices_start, total_count - 1)
-            .expect("cursor for valid index is always present");
-        let mut slice = &self.inner[index..]; // Start of element.
-        let element_len = decode_unchecked(&mut slice);
-        let end = cast_to_usize_if_valid(element_len).expect("element length is valid");
-        self.inner = &self.inner[..self.inner.len() - 4];
-        Some(&slice[..end])
     }
 
     fn nth_back(&mut self, n: usize) -> Option<Self::Item> {
-        let total_count = (self.inner.len() - self.indices_start) / 4;
-        let remaining = total_count - self.current_index;
+        let remaining = self.len();
         if n >= remaining {
-            // Consume the remaining elements from the back, matching `next_back`.
             self.inner = &self.inner[..self.inner.len() - 4 * remaining];
-            return None;
+            None
+        } else {
+            let res = self.get_absolute(self.total_count() - n - 1).expect("implied by if");
+            self.inner = &self.inner[..self.inner.len() - 4 * (n + 1)];
+            Some(res)
         }
-        let index = total_count - 1 - n;
-        let pos = decode_cursor(self.inner, self.indices_start, index)
-            .expect("cursor for valid index is always present");
-        let mut slice = &self.inner[pos..]; // Start of element.
-        let element_len = decode_unchecked(&mut slice);
-        let end = cast_to_usize_if_valid(element_len).expect("element length is valid");
-        self.inner = &self.inner[..self.inner.len() - 4 * (n + 1)];
-        Some(&slice[..end])
     }
 }
 
