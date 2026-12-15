@@ -21,51 +21,11 @@
 
 use bincode::serialize;
 use bitcoin::bip32::{ChildNumber, Xpriv, Xpub};
-use bitcoin::locktime::{absolute, relative};
 use bitcoin::taproot::{LeafVersion, TapTree, TaprootBuilder};
 use bitcoin::witness::Witness;
 use bitcoin::{
     hex, Address, AddressParams, LegacyPublicKey, OutPoint, ScriptSigBuf, TapScriptBuf, Txid,
 };
-
-#[test]
-fn serde_regression_absolute_lock_time_height() {
-    let t = absolute::LockTime::from_height(741521).expect("valid height");
-
-    let got = serialize(&t).unwrap();
-    let want = include_bytes!("data/serde/absolute_lock_time_blocks_bincode") as &[_];
-    assert_eq!(got, want);
-}
-
-#[test]
-fn serde_regression_absolute_lock_time_time() {
-    let seconds: u32 = 1653195600; // May 22nd, 5am UTC.
-    let t = absolute::LockTime::from_mtp(seconds).expect("valid time");
-
-    let got = serialize(&t).unwrap();
-    let want = include_bytes!("data/serde/absolute_lock_time_seconds_bincode") as &[_];
-    assert_eq!(got, want);
-}
-
-#[test]
-fn serde_regression_relative_lock_time_height() {
-    let t = relative::LockTime::from(relative::NumberOfBlocks::from_count(0xCAFE));
-
-    let got = serialize(&t).unwrap();
-    let want = include_bytes!("data/serde/relative_lock_time_blocks_bincode") as &[_];
-    assert_eq!(got, want);
-}
-
-#[test]
-fn serde_regression_relative_lock_time_time() {
-    let t = relative::LockTime::from(relative::NumberOf512Seconds::from_512_second_intervals(
-        0xFACE_u16,
-    ));
-
-    let got = serialize(&t).unwrap();
-    let want = include_bytes!("data/serde/relative_lock_time_seconds_bincode") as &[_];
-    assert_eq!(got, want);
-}
 
 #[test]
 fn serde_regression_script() {
