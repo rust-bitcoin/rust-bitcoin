@@ -1817,7 +1817,7 @@ mod tests {
 
         let mut slice = encoded.as_slice();
         let mut decoder = WitnessDecoder::new();
-        decoder.push_bytes(&mut slice).unwrap();
+        let _ = decoder.push_bytes(&mut slice).unwrap();
 
         let got = decoder.end().unwrap();
 
@@ -1839,13 +1839,13 @@ mod tests {
         let mut f = &encoded.as_slice()[7..9]; // [4, 5]
         let mut g = &encoded.as_slice()[9..]; // [6]
 
-        decoder.push_bytes(&mut a).unwrap();
-        decoder.push_bytes(&mut b).unwrap();
-        decoder.push_bytes(&mut c).unwrap();
-        decoder.push_bytes(&mut d).unwrap();
-        decoder.push_bytes(&mut e).unwrap();
-        decoder.push_bytes(&mut f).unwrap();
-        decoder.push_bytes(&mut g).unwrap();
+        let _ = decoder.push_bytes(&mut a).unwrap();
+        let _ = decoder.push_bytes(&mut b).unwrap();
+        let _ = decoder.push_bytes(&mut c).unwrap();
+        let _ = decoder.push_bytes(&mut d).unwrap();
+        let _ = decoder.push_bytes(&mut e).unwrap();
+        let _ = decoder.push_bytes(&mut f).unwrap();
+        let _ = decoder.push_bytes(&mut g).unwrap();
 
         let got = decoder.end().unwrap();
 
@@ -1865,7 +1865,7 @@ mod tests {
 
         let mut slice = encoded.as_slice();
         let mut decoder = WitnessDecoder::new();
-        decoder.push_bytes(&mut slice).unwrap();
+        let _ = decoder.push_bytes(&mut slice).unwrap();
         let witness = decoder.end().unwrap();
         assert_eq!(witness[0].len(), element_len);
     }
@@ -1993,24 +1993,24 @@ mod tests {
 
         // Set witness count = 1.
         let mut bytes = [0x01u8].as_slice();
-        decoder.push_bytes(&mut bytes).unwrap();
+        let _ = decoder.push_bytes(&mut bytes).unwrap();
         // element_length_decoder is CompactSize: needs 1 byte..
         assert_eq!(decoder.read_limit(), 1);
 
         // Provide only first byte of a 3 byte CompactSize.
         let mut bytes = [0xFDu8].as_slice();
-        decoder.push_bytes(&mut bytes).unwrap();
+        let _ = decoder.push_bytes(&mut bytes).unwrap();
         assert_eq!(decoder.read_limit(), 2);
 
         // Set element length to 500 (0x01F4 little-endian).
         let mut bytes = [0xF4u8, 0x01].as_slice();
-        decoder.push_bytes(&mut bytes).unwrap();
+        let _ = decoder.push_bytes(&mut bytes).unwrap();
         // Decoder now reads element data and the limit becomes the element length.
         assert_eq!(decoder.read_limit(), 500);
 
         // Provide 1 byte of element data decreasing the read limit by 1.
         let mut bytes = [0xAAu8].as_slice();
-        decoder.push_bytes(&mut bytes).unwrap();
+        let _ = decoder.push_bytes(&mut bytes).unwrap();
         assert_eq!(decoder.read_limit(), 499);
     }
 

@@ -78,7 +78,7 @@ fn transaction_encode_decode_roundtrip() {
 
     let mut decoder = Transaction::decoder();
     let mut slice = encoded.as_slice();
-    decoder.push_bytes(&mut slice).unwrap();
+    let _ = decoder.push_bytes(&mut slice).unwrap();
     let decoded = decoder.end().unwrap();
 
     assert_eq!(tx, decoded);
@@ -246,7 +246,7 @@ fn decode_segwit_transaction() {
     );
     let mut decoder = Transaction::decoder();
     let mut slice = tx_bytes.as_slice();
-    decoder.push_bytes(&mut slice).unwrap();
+    let _ = decoder.push_bytes(&mut slice).unwrap();
     let tx = decoder.end().unwrap();
 
     // Attempt various truncations
@@ -254,7 +254,7 @@ fn decode_segwit_transaction() {
         let mut decoder = Transaction::decoder();
         let mut slice = &tx_bytes[..tx_bytes.len() - i];
         // push_bytes will not fail because the data is not invalid, just truncated
-        decoder.push_bytes(&mut slice).unwrap();
+        let _ = decoder.push_bytes(&mut slice).unwrap();
         // ...but end() will fail because we will be in some incomplete state
         decoder.end().unwrap_err();
     }
@@ -289,7 +289,7 @@ fn decode_nonsegwit_transaction() {
 
     let mut decoder = Transaction::decoder();
     let mut slice = tx_bytes.as_slice();
-    decoder.push_bytes(&mut slice).unwrap();
+    let _ = decoder.push_bytes(&mut slice).unwrap();
     let tx = decoder.end().unwrap();
 
     // All these tests aren't really needed because if they fail, the hash check at the end

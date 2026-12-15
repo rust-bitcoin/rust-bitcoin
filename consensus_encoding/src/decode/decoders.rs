@@ -977,7 +977,7 @@ mod tests {
         prefix.extend_from_slice(&total_len_le);
         prefix.push(0xAA);
         let mut prefix_slice = prefix.as_slice();
-        decoder.push_bytes(&mut prefix_slice).expect("length plus first element");
+        let _ = decoder.push_bytes(&mut prefix_slice).expect("length plus first element");
         assert!(prefix_slice.is_empty());
 
         assert_eq!(decoder.buffer.capacity(), MAX_VECTOR_ALLOCATE);
@@ -986,7 +986,7 @@ mod tests {
 
         let fill = vec![0xBB; MAX_VECTOR_ALLOCATE - 1];
         let mut fill_slice = fill.as_slice();
-        decoder.push_bytes(&mut fill_slice).expect("fills to batch boundary, full capacity");
+        let _ = decoder.push_bytes(&mut fill_slice).expect("fills to batch boundary, full capacity");
         assert!(fill_slice.is_empty());
 
         assert_eq!(decoder.buffer.capacity(), MAX_VECTOR_ALLOCATE);
@@ -996,7 +996,7 @@ mod tests {
         let mut tail = vec![0xCC];
         tail.extend([0xDD].repeat(tail_length - 1));
         let mut tail_slice = tail.as_slice();
-        decoder.push_bytes(&mut tail_slice).expect("fills the remaining bytes");
+        let _ = decoder.push_bytes(&mut tail_slice).expect("fills the remaining bytes");
         assert!(tail_slice.is_empty());
 
         assert_eq!(decoder.buffer.capacity(), MAX_VECTOR_ALLOCATE + tail_length);
@@ -1110,7 +1110,7 @@ mod tests {
 
         let mut slice = encoded.as_slice();
         let mut decoder = Test::decoder();
-        decoder.push_bytes(&mut slice).unwrap();
+        let _ = decoder.push_bytes(&mut slice).unwrap();
 
         let got = decoder.end().unwrap();
         let want = Test(vec![Inner(0xDEAD_BEEF)]);
@@ -1125,7 +1125,7 @@ mod tests {
 
         let mut slice = encoded.as_slice();
         let mut decoder = Test::decoder();
-        decoder.push_bytes(&mut slice).unwrap();
+        let _ = decoder.push_bytes(&mut slice).unwrap();
 
         let got = decoder.end().unwrap();
         let want = Test(vec![Inner(0xDEAD_BEEF), Inner(0xCAFE_BABE)]);
@@ -1151,7 +1151,7 @@ mod tests {
         prefix.extend_from_slice(&total_len_le);
         prefix.extend_from_slice(&0xAA_u32.to_le_bytes());
         let mut prefix_slice = prefix.as_slice();
-        decoder.push_bytes(&mut prefix_slice).expect("length plus first element");
+        let _ = decoder.push_bytes(&mut prefix_slice).expect("length plus first element");
         assert!(prefix_slice.is_empty());
 
         assert_eq!(decoder.0 .0.items.buffer.capacity(), batch_length);
@@ -1160,7 +1160,7 @@ mod tests {
 
         let fill = 0xBB_u32.to_le_bytes().repeat(batch_length - 1);
         let mut fill_slice = fill.as_slice();
-        decoder.push_bytes(&mut fill_slice).expect("fills to batch boundary, full capacity");
+        let _ = decoder.push_bytes(&mut fill_slice).expect("fills to batch boundary, full capacity");
         assert!(fill_slice.is_empty());
 
         assert_eq!(decoder.0 .0.items.buffer.capacity(), batch_length);
@@ -1170,7 +1170,7 @@ mod tests {
         let mut tail = 0xCC_u32.to_le_bytes().to_vec();
         tail.extend(0xDD_u32.to_le_bytes().repeat(tail_length - 1));
         let mut tail_slice = tail.as_slice();
-        decoder.push_bytes(&mut tail_slice).expect("fills the remaining bytes");
+        let _ = decoder.push_bytes(&mut tail_slice).expect("fills the remaining bytes");
         assert!(tail_slice.is_empty());
 
         assert_eq!(decoder.0 .0.items.buffer.capacity(), batch_length + tail_length);

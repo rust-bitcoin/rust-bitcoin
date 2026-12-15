@@ -730,7 +730,7 @@ fn script_consensus_decode_empty() {
     let bytes = vec![0_u8];
     let mut push = bytes.as_slice();
     let mut decoder = ScriptBuf::decoder();
-    decoder.push_bytes(&mut push).unwrap();
+    let _ = decoder.push_bytes(&mut push).unwrap();
 
     let got = decoder.end().unwrap();
     let want = ScriptBuf::new();
@@ -744,7 +744,7 @@ fn script_consensus_decode_empty_with_more_data() {
     let bytes = vec![0x00_u8, 0xff, 0xff, 0xff, 0xff];
     let mut push = bytes.as_slice();
     let mut decoder = ScriptBuf::decoder();
-    decoder.push_bytes(&mut push).unwrap();
+    let _ = decoder.push_bytes(&mut push).unwrap();
 
     let got = decoder.end().unwrap();
     let want = ScriptBuf::new();
@@ -760,13 +760,13 @@ fn decoder_full_read_limit() {
 
     // Script length prefix = 32.
     let mut push = [32_u8].as_slice();
-    decoder.push_bytes(&mut push).unwrap();
+    let _ = decoder.push_bytes(&mut push).unwrap();
     // Limit is 32 for the script data.
     assert_eq!(decoder.read_limit(), 32);
 
     // Provide 1 byte of script data decreasing the read limit by 1.
     let mut push = [0xAA_u8].as_slice();
-    decoder.push_bytes(&mut push).unwrap();
+    let _ = decoder.push_bytes(&mut push).unwrap();
     assert_eq!(decoder.read_limit(), 31);
 }
 
@@ -920,7 +920,7 @@ fn decoder_error_display() {
     let bytes = vec![0x01_u8];
     let mut push = bytes.as_slice();
     let mut decoder = <ScriptBuf as Decode>::Decoder::default();
-    decoder.push_bytes(&mut push).unwrap();
+    let _ = decoder.push_bytes(&mut push).unwrap();
 
     let err = decoder.end().unwrap_err();
     assert!(!err.to_string().is_empty());

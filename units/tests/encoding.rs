@@ -27,7 +27,7 @@ macro_rules! test_round_trip {
                 let mut decoder = <$decoder>::default();
                 assert_eq!(decoder.read_limit(), $read_limit);
 
-                decoder.push_bytes(&mut encoded.as_slice()).unwrap();
+                let _ = decoder.push_bytes(&mut encoded.as_slice()).unwrap();
                 assert_eq!(decoder.read_limit(), 0);
 
                 let decoded = decoder.end().unwrap();
