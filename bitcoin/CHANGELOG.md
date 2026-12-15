@@ -12,6 +12,8 @@
   from `bitcoin-internals` instead of a duplicated `include!` module.
 - BREAKING: `bip32::Xpriv`/`Xpub` fields are private; use metadata getters, checked `from_parts`
   construction, and `to_parts` for raw-key access (or `to_public_key` for the public-key wrapper).
+- BIP-0380: Support `xpub` and `tpub` in `key_expression::PublicKeyExpression`, including derivation
+  steps and an optional wildcard.
 
 ## [0.33.0-beta] - 2026-02-17
 

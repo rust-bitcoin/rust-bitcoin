@@ -16,18 +16,21 @@ use crypto::key::LegacyPublicKey;
 use crypto::secp256k1::XOnlyPublicKey;
 
 pub use self::error::ParsePublicKeyExpressionError;
-use crate::bip32::{KeyOrigin, RelativeDerivationPath};
+use crate::bip32::{ChildNumber, KeyOrigin, RelativeDerivationPath, Xpub};
 
-/// A single public key with optional origin information.
+/// A public key expression with optional origin information.
 ///
-/// Supports compressed and uncompressed public keys from [BIP-0380] and the x-only key form
-/// from [BIP-0386]. It does not accept extended keys, secret keys, derivation suffixes, or
-/// descriptor syntax. Descriptor consumers enforce script-specific rules on these keys.
+/// Supports compressed and uncompressed public keys and single-path extended public keys
+/// (`xpub` and `tpub`) from [BIP-0380], and the [BIP-0386] x-only key form. Secret keys,
+/// multipath, and descriptor syntax are not supported. Descriptor consumers enforce
+/// script-specific rules.
 ///
 /// An origin is written before the key as `[fingerprint]` or `[fingerprint/path]`. Origin
-/// steps use decimal indices with `h` or `'` for hardening. Display uses lowercase hex and
-/// `'` for hardened steps. With `serde`, both human-readable and binary formats use this
-/// canonical string.
+/// steps use decimal indices with `h` or `'` for hardening. Only extended keys can have a
+/// derivation suffix: a relative path, a final wildcard (`/*`, `/*h`, or `/*'`), or both.
+/// Hardened steps and wildcards are valid syntax, but cannot be derived from an extended
+/// public key alone. Display uses lowercase hex and `'` for hardening. With `serde`, both
+/// human-readable and binary formats use this canonical string.
 ///
 /// # Examples
 ///
@@ -44,6 +47,27 @@ use crate::bip32::{KeyOrigin, RelativeDerivationPath};
 /// assert!(key.compressed());
 /// assert_eq!(origin.fingerprint.to_string(), "d34db33f");
 /// assert_eq!(expression.to_string(), format!("[d34db33f/84'/0/1]{key_hex}"));
+/// # Ok::<(), ParsePublicKeyExpressionError>(())
+/// ```
+///
+/// An extended public key from BIP-0032 test vector 1 with a fixed suffix and a wildcard:
+///
+/// ```
+/// use bitcoin_key_expression::{
+///     KeyExpressionWildcard, ParsePublicKeyExpressionError, PublicKeyExpression,
+/// };
+///
+/// let xpub = concat!(
+///     "xpub661MyMwAqRbcFtXgS5sYJABqqG9YLmC4Q1Rdap9gSE8NqtwybGhePY2gZ29ES",
+///     "FjqJoCu1Rupje8YtGqsefD265TMg7usUDFdp6W1EGMcet8",
+/// );
+/// let expression: PublicKeyExpression = format!("{xpub}/0/1h/*").parse()?;
+/// let PublicKeyExpression::Xpub { derivation_path, wildcard, .. } = &expression else {
+///     panic!("expected an extended public key");
+/// };
+/// assert_eq!(derivation_path.to_string(), "0/1'");
+/// assert_eq!(*wildcard, KeyExpressionWildcard::Unhardened);
+/// assert_eq!(expression.to_string(), format!("{xpub}/0/1'/*"));
 /// # Ok::<(), ParsePublicKeyExpressionError>(())
 /// ```
 ///
@@ -67,13 +91,43 @@ pub enum PublicKeyExpression {
         /// The claimed derivation origin, if provided.
         origin: Option<KeyOrigin>,
     },
+    /// An extended public key with a single derivation path.
+    Xpub {
+        /// The extended public key before applying the derivation suffix.
+        key: Xpub,
+        /// The claimed derivation origin, if provided.
+        origin: Option<KeyOrigin>,
+        /// Fixed steps after the extended key, excluding the origin path and wildcard.
+        derivation_path: RelativeDerivationPath,
+        /// The final wildcard, if any.
+        wildcard: KeyExpressionWildcard,
+    },
+}
+
+/// The wildcard at the end of an extended key expression.
+#[derive(Debug, Copy, Clone, PartialEq, Eq, Hash)]
+pub enum KeyExpressionWildcard {
+    /// No wildcard.
+    None,
+    /// All direct unhardened children (`/*`).
+    Unhardened,
+    /// All direct hardened children (`/*'`).
+    Hardened,
+}
+
+#[cfg(feature = "arbitrary")]
+impl<'a> Arbitrary<'a> for KeyExpressionWildcard {
+    fn arbitrary(u: &mut Unstructured<'a>) -> arbitrary::Result<Self> {
+        u.choose(&[Self::None, Self::Unhardened, Self::Hardened]).copied()
+    }
 }
 
 impl PublicKeyExpression {
     /// Returns the claimed derivation origin, if provided.
     pub fn origin(&self) -> Option<&KeyOrigin> {
         match self {
-            Self::Full { origin, .. } | Self::XOnly { origin, .. } => origin.as_ref(),
+            Self::Full { origin, .. } | Self::XOnly { origin, .. } | Self::Xpub { origin, .. } =>
+                origin.as_ref(),
         }
     }
 }
@@ -96,15 +150,7 @@ impl FromStr for PublicKeyExpression {
                 };
                 let fingerprint = fingerprint.parse().map_err(|_| Error::InvalidFingerprint)?;
                 let path = match path {
-                    Some(path) => path
-                        .split('/')
-                        .map(|step| {
-                            if step.starts_with('+') {
-                                return Err(Error::InvalidOriginPath);
-                            }
-                            step.parse().map_err(|_| Error::InvalidOriginPath)
-                        })
-                        .collect::<Result<_, _>>()?,
+                    Some(path) => parse_path(path.split('/')).ok_or(Error::InvalidOriginPath)?,
                     None => RelativeDerivationPath::default(),
                 };
                 (Some(KeyOrigin { fingerprint, path }), key)
@@ -112,6 +158,23 @@ impl FromStr for PublicKeyExpression {
             None if s.contains(['[', ']']) => return Err(Error::InvalidOrigin),
             None => (None, s),
         };
+
+        if key.starts_with("xpub") || key.starts_with("tpub") {
+            let mut steps = key.split('/');
+            let key = steps
+                .next()
+                .unwrap_or_default()
+                .parse()
+                .map_err(|_| Error::InvalidExtendedPublicKey)?;
+            let (wildcard, last_step) = match steps.next_back() {
+                Some("*") => (KeyExpressionWildcard::Unhardened, None),
+                Some("*'" | "*h") => (KeyExpressionWildcard::Hardened, None),
+                last => (KeyExpressionWildcard::None, last),
+            };
+            let derivation_path =
+                parse_path(steps.chain(last_step)).ok_or(Error::InvalidDerivationPath)?;
+            return Ok(Self::Xpub { key, origin, derivation_path, wildcard });
+        }
 
         match key.len() {
             0 => Err(Error::MissingKey),
@@ -128,6 +191,12 @@ impl FromStr for PublicKeyExpression {
     }
 }
 
+fn parse_path<'a>(steps: impl Iterator<Item = &'a str>) -> Option<RelativeDerivationPath> {
+    steps
+        .map(|step| if step.starts_with('+') { None } else { step.parse::<ChildNumber>().ok() })
+        .collect()
+}
+
 impl fmt::Display for PublicKeyExpression {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         if let Some(origin) = self.origin() {
@@ -140,23 +209,41 @@ impl fmt::Display for PublicKeyExpression {
         match self {
             Self::Full { key, .. } => fmt::Display::fmt(key, f),
             Self::XOnly { key, .. } => fmt::Display::fmt(key, f),
+            Self::Xpub { key, derivation_path, wildcard, .. } => {
+                write!(f, "{key}")?;
+                if !derivation_path.is_empty() {
+                    write!(f, "/{derivation_path}")?;
+                }
+                f.write_str(match wildcard {
+                    KeyExpressionWildcard::None => "",
+                    KeyExpressionWildcard::Unhardened => "/*",
+                    KeyExpressionWildcard::Hardened => "/*'",
+                })
+            }
         }
     }
 }
 
 #[cfg(feature = "serde")]
-internals::serde_string_impl!(PublicKeyExpression, "a single public-key expression");
+internals::serde_string_impl!(PublicKeyExpression, "a public-key expression");
 
 #[cfg(feature = "arbitrary")]
 impl<'a> Arbitrary<'a> for PublicKeyExpression {
     fn arbitrary(u: &mut Unstructured<'a>) -> arbitrary::Result<Self> {
-        let x_only = u.arbitrary()?;
+        let variant = u.int_in_range(0..=2)?;
         let origin = u.arbitrary()?;
-        if x_only {
-            Ok(Self::XOnly { key: u.arbitrary()?, origin })
-        } else {
-            let key: LegacyPublicKey = u.arbitrary()?;
-            Ok(Self::Full { key: key.with_compressedness(u.arbitrary()?), origin })
+        match variant {
+            0 => {
+                let key: LegacyPublicKey = u.arbitrary()?;
+                Ok(Self::Full { key: key.with_compressedness(u.arbitrary()?), origin })
+            }
+            1 => Ok(Self::XOnly { key: u.arbitrary()?, origin }),
+            _ => Ok(Self::Xpub {
+                key: u.arbitrary()?,
+                origin,
+                derivation_path: u.arbitrary()?,
+                wildcard: u.arbitrary()?,
+            }),
         }
     }
 }
@@ -165,7 +252,7 @@ mod error {
     use core::convert::Infallible;
     use core::fmt;
 
-    /// Error parsing a single public-key expression.
+    /// Error parsing a public key expression.
     #[derive(Debug, Clone, PartialEq, Eq)]
     #[non_exhaustive]
     pub enum ParsePublicKeyExpressionError {
@@ -179,6 +266,10 @@ mod error {
         MissingKey,
         /// The key is not a valid compressed, uncompressed, or x-only public key in hex.
         InvalidPublicKey,
+        /// The extended public key is not a valid BIP-0032 xpub or tpub.
+        InvalidExtendedPublicKey,
+        /// The derivation suffix contains an invalid child number or misplaced wildcard.
+        InvalidDerivationPath,
     }
 
     impl From<Infallible> for ParsePublicKeyExpressionError {
@@ -193,7 +284,9 @@ mod error {
                 | Self::InvalidFingerprint
                 | Self::InvalidOriginPath
                 | Self::MissingKey
-                | Self::InvalidPublicKey => None,
+                | Self::InvalidPublicKey
+                | Self::InvalidExtendedPublicKey
+                | Self::InvalidDerivationPath => None,
             }
         }
     }
@@ -207,6 +300,9 @@ mod error {
                 Self::InvalidOriginPath => f.write_str("invalid key origin derivation path"),
                 Self::MissingKey => f.write_str("missing public key"),
                 Self::InvalidPublicKey => f.write_str("invalid public key encoding"),
+                Self::InvalidExtendedPublicKey => f.write_str("invalid extended public key"),
+                Self::InvalidDerivationPath =>
+                    f.write_str("invalid extended public key derivation suffix"),
             }
         }
     }
@@ -218,7 +314,10 @@ mod tests {
     use alloc::format;
     use alloc::string::{String, ToString};
 
-    use super::{ParsePublicKeyExpressionError, PublicKeyExpression};
+    use network::NetworkKind;
+
+    use super::{KeyExpressionWildcard, ParsePublicKeyExpressionError, PublicKeyExpression};
+    use crate::bip32::{Xpriv, Xpub, XpubParts};
 
     // These fixtures encode the secp256k1 generator from SEC 2 §2.4.1 and its negation.
     // https://www.secg.org/sec2-v2.pdf#page=13
@@ -228,6 +327,10 @@ mod tests {
     const UNCOMPRESSED: &str = "0479be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798\
                                483ada7726a3c4655da4fbfc0e1108a8fd17b448a68554199c47d08ffb10d4b8";
     const X_ONLY: &str = "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798";
+    const XPUB: &str = concat!(
+        "xpub661MyMwAqRbcFtXgS5sYJABqqG9YLmC4Q1Rdap9gSE8NqtwybGhePY2gZ29ES",
+        "FjqJoCu1Rupje8YtGqsefD265TMg7usUDFdp6W1EGMcet8",
+    );
 
     #[test]
     fn roundtrips_preserve_key_form_and_origin() {
@@ -269,6 +372,83 @@ mod tests {
         let expr = input.parse::<PublicKeyExpression>().unwrap();
         assert_eq!(expr.origin().unwrap().path.to_u32_vec(), [1, 0x8000_0002]);
         assert_eq!(expr.to_string(), format!("[d34db33f/1/2']{COMPRESSED}"));
+    }
+
+    #[test]
+    fn extended_public_keys_preserve_network_and_derivation() {
+        use KeyExpressionWildcard::{Hardened, None, Unhardened};
+
+        let xpub: Xpub = XPUB.parse().unwrap();
+        let tpub =
+            Xpub::from_parts(XpubParts { network: NetworkKind::Test, ..xpub.to_parts() }).unwrap();
+        let tpub_string = tpub.to_string();
+        for (encoded, expected_key) in [(XPUB, xpub), (tpub_string.as_str(), tpub)] {
+            let bare = encoded.parse::<PublicKeyExpression>().unwrap();
+            assert!(bare.origin().is_none());
+            assert_eq!(bare.to_string(), encoded);
+
+            for (suffix, canonical, steps, expected_wildcard) in [
+                ("", "", &[][..], None),
+                ("/*", "/*", &[], Unhardened),
+                ("/*h", "/*'", &[], Hardened),
+                ("/0/1h/2147483647", "/0/1'/2147483647", &[0, 0x8000_0001, 0x7fff_ffff], None),
+                ("/2'/*'", "/2'/*'", &[0x8000_0002], Hardened),
+            ] {
+                let input = format!("[D34DB33F/3h]{encoded}{suffix}");
+                let expr = input.parse::<PublicKeyExpression>().unwrap();
+                let PublicKeyExpression::Xpub { key, derivation_path, wildcard, .. } = &expr else {
+                    panic!("expected an extended public key, got {expr:?}");
+                };
+                assert_eq!(*key, expected_key);
+                assert_eq!(expr.origin().unwrap().path.to_u32_vec(), [0x8000_0003]);
+                assert_eq!(derivation_path.to_u32_vec(), steps);
+                assert_eq!(*wildcard, expected_wildcard);
+                assert_eq!(expr.to_string(), format!("[d34db33f/3']{encoded}{canonical}"));
+                assert_eq!(expr.to_string().parse(), Ok(expr));
+            }
+        }
+    }
+
+    #[test]
+    fn rejects_invalid_extended_public_keys_and_suffixes() {
+        use ParsePublicKeyExpressionError::{InvalidDerivationPath, InvalidExtendedPublicKey};
+
+        let bad_checksum = format!("{}9", &XPUB[..XPUB.len() - 1]);
+        assert_eq!(bad_checksum.parse::<PublicKeyExpression>(), Err(InvalidExtendedPublicKey));
+        for suffix in [
+            "/",
+            "/0/",
+            "//1",
+            "/m/1",
+            "/+1",
+            "/-1",
+            "/2147483648",
+            "/2147483648h",
+            "/1H",
+            "/*H",
+            "/*/0",
+            "/*h/*'",
+            "/<0;1>",
+        ] {
+            let input = format!("{XPUB}{suffix}");
+            assert_eq!(input.parse::<PublicKeyExpression>(), Err(InvalidDerivationPath), "{input}");
+        }
+    }
+
+    #[test]
+    fn rejects_private_and_alternate_version_extended_keys() {
+        let seed = *b"public demo seed";
+        let xprv = Xpriv::new_master(NetworkKind::Main, seed).to_string();
+        let tprv = Xpriv::new_master(NetworkKind::Test, seed).to_string();
+        let mut payload = XPUB.parse::<Xpub>().unwrap().encode();
+        let ypub_version = 0x049d_7cb2u32.to_be_bytes();
+        payload[..4].copy_from_slice(&ypub_version);
+        let ypub = base58::Base58CkString::encode(&payload).unwrap().to_string();
+
+        for key in [xprv, tprv, ypub] {
+            assert!(key.parse::<PublicKeyExpression>().is_err());
+            assert!(format!("[d34db33f]{key}/0/*").parse::<PublicKeyExpression>().is_err());
+        }
     }
 
     #[test]
