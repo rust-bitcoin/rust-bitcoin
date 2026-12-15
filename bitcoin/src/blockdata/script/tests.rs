@@ -41,25 +41,15 @@ fn script() {
     script = script.push_int_unchecked(10000000); comp.extend([4u8, 128, 150, 152, 0].iter().cloned()); assert_eq!(script.as_bytes(), &comp[..]);
     script = script.push_int_unchecked(-10000000); comp.extend([4u8, 128, 150, 152, 128].iter().cloned()); assert_eq!(script.as_bytes(), &comp[..]);
 
-    // data
-    script = script.push_slice(b"NRA4VR"); comp.extend([6u8, 78, 82, 65, 52, 86, 82].iter().cloned()); assert_eq!(script.as_bytes(), &comp[..]);
-    // data & number push minimality
-    // 0x00 (single byte)
-    script = script.push_slice([0u8]); comp.extend([1u8, 0].iter().cloned()); assert_eq!(script.as_bytes(), &comp[..]);
-    script = script.push_slice_non_minimal([0u8]); comp.extend([1, 0u8].iter().cloned()); assert_eq!(script.as_bytes(), &comp[..]);
     // OP_0 (empty byte array)
     script = script.push_int(0).unwrap(); comp.extend([0u8].iter().cloned()); assert_eq!(script.as_bytes(), &comp[..]);
     script = script.push_int_non_minimal(0); comp.extend([0u8].iter().cloned()); assert_eq!(script.as_bytes(), &comp[..]);
     // OP_1..16
-    for n in 1..=16 {
-        script = script.push_slice([n]); comp.extend([0x50 + n].iter().cloned()); assert_eq!(script.as_bytes(), &comp[..]);
-        script = script.push_slice_non_minimal([n]); comp.extend([1, n].iter().cloned()); assert_eq!(script.as_bytes(), &comp[..]);
+    for n in 1..=16u8 {
         script = script.push_int(n.into()).unwrap();  comp.extend([0x50 + n].iter().cloned()); assert_eq!(script.as_bytes(), &comp[..]);
         script = script.push_int_non_minimal(n.into());  comp.extend([1, n].iter().cloned()); assert_eq!(script.as_bytes(), &comp[..]);
     }
     // OP_1NEGATE
-    script = script.push_slice([0x81]); comp.extend([0x4f].iter().cloned()); assert_eq!(script.as_bytes(), &comp[..]);
-    script = script.push_slice_non_minimal([0x81]); comp.extend([1, 0x81].iter().cloned()); assert_eq!(script.as_bytes(), &comp[..]);
     script = script.push_int(-1).unwrap(); comp.extend([0x4f].iter().cloned()); assert_eq!(script.as_bytes(), &comp[..]);
     script = script.push_int_non_minimal(-1); comp.extend([1, 0x81].iter().cloned()); assert_eq!(script.as_bytes(), &comp[..]);
 
@@ -76,10 +66,33 @@ fn script() {
     const KEYSTR2: &str = "41042e58afe51f9ed8ad3cc7897f634d881fdbe49a81564629ded8156bebd2ffd1af191923a2964c177f5b5923ae500fca49e99492d534aa3759d6b25a8bc971b133";
     let key = KEYSTR2[2..].parse::<LegacyPublicKey>().unwrap();
     script = script.push_key(key); comp.extend_from_slice(&hex!(KEYSTR2)); assert_eq!(script.as_bytes(), &comp[..]);
+}
+
+#[test]
+#[rustfmt::skip]
+fn script_builder_push_slice_and_opcode() {
+    let mut comp = vec![];
+    let mut script = Builder::<Tag>::new();
+    assert_eq!(script.as_script().as_bytes(), &comp[..]);
+
+    // data
+    script = script.push_slice(b"NRA4VR"); comp.extend([6u8, 78, 82, 65, 52, 86, 82].iter().cloned()); assert_eq!(script.as_script().as_bytes(), &comp[..]);
+    // data push minimality
+    // 0x00 (single byte)
+    script = script.push_slice([0u8]); comp.extend([1u8, 0].iter().cloned()); assert_eq!(script.as_script().as_bytes(), &comp[..]);
+    script = script.push_slice_non_minimal([0u8]); comp.extend([1, 0u8].iter().cloned()); assert_eq!(script.as_script().as_bytes(), &comp[..]);
+    // OP_1..16
+    for n in 1..=16 {
+        script = script.push_slice([n]); comp.extend([0x50 + n].iter().cloned()); assert_eq!(script.as_script().as_bytes(), &comp[..]);
+        script = script.push_slice_non_minimal([n]); comp.extend([1, n].iter().cloned()); assert_eq!(script.as_script().as_bytes(), &comp[..]);
+    }
+    // OP_1NEGATE
+    script = script.push_slice([0x81]); comp.extend([0x4f].iter().cloned()); assert_eq!(script.as_script().as_bytes(), &comp[..]);
+    script = script.push_slice_non_minimal([0x81]); comp.extend([1, 0x81].iter().cloned()); assert_eq!(script.as_script().as_bytes(), &comp[..]);
 
     // opcodes
-    script = script.push_opcode(OP_CHECKSIG); comp.push(0xACu8); assert_eq!(script.as_bytes(), &comp[..]);
-    script = script.push_opcode(OP_CHECKSIG); comp.push(0xACu8); assert_eq!(script.as_bytes(), &comp[..]);
+    script = script.push_opcode(OP_CHECKSIG); comp.push(0xACu8); assert_eq!(script.as_script().as_bytes(), &comp[..]);
+    script = script.push_opcode(OP_CHECKSIG); comp.push(0xACu8); assert_eq!(script.as_script().as_bytes(), &comp[..]);
 }
 
 #[test]
@@ -298,7 +311,10 @@ fn script_generators() {
     let p2wsh = ScriptPubKeyBuf::new_p2wsh(wscript_hash);
     assert!(p2wsh.is_p2wsh());
     assert_eq!(script.to_p2wsh().unwrap(), p2wsh);
+}
 
+#[test]
+fn op_return_script() {
     // Test data are taken from the second output of
     // 2ccb3a1f745eb4eefcf29391460250adda5fab78aaddb902d25d3cd97d9d8e61 transaction
     let data = hex!("aa21a9ed20280f53f2d21663cac89e6bd2ad19edbabb048cda08e73ed19e9268d0afea2a");
@@ -460,6 +476,10 @@ fn script_hashes() {
         script.wscript_hash().unwrap().to_string(),
         "3e1525eb183ad4f9b3c5fa3175bdca2a52e947b135bbb90383bf9f6408e2c324"
     );
+}
+
+#[test]
+fn tapscript_leaf_hash() {
     assert_eq!(
         TapScriptBuf::from_hex_no_length_prefix(
             "20d85a959b0290bf19bb89ed43c916be835475d013da4b362117393e25a48229b8ac"

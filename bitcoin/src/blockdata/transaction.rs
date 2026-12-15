@@ -1211,6 +1211,12 @@ mod tests {
             format!("{:x}", realtx.compute_wtxid()),
             "a6eab3c14ab5272a58a5ba91505ba1a4b6d7a3a9fcbd187b6cd99a7b6d548cb7".to_string()
         );
+    }
+
+    #[test]
+    fn legacy_transaction_weight_and_size() {
+        let tx_bytes = hex!(SOME_TX);
+        let realtx: Transaction = decode_from_slice(&tx_bytes).unwrap();
         assert_eq!(realtx.weight().to_wu() as usize, tx_bytes.len() * WITNESS_SCALE_FACTOR);
         assert_eq!(realtx.total_size(), tx_bytes.len());
         assert_eq!(realtx.vsize(), tx_bytes.len());
@@ -1252,6 +1258,12 @@ mod tests {
             format!("{:x}", realtx.compute_wtxid()),
             "80b7d8a82d5d5bf92905b06f2014dd699e03837ca172e3a59d51426ebbe3e7f5".to_string()
         );
+    }
+
+    #[test]
+    fn segwit_transaction_weight_and_size() {
+        let tx_bytes = hex!(SEGWIT_TX);
+        let realtx: Transaction = decode_from_slice(&tx_bytes).unwrap();
         const EXPECTED_WEIGHT: Weight = Weight::from_wu(442);
         assert_eq!(realtx.weight(), EXPECTED_WEIGHT);
         assert_eq!(realtx.total_size(), tx_bytes.len());
@@ -1312,7 +1324,6 @@ mod tests {
             "9652aa62b0e748caeec40c4cb7bc17c6792435cc3dfe447dd1ca24f912a1c6ec"
         );
         assert_eq!(format!("{:.10x}", tx.compute_txid()), "9652aa62b0");
-        assert_eq!(tx.weight(), Weight::from_wu(2718));
 
         // non-SegWit tx from my mempool
         let tx_bytes = hex!(
@@ -1333,6 +1344,13 @@ mod tests {
             format!("{:x}", tx.compute_txid()),
             "971ed48a62c143bbd9c87f4bafa2ef213cfa106c6e140f111931d0be307468dd"
         );
+    }
+
+    #[test]
+    fn liquid_transaction_weight() {
+        let tx_bytes = hex!(LIQUID_TX);
+        let tx: Transaction = decode_from_slice(&tx_bytes).unwrap();
+        assert_eq!(tx.weight(), Weight::from_wu(2718));
     }
 
     #[test]
