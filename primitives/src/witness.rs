@@ -91,7 +91,12 @@ const MAX_WITNESS_ITEM_SIZE: usize = 4_000_000;
 const MAX_WITNESS_SIZE: usize = 4_000_000;
 
 /// The indices inside `Witness::content` are stored as this type.
+#[cfg(not(any(target_pointer_width = "16", target_pointer_width = "32")))]
 type StoredIndex = u32;
+
+/// The indices inside `Witness::content` are stored as this type.
+#[cfg(any(target_pointer_width = "16", target_pointer_width = "32"))]
+type StoredIndex = usize;
 
 /// Convenience constant for size of [`StoredIndex`].
 const STORED_INDEX_SIZE: usize = core::mem::size_of::<StoredIndex>();
