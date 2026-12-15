@@ -409,7 +409,7 @@ impl TransactionExt for Transaction {
         if !self.is_lock_time_enabled() {
             return true;
         }
-        self.lock_time.is_satisfied_by(height, time)
+        self.lock_time.is_satisfied_in_next_block(height, time)
     }
 
     fn is_lock_time_enabled(&self) -> bool { self.inputs.iter().any(|i| i.enables_lock_time()) }

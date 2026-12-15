@@ -54,7 +54,7 @@ pub const LOCK_TIME_THRESHOLD: u32 = 500_000_000;
 ///
 /// Locktimes may be height- or time-based, and these metrics are incommensurate; there is no total
 /// ordering on locktimes. In order to compare locktimes, instead of using `<` or `>` we provide the
-/// [`LockTime::is_satisfied_by`] API.
+/// [`LockTime::is_satisfied_in_next_block`] API.
 ///
 /// For `Transaction`, which has a locktime field, we implement a total ordering to make
 /// it easy to store transactions in sorted data structures, and use the locktime's 32-bit integer
@@ -267,24 +267,27 @@ impl LockTime {
     #[inline]
     pub const fn is_block_time(self) -> bool { !self.is_block_height() }
 
-    /// Returns `true` if this timelock constraint is satisfied by the respective `height`/`time`.
+    /// Returns `true` if this timelock constraint is satisfied by the respective chain tip value.
     ///
-    /// If `self` is a blockheight based lock then it is checked against `height` and if `self` is a
-    /// blocktime based lock it is checked against `time`.
+    /// If `self` is a blockheight based lock then it is checked against `chain_tip_height` and if
+    /// `self` is a blocktime based lock it is checked against `chain_tip_mtp`.
     ///
-    /// A 'timelock constraint' refers to the `n` from `n OP_CHECKLOCKTIMEVERIFY`, this constraint
-    /// is satisfied if a transaction with `nLockTime` set to `height`/`time` is valid.
+    /// `self` is a transaction's `nLockTime`. This is not the `n OP_CHECKLOCKTIMEVERIFY` check,
+    /// which compares `n` to `nLockTime` and is what [`Self::is_implied_by`] does.
     ///
-    /// If `height` and `mtp` represent the current chain tip then a transaction with this
-    /// locktime can be broadcast for inclusion in the next block.
+    /// A height lock is satisfied when `self <= chain_tip_height`, a time lock only when
+    /// `self < chain_tip_mtp`.
+    ///
+    /// If `chain_tip_height` and `chain_tip_mtp` represent the current chain tip then a
+    /// transaction with this locktime can be broadcast for inclusion in the next block.
     ///
     /// If you do not have, or do not wish to calculate, both parameters consider using:
     ///
-    /// * [`is_satisfied_by_height()`]
-    /// * [`is_satisfied_by_time()`]
+    /// * [`is_satisfied_in_next_block_by_height()`]
+    /// * [`is_satisfied_in_next_block_by_mtp()`]
     ///
-    /// [`is_satisfied_by_height()`]: Self::is_satisfied_by_height
-    /// [`is_satisfied_by_time()`]: Self::is_satisfied_by_time
+    /// [`is_satisfied_in_next_block_by_height()`]: Self::is_satisfied_in_next_block_by_height
+    /// [`is_satisfied_in_next_block_by_mtp()`]: Self::is_satisfied_in_next_block_by_mtp
     ///
     /// # Examples
     ///
@@ -294,33 +297,40 @@ impl LockTime {
     /// fn get_height() -> absolute::Height { todo!("return the current block height") }
     /// fn get_time() -> absolute::MedianTimePast { todo!("return the current block MTP") }
     ///
-    /// let n = absolute::LockTime::from_consensus(741521); // `n OP_CHECKLOCKTIMEVERIFY`.
-    /// if n.is_satisfied_by(get_height(), get_time()) {
-    ///     // Can create and mine a transaction that satisfies the OP_CLTV timelock constraint.
+    /// let n = absolute::LockTime::from_consensus(741521); // The transaction's `nLockTime`.
+    /// if n.is_satisfied_in_next_block(get_height(), get_time()) {
+    ///     // The transaction can be mined in the next block.
     /// }
     /// ```
     #[inline]
-    pub fn is_satisfied_by(self, height: Height, mtp: MedianTimePast) -> bool {
+    pub fn is_satisfied_in_next_block(
+        self,
+        chain_tip_height: Height,
+        chain_tip_mtp: MedianTimePast,
+    ) -> bool {
         match self {
-            Self::Blocks(blocks) => blocks.is_satisfied_by(height),
-            Self::Seconds(time) => time.is_satisfied_by(mtp),
+            Self::Blocks(blocks) => blocks.is_satisfied_in_next_block(chain_tip_height),
+            Self::Seconds(time) => time.is_satisfied_in_next_block(chain_tip_mtp),
         }
     }
 
     /// Returns `true` if a transaction with this locktime can be included in the next block.
     ///
-    /// If `height` is the current block height of the chain then a transaction with this locktime
-    /// can be broadcast for inclusion in the next block.
+    /// If `chain_tip_height` is the current block height of the chain then a transaction with this
+    /// locktime can be broadcast for inclusion in the next block.
     ///
     /// # Errors
     ///
     /// Returns an error if this lock is not lock by height.
     #[inline]
-    pub fn is_satisfied_by_height(self, height: Height) -> Result<bool, IncompatibleHeightError> {
+    pub fn is_satisfied_in_next_block_by_height(
+        self,
+        chain_tip_height: Height,
+    ) -> Result<bool, IncompatibleHeightError> {
         match self {
-            Self::Blocks(blocks) => Ok(blocks.is_satisfied_by(height)),
+            Self::Blocks(blocks) => Ok(blocks.is_satisfied_in_next_block(chain_tip_height)),
             Self::Seconds(time) =>
-                Err(IncompatibleHeightError { lock: time, incompatible: height }),
+                Err(IncompatibleHeightError { lock: time, incompatible: chain_tip_height }),
         }
     }
 
@@ -330,10 +340,14 @@ impl LockTime {
     ///
     /// Returns an error if this lock is not lock by time.
     #[inline]
-    pub fn is_satisfied_by_time(self, mtp: MedianTimePast) -> Result<bool, IncompatibleTimeError> {
+    pub fn is_satisfied_in_next_block_by_mtp(
+        self,
+        chain_tip_mtp: MedianTimePast,
+    ) -> Result<bool, IncompatibleTimeError> {
         match self {
-            Self::Seconds(time) => Ok(time.is_satisfied_by(mtp)),
-            Self::Blocks(blocks) => Err(IncompatibleTimeError { lock: blocks, incompatible: mtp }),
+            Self::Seconds(time) => Ok(time.is_satisfied_in_next_block(chain_tip_mtp)),
+            Self::Blocks(blocks) =>
+                Err(IncompatibleTimeError { lock: blocks, incompatible: chain_tip_mtp }),
         }
     }
 
@@ -377,13 +391,13 @@ impl LockTime {
     /// <div class="warning">
     ///
     /// Do not compare values return by this method. The whole point of the [`LockTime`] type is to
-    /// assist in doing correct comparisons. Either use [`is_satisfied_by`],
-    /// [`is_satisfied_by_time`], or use the pattern below:
+    /// assist in doing correct comparisons. Either use [`is_satisfied_in_next_block`],
+    /// [`is_satisfied_in_next_block_by_mtp`], or use the pattern below:
     ///
     /// </div>
     ///
-    /// [`is_satisfied_by`]: Self::is_satisfied_by
-    /// [`is_satisfied_by_time`]: Self::is_satisfied_by_time
+    /// [`is_satisfied_in_next_block`]: Self::is_satisfied_in_next_block
+    /// [`is_satisfied_in_next_block_by_mtp`]: Self::is_satisfied_in_next_block_by_mtp
     ///
     /// # Examples
     ///
@@ -588,13 +602,13 @@ impl Height {
 
     /// Returns `true` if a transaction with this locktime can be included in the next block.
     ///
-    /// `self` is value of the [`LockTime`] and if `height` is the current chain tip then
+    /// `self` is value of the [`LockTime`] and if `chain_tip` is the current chain tip then
     /// a transaction with this lock can be broadcast for inclusion in the next block.
     #[inline]
-    pub fn is_satisfied_by(self, height: Self) -> bool {
+    pub fn is_satisfied_in_next_block(self, chain_tip: Self) -> bool {
         // Use u64 so that there can be no overflow.
         // The next block will have a height chain tip + 1
-        let next_block_height = u64::from(height.to_u32()) + 1;
+        let next_block_height = u64::from(chain_tip.to_u32()) + 1;
         u64::from(self.to_u32()) < next_block_height
     }
 }
@@ -738,11 +752,11 @@ impl MedianTimePast {
 
     /// Returns `true` if a transaction with this locktime can be included in the next block.
     ///
-    /// `self` is the value of the [`LockTime`] and if `time` is the median time past of the block
-    /// at the chain tip then a transaction with this lock can be broadcast for inclusion in the
-    /// next block.
+    /// `self` is the value of the [`LockTime`] and if `chain_tip` is the median time past of the
+    /// block at the chain tip then a transaction with this lock can be broadcast for inclusion in
+    /// the next block.
     #[inline]
-    pub fn is_satisfied_by(self, time: Self) -> bool { self < time }
+    pub fn is_satisfied_in_next_block(self, chain_tip: Self) -> bool { self < chain_tip }
 }
 
 crate::internal_macros::impl_fmt_traits_for_u32_wrapper!(MedianTimePast);
@@ -988,9 +1002,9 @@ mod tests {
         let t: u32 = 1_653_195_600; // May 22nd, 5am UTC.
         let time = MedianTimePast::from_u32(t).unwrap();
 
-        assert!(!lock_by_height.is_satisfied_by(height_below, time));
-        assert!(lock_by_height.is_satisfied_by(height, time));
-        assert!(lock_by_height.is_satisfied_by(height_above, time));
+        assert!(!lock_by_height.is_satisfied_in_next_block(height_below, time));
+        assert!(lock_by_height.is_satisfied_in_next_block(height, time));
+        assert!(lock_by_height.is_satisfied_in_next_block(height_above, time));
     }
 
     #[test]
@@ -1003,10 +1017,10 @@ mod tests {
 
         let height = Height::from_u32(800_000).unwrap();
 
-        assert!(!lock_by_time.is_satisfied_by(height, time_before));
+        assert!(!lock_by_time.is_satisfied_in_next_block(height, time_before));
         // Strict less-than comparison (BIP-113) means equality is not satisfied.
-        assert!(!lock_by_time.is_satisfied_by(height, time));
-        assert!(lock_by_time.is_satisfied_by(height, time_after));
+        assert!(!lock_by_time.is_satisfied_in_next_block(height, time));
+        assert!(lock_by_time.is_satisfied_in_next_block(height, time_after));
     }
 
     #[test]
@@ -1014,11 +1028,11 @@ mod tests {
         let height = Height::from_u32(750_000).unwrap();
         let time = MedianTimePast::from_u32(1_653_195_600).unwrap();
 
-        let e = LockTime::from(time).is_satisfied_by_height(height).unwrap_err();
+        let e = LockTime::from(time).is_satisfied_in_next_block_by_height(height).unwrap_err();
         assert_eq!(e.lock(), time);
         assert_eq!(e.incompatible(), height);
 
-        let e = LockTime::from(height).is_satisfied_by_time(time).unwrap_err();
+        let e = LockTime::from(height).is_satisfied_in_next_block_by_mtp(time).unwrap_err();
         assert_eq!(e.lock(), height);
         assert_eq!(e.incompatible(), time);
     }
@@ -1165,13 +1179,13 @@ mod tests {
 
         // lock is satisfied if transaction can go in the next block (height < chain_tip + 1).
         let locktime = Height::from_u32(99).unwrap();
-        assert!(locktime.is_satisfied_by(chain_tip));
+        assert!(locktime.is_satisfied_in_next_block(chain_tip));
         let locktime = Height::from_u32(100).unwrap();
-        assert!(locktime.is_satisfied_by(chain_tip));
+        assert!(locktime.is_satisfied_in_next_block(chain_tip));
 
         // It is not satisfied if the lock height is after the next block.
         let locktime = Height::from_u32(101).unwrap();
-        assert!(!locktime.is_satisfied_by(chain_tip));
+        assert!(!locktime.is_satisfied_in_next_block(chain_tip));
     }
 
     #[test]
@@ -1180,15 +1194,15 @@ mod tests {
 
         // lock is satisfied if transaction can go in the next block (locktime < mtp).
         let locktime = MedianTimePast::from_u32(500_000_000).unwrap();
-        assert!(locktime.is_satisfied_by(mtp));
+        assert!(locktime.is_satisfied_in_next_block(mtp));
 
         // It is not satisfied if the lock time is equal to the median time past (BIP-113).
         let locktime = MedianTimePast::from_u32(500_000_001).unwrap();
-        assert!(!locktime.is_satisfied_by(mtp));
+        assert!(!locktime.is_satisfied_in_next_block(mtp));
 
         // It is not satisfied if the lock time is after the median time past.
         let locktime = MedianTimePast::from_u32(500_000_002).unwrap();
-        assert!(!locktime.is_satisfied_by(mtp));
+        assert!(!locktime.is_satisfied_in_next_block(mtp));
     }
 
     #[test]
@@ -1198,7 +1212,7 @@ mod tests {
         // locktime is strictly less than MTP (T < MTP)
         let early_locktime = MedianTimePast::from_u32(500_000_000).unwrap();
         assert!(
-            early_locktime.is_satisfied_by(mtp_reference),
+            early_locktime.is_satisfied_in_next_block(mtp_reference),
             "Locktime strictly less than MTP ({} < {}) must be satisfied",
             early_locktime,
             mtp_reference
@@ -1207,7 +1221,7 @@ mod tests {
         // locktime is exactly equal to MTP (T == MTP)
         let equal_locktime = MedianTimePast::from_u32(500_000_001).unwrap();
         assert!(
-            !equal_locktime.is_satisfied_by(mtp_reference),
+            !equal_locktime.is_satisfied_in_next_block(mtp_reference),
             "Locktime equal to MTP ({} == {}) must not be satisfied (BIP-113 off-by-one violation)",
             equal_locktime,
             mtp_reference
@@ -1216,7 +1230,7 @@ mod tests {
         // locktime is strictly greater than MTP (T > MTP)
         let future_locktime = MedianTimePast::from_u32(500_000_002).unwrap();
         assert!(
-            !future_locktime.is_satisfied_by(mtp_reference),
+            !future_locktime.is_satisfied_in_next_block(mtp_reference),
             "Locktime greater than MTP ({} > {}) must not be satisfied",
             future_locktime,
             mtp_reference

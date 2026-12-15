@@ -41,7 +41,7 @@ pub use self::error::{
 ///
 /// Locktimes may be block- or time-based, and these metrics are incommensurate; there is no total
 /// ordering on locktimes. In order to compare locktimes, instead of using `<` or `>` we provide the
-/// [`LockTime::is_satisfied_by`] API.
+/// [`LockTime::is_satisfied_in_next_block`] API.
 ///
 /// # Relevant BIPs
 ///
@@ -221,7 +221,7 @@ impl LockTime {
     /// If `chain_tip_height` is less than `utxo_mined_at_height`  for block-based lock, or
     /// `chain_tip_mtp` is less than `utxo_prev_block_mtp` for time-based lock.
     #[inline]
-    pub fn is_satisfied_by(
+    pub fn is_satisfied_in_next_block(
         self,
         chain_tip_height: BlockHeight,
         chain_tip_mtp: BlockMtp,
@@ -230,10 +230,10 @@ impl LockTime {
     ) -> Result<bool, IsSatisfiedByError> {
         match self {
             Self::Blocks(blocks) => blocks
-                .is_satisfied_by(chain_tip_height, utxo_mined_at_height)
+                .is_satisfied_in_next_block(chain_tip_height, utxo_mined_at_height)
                 .map_err(IsSatisfiedByError::Blocks),
             Self::Time(time) => time
-                .is_satisfied_by(chain_tip_mtp, utxo_prev_block_mtp)
+                .is_satisfied_in_next_block(chain_tip_mtp, utxo_prev_block_mtp)
                 .map_err(IsSatisfiedByError::Time),
         }
     }
@@ -249,14 +249,14 @@ impl LockTime {
     ///
     /// Returns an error if this lock is not lock by block count.
     #[inline]
-    pub fn is_satisfied_by_height(
+    pub fn is_satisfied_in_next_block_by_height(
         self,
         chain_tip: BlockHeight,
         utxo_mined_at: Option<BlockHeight>,
     ) -> Result<bool, IsSatisfiedByHeightError> {
         match self {
             Self::Blocks(blocks) => blocks
-                .is_satisfied_by(chain_tip, utxo_mined_at)
+                .is_satisfied_in_next_block(chain_tip, utxo_mined_at)
                 .map_err(IsSatisfiedByHeightError::Satisfaction),
             Self::Time(time) =>
                 Err(IncompatibleHeightError(time)).map_err(IsSatisfiedByHeightError::Incompatible),
@@ -275,14 +275,14 @@ impl LockTime {
     ///
     /// Returns an error if this lock is not lock by time.
     #[inline]
-    pub fn is_satisfied_by_time(
+    pub fn is_satisfied_in_next_block_by_mtp(
         self,
         chain_tip: BlockMtp,
         utxo_prev_block_mtp: Option<BlockMtp>,
     ) -> Result<bool, IsSatisfiedByTimeError> {
         match self {
             Self::Time(time) => time
-                .is_satisfied_by(chain_tip, utxo_prev_block_mtp)
+                .is_satisfied_in_next_block(chain_tip, utxo_prev_block_mtp)
                 .map_err(IsSatisfiedByTimeError::Satisfaction),
             Self::Blocks(blocks) =>
                 Err(IncompatibleTimeError(blocks)).map_err(IsSatisfiedByTimeError::Incompatible),
@@ -482,7 +482,7 @@ impl NumberOfBlocks {
     ///
     /// If `chain_tip` is not valid for `utxo_mined_at` i.e., if you get the args mixed up.
     #[inline]
-    pub fn is_satisfied_by(
+    pub fn is_satisfied_in_next_block(
         self,
         chain_tip: BlockHeight,
         utxo_mined_at: Option<BlockHeight>,
@@ -633,7 +633,7 @@ impl NumberOf512Seconds {
     ///
     /// If `chain_tip` is less than `utxo_prev_block_mtp` i.e., if you get the args mixed up.
     #[inline]
-    pub fn is_satisfied_by(
+    pub fn is_satisfied_in_next_block(
         self,
         chain_tip: BlockMtp,
         utxo_prev_block_mtp: Option<BlockMtp>,
@@ -885,7 +885,9 @@ mod tests {
         let chain_tip = BlockHeight::from_u32(800_000);
 
         let lock_by_time = LockTime::from_512_second_intervals(70); // Arbitrary value.
-        let err = lock_by_time.is_satisfied_by_height(chain_tip, Some(mined_at)).unwrap_err();
+        let err = lock_by_time
+            .is_satisfied_in_next_block_by_height(chain_tip, Some(mined_at))
+            .unwrap_err();
 
         let expected_time = NumberOf512Seconds::from_512_second_intervals(70);
         assert_eq!(
@@ -903,7 +905,7 @@ mod tests {
         let chain_tip = BlockHeight::from_u32(800_000);
 
         let block_count = NumberOfBlocks::from_count(70); // Arbitrary value.
-        let err = block_count.is_satisfied_by(chain_tip, Some(mined_at)).unwrap_err();
+        let err = block_count.is_satisfied_in_next_block(chain_tip, Some(mined_at)).unwrap_err();
 
         assert!(matches!(err, InvalidHeightError { chain_tip: _, utxo_mined_at: _ }));
     }
@@ -916,7 +918,9 @@ mod tests {
         let chain_tip = BlockMtp::from_u32(1_600_000_000);
 
         let lock_by_height = LockTime::from_block_count(10); // Arbitrary value.
-        let err = lock_by_height.is_satisfied_by_time(chain_tip, Some(prev_block_mtp)).unwrap_err();
+        let err = lock_by_height
+            .is_satisfied_in_next_block_by_mtp(chain_tip, Some(prev_block_mtp))
+            .unwrap_err();
 
         let expected_height = NumberOfBlocks::from_count(10);
         assert_eq!(
@@ -934,7 +938,8 @@ mod tests {
         let chain_tip = BlockMtp::from_u32(1_600_000_000);
 
         let time_interval = NumberOf512Seconds::from_512_second_intervals(10); // Arbitrary value.
-        let err = time_interval.is_satisfied_by(chain_tip, Some(prev_block_mtp)).unwrap_err();
+        let err =
+            time_interval.is_satisfied_in_next_block(chain_tip, Some(prev_block_mtp)).unwrap_err();
 
         assert!(matches!(err, InvalidTimeError { chain_tip: _, utxo_prev_block_mtp: _ }));
     }
@@ -959,44 +964,44 @@ mod tests {
 
         let lock1 = LockTime::Blocks(NumberOfBlocks::from_count(10));
         assert!(lock1
-            .is_satisfied_by(chain_height, chain_mtp, Some(utxo_height), Some(utxo_mtp))
+            .is_satisfied_in_next_block(chain_height, chain_mtp, Some(utxo_height), Some(utxo_mtp))
             .unwrap());
 
         let lock2 = LockTime::Blocks(NumberOfBlocks::from_count(21));
         assert!(lock2
-            .is_satisfied_by(chain_height, chain_mtp, Some(utxo_height), Some(utxo_mtp))
+            .is_satisfied_in_next_block(chain_height, chain_mtp, Some(utxo_height), Some(utxo_mtp))
             .unwrap());
 
         let lock3 = LockTime::Time(NumberOf512Seconds::from_512_second_intervals(10));
         assert!(lock3
-            .is_satisfied_by(chain_height, chain_mtp, Some(utxo_height), Some(utxo_mtp))
+            .is_satisfied_in_next_block(chain_height, chain_mtp, Some(utxo_height), Some(utxo_mtp))
             .unwrap());
 
         let lock4 = LockTime::Time(NumberOf512Seconds::from_512_second_intervals(20000));
         assert!(!lock4
-            .is_satisfied_by(chain_height, chain_mtp, Some(utxo_height), Some(utxo_mtp))
+            .is_satisfied_in_next_block(chain_height, chain_mtp, Some(utxo_height), Some(utxo_mtp))
             .unwrap());
 
         assert!(LockTime::ZERO
-            .is_satisfied_by(chain_height, chain_mtp, Some(utxo_height), Some(utxo_mtp))
+            .is_satisfied_in_next_block(chain_height, chain_mtp, Some(utxo_height), Some(utxo_mtp))
             .unwrap());
         assert!(LockTime::from_512_second_intervals(0)
-            .is_satisfied_by(chain_height, chain_mtp, Some(utxo_height), Some(utxo_mtp))
+            .is_satisfied_in_next_block(chain_height, chain_mtp, Some(utxo_height), Some(utxo_mtp))
             .unwrap());
 
         let lock6 = LockTime::from_seconds_floor(5000).unwrap();
         assert!(lock6
-            .is_satisfied_by(chain_height, chain_mtp, Some(utxo_height), Some(utxo_mtp))
+            .is_satisfied_in_next_block(chain_height, chain_mtp, Some(utxo_height), Some(utxo_mtp))
             .unwrap());
 
         let max_height_lock = LockTime::Blocks(NumberOfBlocks::MAX);
         assert!(!max_height_lock
-            .is_satisfied_by(chain_height, chain_mtp, Some(utxo_height), Some(utxo_mtp))
+            .is_satisfied_in_next_block(chain_height, chain_mtp, Some(utxo_height), Some(utxo_mtp))
             .unwrap());
 
         let max_time_lock = LockTime::Time(NumberOf512Seconds::MAX);
         assert!(!max_time_lock
-            .is_satisfied_by(chain_height, chain_mtp, Some(utxo_height), Some(utxo_mtp))
+            .is_satisfied_in_next_block(chain_height, chain_mtp, Some(utxo_height), Some(utxo_mtp))
             .unwrap());
 
         let max_chain_height = BlockHeight::from_u32(u32::MAX);
@@ -1004,7 +1009,7 @@ mod tests {
         let max_utxo_height = BlockHeight::MAX;
         let max_utxo_mtp = max_chain_mtp;
         assert!(!max_height_lock
-            .is_satisfied_by(
+            .is_satisfied_in_next_block(
                 max_chain_height,
                 max_chain_mtp,
                 Some(max_utxo_height),
@@ -1012,7 +1017,7 @@ mod tests {
             )
             .unwrap());
         assert!(!max_time_lock
-            .is_satisfied_by(
+            .is_satisfied_in_next_block(
                 max_chain_height,
                 max_chain_mtp,
                 Some(max_utxo_height),
@@ -1118,24 +1123,32 @@ mod tests {
         let time_lock = LockTime::Time(NumberOf512Seconds::from_512_second_intervals(10));
         let chain_state1 = BlockMtp::new(timestamps);
         let utxo_state1 = BlockMtp::new(utxo_timestamps);
-        assert!(time_lock.is_satisfied_by_time(chain_state1, Some(utxo_state1)).unwrap());
+        assert!(time_lock
+            .is_satisfied_in_next_block_by_mtp(chain_state1, Some(utxo_state1))
+            .unwrap());
 
         // Test case 2: Not satisfied (current_mtp < utxo_mtp + required_seconds)
         let chain_state2 = BlockMtp::new(timestamps2);
         let utxo_state2 = BlockMtp::new(utxo_timestamps2);
-        assert!(!time_lock.is_satisfied_by_time(chain_state2, Some(utxo_state2)).unwrap());
+        assert!(!time_lock
+            .is_satisfied_in_next_block_by_mtp(chain_state2, Some(utxo_state2))
+            .unwrap());
 
         // Test case 3: Test with a larger value (100 intervals = 51200 seconds)
         let larger_lock = LockTime::Time(NumberOf512Seconds::from_512_second_intervals(100));
         let chain_state3 = BlockMtp::new(timestamps3);
         let utxo_state3 = BlockMtp::new(utxo_timestamps3);
-        assert!(larger_lock.is_satisfied_by_time(chain_state3, Some(utxo_state3)).unwrap());
+        assert!(larger_lock
+            .is_satisfied_in_next_block_by_mtp(chain_state3, Some(utxo_state3))
+            .unwrap());
 
-        // Test case 4: Overflow handling - tests that is_satisfied_by_time handles overflow gracefully
+        // Test case 4: Overflow handling - tests that is_satisfied_in_next_block_by_mtp handles overflow gracefully
         let max_time_lock = LockTime::Time(NumberOf512Seconds::MAX);
         let chain_state4 = BlockMtp::new(timestamps);
         let utxo_state4 = BlockMtp::new(utxo_timestamps);
-        assert!(!max_time_lock.is_satisfied_by_time(chain_state4, Some(utxo_state4)).unwrap());
+        assert!(!max_time_lock
+            .is_satisfied_in_next_block_by_mtp(chain_state4, Some(utxo_state4))
+            .unwrap());
     }
 
     #[test]
@@ -1144,10 +1157,13 @@ mod tests {
         let utxo_prev_block_mtp = BlockMtp::from_u32(1_600_000_000);
 
         let one_second_short = BlockMtp::from_u32(1_600_000_000 + 10 * 512 - 1);
-        assert_eq!(lock.is_satisfied_by(one_second_short, Some(utxo_prev_block_mtp)), Ok(false));
+        assert_eq!(
+            lock.is_satisfied_in_next_block(one_second_short, Some(utxo_prev_block_mtp)),
+            Ok(false)
+        );
 
         let exact = BlockMtp::from_u32(1_600_000_000 + 10 * 512);
-        assert_eq!(lock.is_satisfied_by(exact, Some(utxo_prev_block_mtp)), Ok(true));
+        assert_eq!(lock.is_satisfied_in_next_block(exact, Some(utxo_prev_block_mtp)), Ok(true));
     }
 
     #[test]
@@ -1157,18 +1173,24 @@ mod tests {
         // Test case 1: Satisfaction (current_height >= utxo_height + required)
         let chain_state1 = BlockHeight::from_u32(89);
         let utxo_state1 = BlockHeight::from_u32(80);
-        assert!(height_lock.is_satisfied_by_height(chain_state1, Some(utxo_state1)).unwrap());
+        assert!(height_lock
+            .is_satisfied_in_next_block_by_height(chain_state1, Some(utxo_state1))
+            .unwrap());
 
         // Test case 2: Not satisfied (current_height < utxo_height + required)
         let chain_state2 = BlockHeight::from_u32(88);
         let utxo_state2 = BlockHeight::from_u32(80);
-        assert!(!height_lock.is_satisfied_by_height(chain_state2, Some(utxo_state2)).unwrap());
+        assert!(!height_lock
+            .is_satisfied_in_next_block_by_height(chain_state2, Some(utxo_state2))
+            .unwrap());
 
-        // Test case 3: Overflow handling - tests that is_satisfied_by_height handles overflow gracefully
+        // Test case 3: Overflow handling - tests that is_satisfied_in_next_block_by_height handles overflow gracefully
         let max_height_lock = LockTime::Blocks(NumberOfBlocks::MAX);
         let chain_state3 = BlockHeight::from_u32(1000);
         let utxo_state3 = BlockHeight::from_u32(80);
-        assert!(!max_height_lock.is_satisfied_by_height(chain_state3, Some(utxo_state3)).unwrap());
+        assert!(!max_height_lock
+            .is_satisfied_in_next_block_by_height(chain_state3, Some(utxo_state3))
+            .unwrap());
     }
     #[test]
     fn parent_child_can_be_mined_in_the_same_block_lock_by_count_if_zero() {
@@ -1176,7 +1198,7 @@ mod tests {
         // Value is meaningless, we only check that lock is ZERO.
         let chain_state = BlockHeight::from_u32(100);
 
-        assert!(height_lock.is_satisfied_by_height(chain_state, None).unwrap());
+        assert!(height_lock.is_satisfied_in_next_block_by_height(chain_state, None).unwrap());
     }
 
     #[test]
@@ -1185,7 +1207,7 @@ mod tests {
         // Value is meaningless, we only check that lock is ZERO.
         let chain_state = BlockHeight::from_u32(100);
 
-        assert!(!height_lock.is_satisfied_by_height(chain_state, None).unwrap());
+        assert!(!height_lock.is_satisfied_in_next_block_by_height(chain_state, None).unwrap());
     }
 
     #[test]
@@ -1194,7 +1216,7 @@ mod tests {
         // Value is meaningless, we only check that lock is ZERO.
         let chain_state = BlockMtp::from_u32(83_176_862);
 
-        assert!(height_lock.is_satisfied_by_time(chain_state, None).unwrap());
+        assert!(height_lock.is_satisfied_in_next_block_by_mtp(chain_state, None).unwrap());
     }
 
     #[test]
@@ -1203,7 +1225,7 @@ mod tests {
         // Value is meaningless, we only check that lock is ZERO.
         let chain_state = BlockMtp::from_u32(83_176_862);
 
-        assert!(!height_lock.is_satisfied_by_time(chain_state, None).unwrap());
+        assert!(!height_lock.is_satisfied_in_next_block_by_mtp(chain_state, None).unwrap());
     }
 
     #[test]
@@ -1214,14 +1236,14 @@ mod tests {
 
             let first_spendable_tip = BlockHeight::from_u32(100 + u32::from(n).saturating_sub(1));
             assert!(
-                lock.is_satisfied_by(first_spendable_tip, Some(mined_at)).unwrap(),
+                lock.is_satisfied_in_next_block(first_spendable_tip, Some(mined_at)).unwrap(),
                 "n={n} must be satisfied at tip {first_spendable_tip} ({n} confirmations)"
             );
 
             if n > 1 {
                 let too_early = BlockHeight::from_u32(100 + u32::from(n) - 2);
                 assert!(
-                    !lock.is_satisfied_by(too_early, Some(mined_at)).unwrap(),
+                    !lock.is_satisfied_in_next_block(too_early, Some(mined_at)).unwrap(),
                     "n={n} must not be satisfied at tip {too_early}"
                 );
             }
@@ -1235,6 +1257,6 @@ mod tests {
         let chain_tip = BlockHeight::from_u32(u32::MAX);
 
         let block_height = NumberOfBlocks::from_count(10); // Arbitrary value.
-        assert!(block_height.is_satisfied_by(chain_tip, Some(mined_at)).unwrap());
+        assert!(block_height.is_satisfied_in_next_block(chain_tip, Some(mined_at)).unwrap());
     }
 }
