@@ -214,9 +214,6 @@ impl std::error::Error for InventoryDecoderError {
 
 /// A block locator.
 ///
-/// Maximum number of hashes in a block locator, matching Bitcoin Core's `MAX_LOCATOR_SZ`.
-pub const MAX_LOCATOR_HASHES: usize = 101;
-
 /// An ordered list of block hashes from newest to oldest. Used in `getblocks` and
 /// `getheaders` messages to help a peer find the most recent common block.
 #[derive(PartialEq, Eq, Clone, Debug, Default)]
@@ -225,25 +222,26 @@ pub struct BlockLocator(Vec<BlockHash>);
 impl BlockLocator {
     /// Returns the locator hashes, ordered newest to oldest.
     pub fn hashes(&self) -> &[BlockHash] { &self.0 }
+}
+
+/// Behavior for creating a [`BlockLocator`].
+pub trait LocatableBlocks {
+    /// Maximum number of hashes in a block locator, matching Bitcoin Core's `MAX_LOCATOR_SZ`.
+    const MAX_LOCATOR_HASHES: usize = 101;
+
+    /// Return the [`BlockHash`] at a given height.
+    fn get_hash_by_height(&self, height: u32) -> Option<BlockHash>;
 
     /// Constructs a block locator for the given chain tip.
-    ///
-    /// `get_ancestor(h)` must return the block hash at height `h` on the best chain.
-    ///
-    /// # Errors
-    ///
-    /// Returns an error if `get_ancestor` returns an error.
-    pub fn build<F, E>(tip_height: u32, mut get_ancestor: F) -> Result<Self, E>
-    where
-        F: FnMut(u32) -> Result<BlockHash, E>,
-    {
-        let mut hashes = Vec::with_capacity(MAX_LOCATOR_HASHES);
-        let mut step: u32 = 1;
+    fn build_locator(&self, tip_height: u32) -> BlockLocator {
+        let mut hashes = Vec::with_capacity(Self::MAX_LOCATOR_HASHES);
+        let mut step = 1;
         let mut height = tip_height;
 
-        loop {
-            hashes.push(get_ancestor(height)?);
-            if height == 0 || hashes.len() >= MAX_LOCATOR_HASHES {
+        while let Some(block_hash) = Self::get_hash_by_height(self, height) {
+            hashes.push(block_hash);
+
+            if height == 0 || hashes.len() >= Self::MAX_LOCATOR_HASHES {
                 break;
             }
             height = height.saturating_sub(step);
@@ -252,7 +250,7 @@ impl BlockLocator {
             }
         }
 
-        Ok(Self(hashes))
+        BlockLocator::from(hashes)
     }
 }
 
