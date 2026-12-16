@@ -28,7 +28,7 @@ encoding = { package = "bitcoin-consensus-encoding", path = "../consensus_encodi
 
 arbitrary = { version = "1.4.1", optional = true}
 hex = { package = "hex-conservative", version = "1.1.0", default-features = false, optional = true }
-serde = { version = "1.0.195", default-features = false, optional = true }
+serde = { version = "1.0.220", default-features = false, optional = true }
 cpufeatures = { version = "0.2", optional = true }
 
 [dev-dependencies]
