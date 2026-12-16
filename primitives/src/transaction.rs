@@ -1155,10 +1155,7 @@ impl Serialize for OutPoint {
             use crate::serde::ser::SerializeStruct as _;
 
             let mut state = serializer.serialize_struct("OutPoint", 2)?;
-            // serializing as an array was found in the past to break for some serializers so we use
-            // a slice instead. This causes 8 bytes to be prepended for the length (even though this
-            // is a bit silly because we know the length).
-            state.serialize_field("txid", self.txid.as_byte_array().as_slice())?;
+            state.serialize_field("txid", &self.txid)?;
             state.serialize_field("vout", &self.vout.to_le_bytes())?;
             state.end()
         }
@@ -1210,8 +1207,7 @@ impl<'de> Deserialize<'de> for OutPoint {
                                 if txid.is_some() {
                                     return Err(de::Error::duplicate_field("txid"));
                                 }
-                                let bytes: [u8; 32] = map.next_value()?;
-                                txid = Some(Txid::from_byte_array(bytes));
+                                txid = Some(map.next_value()?);
                             }
                             OutPointField::Vout => {
                                 if vout.is_some() {
@@ -2246,7 +2242,7 @@ mod tests {
         #[rustfmt::skip]
         let bytes = [
             // Length, prepended by the `serde` infrastructure because we use
-            // slice serialization instead of array even though we know the length.
+            // byte string serialization instead of array even though we know the length.
             32, 0, 0, 0, 0, 0, 0, 0,
             // The txid bytes
             32, 31, 30, 29, 28, 27, 26, 25,
