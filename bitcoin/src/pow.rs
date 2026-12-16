@@ -508,6 +508,9 @@ impl U256 {
 
     // Caller to ensure `s` does not contain a prefix.
     fn from_hex_internal(s: &str) -> Result<Self, ParseIntError> {
+        if !s.is_ascii() {
+            return Err(parse::hex_u128(s).expect_err("non-ASCII is not valid hex"));
+        }
         let (high, low) = if s.len() <= 32 {
             let low = parse::hex_u128(s)?;
             (0, low)
@@ -1651,6 +1654,17 @@ mod tests {
         let want = U256(0x00, 0xA69B_455C_D41B_B662_A69B_4555_DEAD_BEEF);
         let got = U256::from_unprefixed_hex(hex).expect("failed to parse hex");
         assert_eq!(got, want);
+    }
+
+    #[test]
+    fn target_and_work_hex_with_non_ascii_errors() {
+        const UNPREFIXED: &str = "é0000000000000000000000000000000";
+        const PREFIXED: &str = "0xé0000000000000000000000000000000";
+
+        assert!(Target::from_unprefixed_hex(UNPREFIXED).is_err());
+        assert!(Target::from_hex(PREFIXED).is_err());
+        assert!(Work::from_unprefixed_hex(UNPREFIXED).is_err());
+        assert!(Work::from_hex(PREFIXED).is_err());
     }
 
     #[cfg(feature = "serde")]
