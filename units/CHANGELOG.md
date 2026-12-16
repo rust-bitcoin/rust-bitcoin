@@ -4,7 +4,7 @@
 
 ## [0.7.0] - 2026-10-29
 
-The last last RC release.
+The last RC release.
 
 * Rename `Sequence` height block count [#7110](https://github.com/rust-bitcoin/rust-bitcoin/pull/7110)
 * Remove unused fee_rate `serde` `OverflowError` [#7111](https://github.com/rust-bitcoin/rust-bitcoin/pull/7111)
@@ -115,7 +115,7 @@ EDIT: This changelog is for `1.0.0-rc.0` through `1.0.0-rc.4` and may well be mi
   * Decoders with phantoms [#5008](https://github.com/rust-bitcoin/rust-bitcoin/pull/5008)
   * Improve the decoders [#5027](https://github.com/rust-bitcoin/rust-bitcoin/pull/5027)
 
-### Changes relate to error types
+### Changes related to error types
 
 * Close the hex parse errors [#3673](https://github.com/rust-bitcoin/rust-bitcoin/pull/3673)
 
@@ -137,7 +137,7 @@ EDIT: This changelog is for `1.0.0-rc.0` through `1.0.0-rc.4` and may well be mi
 * Add `FeeRate` addition and subtraction traits [#3381](https://github.com/rust-bitcoin/rust-bitcoin/pull/3381)
 * Add `BlockHeight` and `BlockInterval` types [#2615](https://github.com/rust-bitcoin/rust-bitcoin/pull/2615)
 
-### Additional test infrastructure:`Arbitrary`
+### Additional test infrastructure: `Arbitrary`
 
 This release we started adding implementations of
 [`arbitrary::Arbitrary`](https://docs.rs/arbitrary/latest/arbitrary/trait.Arbitrary.html).
