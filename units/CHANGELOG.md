@@ -73,7 +73,7 @@ It was found that the `1.0.0-rc.x` releases were troublesome because
 of how `cargo` resolves version numbers that include a suffix. For
 this reason we elected to go back to pre-1.0 version numbers.
 
-- Add next target calculation [#5544](https://github.com/rust-bitcoin/rust-bitcoin/pull/5544)
+* Add next target calculation [#5544](https://github.com/rust-bitcoin/rust-bitcoin/pull/5544)
 
 ## 1.0.0 Release Candidates - 2025-02-24
 
@@ -160,14 +160,14 @@ In the following PRs:
 
 Exposes the new stabilized encoding library through the optional `encoding` feature. Note that enabling it bumps the MSRV to 1.74.0.
 
-- Revert MSRV bump to 1.60 [#6385](https://github.com/rust-bitcoin/rust-bitcoin/pull/6385)
-- Add `consensus_encoding` to types present in `units 1.0` [#6184](https://github.com/rust-bitcoin/rust-bitcoin/pull/6184)
+* Revert MSRV bump to 1.60 [#6385](https://github.com/rust-bitcoin/rust-bitcoin/pull/6385)
+* Add `consensus_encoding` to types present in `units 1.0` [#6184](https://github.com/rust-bitcoin/rust-bitcoin/pull/6184)
 
 ## [0.1.100] - 2026-05-25 [YANKED]
 
 > This release was yanked because the MSRV bump to 1.74.0 was too aggressive for some users. See version 0.1.101 for a smaller upgrade to 1.60.0.
 
-- Bump MSRV to Rust 1.74.0 [#6126](https://github.com/rust-bitcoin/rust-bitcoin/pull/6126)
+* Bump MSRV to Rust 1.74.0 [#6126](https://github.com/rust-bitcoin/rust-bitcoin/pull/6126)
 
 Note the version number jump. We jumped to `v0.1.100` when doing the MSRV bump so as to
 leave room for a bunch of security releases up to this number if needed.
@@ -205,11 +205,11 @@ please that this release relies heavily on the "alloc" feature.
 
 The main types are:
 
-- `Amount`
-- `locktime::absolute::{Height, Time}`
-- `locktime::relative::{Height, Time}`
-- `FeeRate`
-- `Weight`
+* `Amount`
+* `locktime::absolute::{Height, Time}`
+* `locktime::relative::{Height, Time}`
+* `FeeRate`
+* `Weight`
 
 ## 0.0.0 - Placeholder release
 
