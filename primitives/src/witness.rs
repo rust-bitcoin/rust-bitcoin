@@ -2257,6 +2257,9 @@ mod tests {
         let witness = Witness::from_slice(&[&[0xAAu8][..]]);
         let s = format!("{:?}", witness);
         assert!(!s.is_empty());
+
+        let debug = WrapDebug(|f| fmt::Debug::fmt(&witness, f));
+        assert!(!format!("{debug:?}").is_empty());
     }
 
     #[test]
