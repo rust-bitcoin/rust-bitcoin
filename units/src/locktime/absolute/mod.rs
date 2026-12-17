@@ -476,8 +476,9 @@ impl fmt::Display for LockTime {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         if f.alternate() {
             match *self {
-                Self::Blocks(ref h) => write!(f, "block-height {}", h),
-                Self::Seconds(ref t) => write!(f, "block-time {} (seconds since epoch)", t),
+                Self::Blocks(ref h) => crate::pad_alternate(f, format_args!("block-height {h}")),
+                Self::Seconds(ref t) =>
+                    crate::pad_alternate(f, format_args!("block-time {t} (seconds since epoch)")),
             }
         } else {
             match *self {
