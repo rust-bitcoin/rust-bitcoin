@@ -2343,7 +2343,7 @@ mod tests {
         let mut decoder = VersionDecoder::default();
         let consensus = version.to_consensus().to_le_bytes();
         let mut bytes = consensus.as_slice();
-        decoder.push_bytes(&mut bytes).unwrap();
+        let _ = decoder.push_bytes(&mut bytes).unwrap();
 
         assert_eq!(decoder.end().unwrap(), version);
     }
@@ -2489,7 +2489,7 @@ mod tests {
         for &len in &lengths {
             let mut decoder = Header::decoder();
             let mut slice = header_bytes[..len].as_ref();
-            decoder.push_bytes(&mut slice).unwrap();
+            let _ = decoder.push_bytes(&mut slice).unwrap();
             let err = decoder.end().unwrap_err();
             match len {
                 0 => assert!(matches!(err.0, E::Version(_))),

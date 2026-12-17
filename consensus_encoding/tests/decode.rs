@@ -599,17 +599,17 @@ fn vec_decoder_clone_mid_decode() {
 
     let mut slice = prefix.as_slice();
     let mut decoder = Test::decoder();
-    decoder.push_bytes(&mut slice).unwrap();
+    let _ = decoder.push_bytes(&mut slice).unwrap();
 
     let mut clone = decoder.clone();
 
     let mut slice = second.as_slice();
-    decoder.push_bytes(&mut slice).unwrap();
+    let _ = decoder.push_bytes(&mut slice).unwrap();
     let got = decoder.end().unwrap();
     assert_eq!(got, Test(vec![Inner(0xDEAD_BEEF), Inner(0xCAFE_BABE)]));
 
     let mut slice = second.as_slice();
-    clone.push_bytes(&mut slice).unwrap();
+    let _ = clone.push_bytes(&mut slice).unwrap();
     let got = clone.end().unwrap();
     assert_eq!(got, Test(vec![Inner(0xDEAD_BEEF), Inner(0xCAFE_BABE)]));
 }
