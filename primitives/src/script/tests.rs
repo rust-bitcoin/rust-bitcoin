@@ -385,7 +385,6 @@ fn script_hash_from_script_rejects_segwit_v1_plus() {
     let p2tr = ScriptPubKeyBuf::from(bytes.clone());
     assert_eq!(p2tr.witness_version(), Some(WitnessVersion::V1));
     assert!(ScriptHash::from_script(&p2tr).is_err());
-    assert!(ScriptHash::try_from(&p2tr).is_err());
     assert!(p2tr.script_hash().is_err());
 
     let redeem_script = RedeemScriptBuf::from(bytes);
@@ -430,60 +429,6 @@ fn wscript_hash_from_script_unchecked() {
     let want = WScriptHash::from_byte_array(sha256::Hash::hash(script.as_bytes()).to_byte_array());
 
     assert_eq!(got, want);
-}
-
-#[test]
-fn try_from_scriptpubkeybuf_for_scripthash() {
-    let script = ScriptPubKeyBuf::from(vec![0x51; 520]);
-    assert!(ScriptHash::try_from(script).is_ok());
-
-    let script = ScriptPubKeyBuf::from(vec![0x51; 521]);
-    assert!(ScriptHash::try_from(script).is_err());
-}
-
-#[test]
-fn try_from_scriptpubkeybuf_ref_for_scripthash() {
-    let script = ScriptPubKeyBuf::from(vec![0x51; 520]);
-    assert!(ScriptHash::try_from(&script).is_ok());
-
-    let script = ScriptPubKeyBuf::from(vec![0x51; 521]);
-    assert!(ScriptHash::try_from(&script).is_err());
-}
-
-#[test]
-fn try_from_script_for_scripthash() {
-    let script = RedeemScript::from_bytes(&[0x51; 520]);
-    assert!(ScriptHash::try_from(script).is_ok());
-
-    let script = RedeemScript::from_bytes(&[0x51; 521]);
-    assert!(ScriptHash::try_from(script).is_err());
-}
-
-#[test]
-fn try_from_script_buf_for_wscript_hash() {
-    let script = WitnessScriptBuf::from(vec![0x51; 10_000]);
-    assert!(WScriptHash::try_from(script).is_ok());
-
-    let script = WitnessScriptBuf::from(vec![0x51; 10_001]);
-    assert!(WScriptHash::try_from(script).is_err());
-}
-
-#[test]
-fn try_from_script_buf_ref_for_wscript_hash() {
-    let script = WitnessScriptBuf::from(vec![0x51; 10_000]);
-    assert!(WScriptHash::try_from(&script).is_ok());
-
-    let script = WitnessScriptBuf::from(vec![0x51; 10_001]);
-    assert!(WScriptHash::try_from(&script).is_err());
-}
-
-#[test]
-fn try_from_script_for_wscript_hash() {
-    let script = WitnessScript::from_bytes(&[0x51; 10_000]);
-    assert!(WScriptHash::try_from(script).is_ok());
-
-    let script = WitnessScript::from_bytes(&[0x51; 10_001]);
-    assert!(WScriptHash::try_from(script).is_err());
 }
 
 #[test]
@@ -538,7 +483,7 @@ fn redeem_script_size_error() {
     use std::error::Error as _;
 
     let script = RedeemScriptBuf::from(vec![0x51; 521]);
-    let result = ScriptHash::try_from(script);
+    let result = ScriptHash::from_script(&script);
 
     let err = result.unwrap_err();
     assert!(!err.to_string().is_empty());
@@ -559,7 +504,7 @@ fn witness_script_size_error() {
     use std::error::Error as _;
 
     let script = WitnessScriptBuf::from(vec![0x51; 10_001]);
-    let result = WScriptHash::try_from(script);
+    let result = WScriptHash::from_script(&script);
 
     let err = result.unwrap_err();
     assert_eq!(err.invalid_size(), 10_001);

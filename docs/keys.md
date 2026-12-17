@@ -52,7 +52,7 @@ Looking at `bitcoin::crypto::key` there are some obvious things that will need f
 Currently we are using `bitcoin::network::NetworkKind` in `PrivateKey`.
 
 - Used to get the first byte of WIF format
-- Passed to functions that create addresses e.g., `Address::p2pkh(key, network)`
+- Passed to functions that create addresses e.g., `Address::p2pkh(key.pubkey_hash(), network)`
 
 #### `ScriptBuf`
 

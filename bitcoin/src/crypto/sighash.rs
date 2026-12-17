@@ -284,10 +284,6 @@ impl<'s> ScriptPath<'s> {
     }
 }
 
-impl<'s> From<ScriptPath<'s>> for TapLeafHash {
-    fn from(script_path: ScriptPath<'s>) -> Self { script_path.leaf_hash() }
-}
-
 /// A trait for representing sighash types which can be split into a flag and an
 /// 'SIGHASH_ANYONECANPAY' boolean.
 pub(crate) trait SplitAnyoneCanPay
@@ -541,11 +537,11 @@ impl<R: Borrow<Transaction>> SighashCache<R> {
     ///
     /// `code_separator_pos` is the opcode position of the last executed `OP_CODESEPARATOR`, or
     /// `None` if no `OP_CODESEPARATOR` was executed. `None` and `Some(0xFFFFFFFF)` are equivalent.
-    pub fn taproot_script_spend_signature_hash<S: Into<TapLeafHash>, T: Borrow<TxOut>>(
+    pub fn taproot_script_spend_signature_hash<T: Borrow<TxOut>>(
         &mut self,
         input_index: usize,
         prevouts: &Prevouts<T>,
-        leaf_hash: S,
+        leaf_hash: TapLeafHash,
         sighash_type: TapSighashType,
         annex: Option<Annex>,
         code_separator_pos: Option<u32>,
@@ -556,7 +552,7 @@ impl<R: Borrow<Transaction>> SighashCache<R> {
             input_index,
             prevouts,
             annex,
-            Some((leaf_hash.into(), code_separator_pos.unwrap_or(0xFFFFFFFF))),
+            Some((leaf_hash, code_separator_pos.unwrap_or(0xFFFFFFFF))),
             sighash_type,
         )
         .map_err(SigningDataError::unwrap_sighash)?;
