@@ -450,6 +450,13 @@ impl Block<Checked> {
 #[cfg(feature = "alloc")]
 impl<V: Validation> Block<V> {
     /// Returns the block hash.
+    ///
+    /// This is the hash of the block header only. The header commits to the transactions through
+    /// its Merkle root, but an unchecked block's transactions have not been checked against it. A
+    /// modified transaction list with the original header has the same block hash, so call
+    /// [`validate`] before relying on the hash to identify the transactions.
+    ///
+    /// [`validate`]: Block<Unchecked>::validate
     #[inline]
     pub fn block_hash(&self) -> BlockHash { self.header.block_hash() }
 }
