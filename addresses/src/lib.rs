@@ -47,7 +47,7 @@
 //! let public_key = LegacyPublicKey::from_secp(pk); // Or `LegacyPublicKey::from(pk)`.
 //!
 //! // Generate a mainnet pay-to-pubkey-hash address.
-//! let address = Address::p2pkh(&public_key, AddressParams::MAINNET);
+//! let address = Address::p2pkh(public_key.pubkey_hash(), AddressParams::MAINNET);
 //! }
 //! ```
 //!
@@ -740,12 +740,11 @@ impl<V: NetworkValidation> Address<V> {
 
 /// Methods and functions that can be called only on `Address<NetworkChecked>`.
 impl Address {
-    /// Constructs a new pay-to-public-key-hash (P2PKH) [`Address`] from a public key.
+    /// Constructs a new pay-to-public-key-hash (P2PKH) [`Address`] from a public key hash.
     ///
     /// This is the preferred non-witness type address.
     #[inline]
-    pub fn p2pkh(pk: impl Into<PubkeyHash>, params: impl Into<AddressParams>) -> Self {
-        let hash = pk.into();
+    pub fn p2pkh(hash: PubkeyHash, params: impl Into<AddressParams>) -> Self {
         let network = params.into().network_kind;
         Self::from_inner(AddressInner::P2pkh { hash, network })
     }

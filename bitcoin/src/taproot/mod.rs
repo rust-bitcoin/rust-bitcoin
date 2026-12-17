@@ -52,14 +52,6 @@ pub use crate::XOnlyPublicKey;
 
 type ControlBlockArrayVec = internals::array_vec::ArrayVec<u8, TAPROOT_CONTROL_MAX_SIZE>;
 
-impl From<LeafNode> for TapNodeHash {
-    fn from(leaf: LeafNode) -> Self { leaf.node_hash() }
-}
-
-impl From<&LeafNode> for TapNodeHash {
-    fn from(leaf: &LeafNode) -> Self { leaf.node_hash() }
-}
-
 crate::internal_macros::define_extension_trait! {
     /// Extension functionality for the [`TapLeafHash`] type.
     pub trait TapLeafHashExt impl for TapLeafHash {
@@ -310,14 +302,6 @@ impl TaprootSpendInfo {
             merkle_branch: smallest.clone(),
         })
     }
-}
-
-impl From<TaprootSpendInfo> for TapTweakHash {
-    fn from(spend_info: TaprootSpendInfo) -> Self { spend_info.tap_tweak() }
-}
-
-impl From<&TaprootSpendInfo> for TapTweakHash {
-    fn from(spend_info: &TaprootSpendInfo) -> Self { spend_info.tap_tweak() }
 }
 
 /// Builder for building Taproot iteratively. Users can specify tap leaf or omitted/hidden branches

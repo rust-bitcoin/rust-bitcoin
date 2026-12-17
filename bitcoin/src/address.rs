@@ -20,7 +20,7 @@
 //! let public_key = LegacyPublicKey::from_secp(pk); // Or `LegacyPublicKey::from(pk)`.
 //!
 //! // Generate a mainnet pay-to-pubkey-hash address.
-//! let address = Address::p2pkh(&public_key, AddressParams::MAINNET);
+//! let address = Address::p2pkh(public_key.pubkey_hash(), AddressParams::MAINNET);
 //! }
 //! ```
 //!
@@ -145,13 +145,13 @@ mod tests {
     #[test]
     fn p2pkh_from_key() {
         let key = "048d5141948c1702e8c95f438815794b87f706a8d4cd2bffad1dc1570971032c9b6042a0431ded2478b5c9cf2d81c124a5e57347a3c63ef0e7716cf54d613ba183".parse::<LegacyPublicKey>().unwrap();
-        let addr = Address::p2pkh(key, AddressParams::MAINNET);
+        let addr = Address::p2pkh(key.pubkey_hash(), AddressParams::MAINNET);
         assert_eq!(&addr.to_string(), "1QJVDzdqb1VpbDK7uDeyVXy9mR27CJiyhY");
 
         let key = "03df154ebfcf29d29cc10d5c2565018bce2d9edbab267c31d2caf44a63056cf99f"
             .parse::<LegacyPublicKey>()
             .unwrap();
-        let addr = Address::p2pkh(key, AddressParams::TESTNET3);
+        let addr = Address::p2pkh(key.pubkey_hash(), AddressParams::TESTNET3);
         assert_eq!(&addr.to_string(), "mqkhEMH6NCeYjFybv7pvFC22MFeaNT9AQC");
         assert_eq!(addr.address_type(), Some(AddressType::P2pkh));
         roundtrips(&addr, AddressParams::TESTNET3);

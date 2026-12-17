@@ -174,60 +174,6 @@ mod sealed {
     impl Sealed for super::ScriptPubKeyTag {}
 }
 
-impl<T: ScriptHashableTag> TryFrom<ScriptBuf<T>> for ScriptHash {
-    type Error = RedeemScriptError;
-
-    #[inline]
-    fn try_from(redeem_script: ScriptBuf<T>) -> Result<Self, Self::Error> {
-        Self::from_script(&redeem_script)
-    }
-}
-
-impl<T: ScriptHashableTag> TryFrom<&ScriptBuf<T>> for ScriptHash {
-    type Error = RedeemScriptError;
-
-    #[inline]
-    fn try_from(redeem_script: &ScriptBuf<T>) -> Result<Self, Self::Error> {
-        Self::from_script(redeem_script)
-    }
-}
-
-impl<T: ScriptHashableTag> TryFrom<&Script<T>> for ScriptHash {
-    type Error = RedeemScriptError;
-
-    #[inline]
-    fn try_from(redeem_script: &Script<T>) -> Result<Self, Self::Error> {
-        Self::from_script(redeem_script)
-    }
-}
-
-impl TryFrom<WitnessScriptBuf> for WScriptHash {
-    type Error = WitnessScriptSizeError;
-
-    #[inline]
-    fn try_from(witness_script: WitnessScriptBuf) -> Result<Self, Self::Error> {
-        Self::from_script(&witness_script)
-    }
-}
-
-impl TryFrom<&WitnessScriptBuf> for WScriptHash {
-    type Error = WitnessScriptSizeError;
-
-    #[inline]
-    fn try_from(witness_script: &WitnessScriptBuf) -> Result<Self, Self::Error> {
-        Self::from_script(witness_script)
-    }
-}
-
-impl TryFrom<&WitnessScript> for WScriptHash {
-    type Error = WitnessScriptSizeError;
-
-    #[inline]
-    fn try_from(witness_script: &WitnessScript) -> Result<Self, Self::Error> {
-        Self::from_script(witness_script)
-    }
-}
-
 impl AsRef<TaprootLeaf> for TapScript {
     #[inline]
     fn as_ref(&self) -> &TaprootLeaf { TaprootLeaf::from_bytes(self.as_bytes()) }

@@ -1369,14 +1369,6 @@ impl FromStr for Xpub {
     }
 }
 
-impl From<Xpub> for XKeyIdentifier {
-    fn from(key: Xpub) -> Self { key.identifier() }
-}
-
-impl From<&Xpub> for XKeyIdentifier {
-    fn from(key: &Xpub) -> Self { key.identifier() }
-}
-
 fn validate_xkey_metadata(
     depth: u8,
     parent_fingerprint: Fingerprint,
