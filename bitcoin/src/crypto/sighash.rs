@@ -1688,6 +1688,14 @@ mod tests {
             Err(TaprootError::PrevoutsSize(PrevoutsSizeError))
         );
         let tx_out = DUMMY_TXOUT;
+        let all_prevouts = Prevouts::All(core::slice::from_ref(&tx_out));
+        assert_eq!(
+            c.taproot_signature_hash(1, &all_prevouts, None, None, TapSighashType::All),
+            Err(InputsIndexError(IndexOutOfBoundsError {
+                index: 1,
+                length: 1
+            }).into())
+        );
         let prevout = Prevouts::One(1, &tx_out);
         assert_eq!(
             c.taproot_signature_hash(0, &prevout, None, None, TapSighashType::All),
