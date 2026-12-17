@@ -1155,11 +1155,8 @@ impl Serialize for OutPoint {
             use crate::serde::ser::SerializeStruct as _;
 
             let mut state = serializer.serialize_struct("OutPoint", 2)?;
-            // serializing as an array was found in the past to break for some serializers so we use
-            // a slice instead. This causes 8 bytes to be prepended for the length (even though this
-            // is a bit silly because we know the length).
-            state.serialize_field("txid", self.txid.as_byte_array().as_slice())?;
-            state.serialize_field("vout", &self.vout.to_le_bytes())?;
+            state.serialize_field("txid", &self.txid)?;
+            state.serialize_field("vout", &self.vout)?;
             state.end()
         }
     }
@@ -1191,9 +1188,8 @@ impl<'de> Deserialize<'de> for OutPoint {
                 {
                     let txid =
                         seq.next_element()?.ok_or_else(|| de::Error::invalid_length(0, &self))?;
-                    let bytes: [u8; 4] =
+                    let vout =
                         seq.next_element()?.ok_or_else(|| de::Error::invalid_length(1, &self))?;
-                    let vout = u32::from_le_bytes(bytes);
                     Ok(OutPoint { txid, vout })
                 }
 
@@ -1210,15 +1206,13 @@ impl<'de> Deserialize<'de> for OutPoint {
                                 if txid.is_some() {
                                     return Err(de::Error::duplicate_field("txid"));
                                 }
-                                let bytes: [u8; 32] = map.next_value()?;
-                                txid = Some(Txid::from_byte_array(bytes));
+                                txid = Some(map.next_value()?);
                             }
                             OutPointField::Vout => {
                                 if vout.is_some() {
                                     return Err(de::Error::duplicate_field("vout"));
                                 }
-                                let bytes: [u8; 4] = map.next_value()?;
-                                vout = Some(u32::from_le_bytes(bytes));
+                                vout = Some(map.next_value()?);
                             }
                         }
                     }
@@ -2246,7 +2240,7 @@ mod tests {
         #[rustfmt::skip]
         let bytes = [
             // Length, prepended by the `serde` infrastructure because we use
-            // slice serialization instead of array even though we know the length.
+            // byte string serialization instead of array even though we know the length.
             32, 0, 0, 0, 0, 0, 0, 0,
             // The txid bytes
             32, 31, 30, 29, 28, 27, 26, 25,
@@ -2258,6 +2252,30 @@ mod tests {
         ];
 
         let got = bincode::deserialize::<OutPoint>(&bytes).unwrap();
+        let want = tc_out_point();
+
+        assert_eq!(got, want);
+    }
+
+    #[test]
+    #[cfg(feature = "serde")]
+    fn out_point_serde_deserialize_varint() {
+        use bincode::Options as _;
+
+        #[rustfmt::skip]
+        let bytes = [
+            // Length of the txid
+            32,
+            // The txid bytes
+            32, 31, 30, 29, 28, 27, 26, 25,
+            24, 23, 22, 21, 20, 19, 18, 17,
+            16, 15, 14, 13, 12, 11, 10, 9,
+            8, 7, 6, 5, 4, 3, 2, 1,
+            // The vout. bitcoin 0.32 wrote an integer, which takes one byte in this encoding.
+            1
+        ];
+
+        let got = bincode::DefaultOptions::new().deserialize::<OutPoint>(&bytes).unwrap();
         let want = tc_out_point();
 
         assert_eq!(got, want);
@@ -2283,6 +2301,32 @@ mod tests {
         let got = bincode::deserialize::<OutPoint>(&ser).unwrap();
 
         assert_eq!(got, out_point);
+    }
+
+    #[test]
+    #[cfg(feature = "serde")]
+    fn out_point_serde_non_human_readable_tokens() {
+        use serde_test::{assert_tokens, Configure as _, Token};
+
+        #[rustfmt::skip]
+        let tokens = [
+            Token::Struct { name: "OutPoint", len: 2 },
+            Token::Str("txid"),
+            // The txid bytes, as a byte string and not as a sequence of `u8`.
+            // MessagePack cannot read a sequence back into a `Txid`, while `bincode` can.
+            Token::Bytes(&[
+                32, 31, 30, 29, 28, 27, 26, 25,
+                24, 23, 22, 21, 20, 19, 18, 17,
+                16, 15, 14, 13, 12, 11, 10, 9,
+                8, 7, 6, 5, 4, 3, 2, 1,
+            ]),
+            Token::Str("vout"),
+            // The vout, as an integer and not as 4 bytes. This is what bitcoin 0.32 wrote.
+            Token::U32(1),
+            Token::StructEnd,
+        ];
+
+        assert_tokens(&tc_out_point().compact(), &tokens);
     }
 
     #[test]
