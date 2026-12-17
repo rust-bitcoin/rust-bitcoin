@@ -43,6 +43,7 @@
 //! assert_eq!(witness.iter().count(), 3);
 //! ```
 
+use core::cmp::Ordering;
 use core::fmt;
 use core::iter::FusedIterator;
 use core::ops::Index;
@@ -100,7 +101,7 @@ const MAX_WITNESS_SIZE: usize = 4_000_000;
 /// saving some allocations.
 ///
 /// [SegWit upgrade]: <https://github.com/bitcoin/bips/blob/master/bip-0141.mediawiki>
-#[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Clone, PartialEq, Eq, Hash)]
 pub struct Witness {
     /// Contains the witness [`Vec<Vec<u8>>`] serialization.
     ///
@@ -375,6 +376,16 @@ impl Witness {
 
         Ok(Self::from_slice(&result))
     }
+}
+
+impl Ord for Witness {
+    #[inline]
+    fn cmp(&self, other: &Self) -> Ordering { self.iter().cmp(other.iter()) }
+}
+
+impl PartialOrd for Witness {
+    #[inline]
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> { Some(self.cmp(other)) }
 }
 
 /// Correctness requirements: `value` must always fit within a `u32`.
