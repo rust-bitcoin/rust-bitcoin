@@ -32,12 +32,13 @@ impl From<Infallible> for InvalidXkeyPartsError {
     fn from(never: Infallible) -> Self { match never {} }
 }
 
-#[cfg(feature = "std")]
-impl std::error::Error for InvalidXkeyPartsError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        match self {
-            Self::NonZeroParentFingerprintForMasterKey(_) => None,
-            Self::NonZeroChildNumberForMasterKey(_) => None,
+internals::impl_std_error! {
+    impl error::Error for InvalidXkeyPartsError {
+        fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+            match self {
+                Self::NonZeroParentFingerprintForMasterKey(_) => None,
+                Self::NonZeroChildNumberForMasterKey(_) => None,
+            }
         }
     }
 }
@@ -69,13 +70,14 @@ impl From<Infallible> for XkeyDecodeError {
     fn from(never: Infallible) -> Self { match never {} }
 }
 
-#[cfg(feature = "std")]
-impl std::error::Error for XkeyDecodeError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        match self {
-            Self::WrongExtendedKeyLength(_) => None,
-            Self::NonZeroParentFingerprintForMasterKey => None,
-            Self::NonZeroChildNumberForMasterKey => None,
+internals::impl_std_error! {
+    impl error::Error for XkeyDecodeError {
+        fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+            match self {
+                Self::WrongExtendedKeyLength(_) => None,
+                Self::NonZeroParentFingerprintForMasterKey => None,
+                Self::NonZeroChildNumberForMasterKey => None,
+            }
         }
     }
 }
@@ -258,11 +260,12 @@ impl From<Infallible> for MaximumDepthExceededError {
     fn from(never: Infallible) -> Self { match never {} }
 }
 
-#[cfg(feature = "std")]
-impl std::error::Error for MaximumDepthExceededError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        let Self {} = self;
-        None
+internals::impl_std_error! {
+    impl error::Error for MaximumDepthExceededError {
+        fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+            let Self {} = self;
+            None
+        }
     }
 }
 
@@ -283,11 +286,12 @@ impl From<Infallible> for CannotDeriveHardenedChildError {
     fn from(never: Infallible) -> Self { match never {} }
 }
 
-#[cfg(feature = "std")]
-impl std::error::Error for CannotDeriveHardenedChildError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        let Self {} = self;
-        None
+internals::impl_std_error! {
+    impl error::Error for CannotDeriveHardenedChildError {
+        fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+            let Self {} = self;
+            None
+        }
     }
 }
 
@@ -311,12 +315,13 @@ impl From<Infallible> for DeriveXpubError {
     fn from(never: Infallible) -> Self { match never {} }
 }
 
-#[cfg(feature = "std")]
-impl std::error::Error for DeriveXpubError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        match self {
-            Self::CannotDeriveHardenedChild(ref e) => Some(e),
-            Self::MaximumDepthExceeded(ref e) => Some(e),
+internals::impl_std_error! {
+    impl error::Error for DeriveXpubError {
+        fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+            match self {
+                Self::CannotDeriveHardenedChild(ref e) => Some(e),
+                Self::MaximumDepthExceeded(ref e) => Some(e),
+            }
         }
     }
 }
@@ -345,11 +350,12 @@ impl From<Infallible> for IndexOutOfRangeError {
     fn from(never: Infallible) -> Self { match never {} }
 }
 
-#[cfg(feature = "std")]
-impl std::error::Error for IndexOutOfRangeError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        let Self { index: _ } = self;
-        None
+internals::impl_std_error! {
+    impl error::Error for IndexOutOfRangeError {
+        fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+            let Self { index: _ } = self;
+            None
+        }
     }
 }
 
@@ -372,12 +378,13 @@ impl From<Infallible> for ParseChildNumberError {
     fn from(never: Infallible) -> Self { match never {} }
 }
 
-#[cfg(feature = "std")]
-impl std::error::Error for ParseChildNumberError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        match *self {
-            Self::IndexOutOfRange(ref e) => Some(e),
-            Self::ParseInt(ref e) => Some(e),
+internals::impl_std_error! {
+    impl error::Error for ParseChildNumberError {
+        fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+            match *self {
+                Self::IndexOutOfRange(ref e) => Some(e),
+                Self::ParseInt(ref e) => Some(e),
+            }
         }
     }
 }
@@ -407,12 +414,13 @@ impl From<Infallible> for ParseRelativeDerivationPathError {
     fn from(never: Infallible) -> Self { match never {} }
 }
 
-#[cfg(feature = "std")]
-impl std::error::Error for ParseRelativeDerivationPathError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        match *self {
-            Self::Child(ref e) => Some(e),
-            Self::EmptyChild | Self::UnexpectedMasterPrefix => None,
+internals::impl_std_error! {
+    impl error::Error for ParseRelativeDerivationPathError {
+        fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+            match *self {
+                Self::Child(ref e) => Some(e),
+                Self::EmptyChild | Self::UnexpectedMasterPrefix => None,
+            }
         }
     }
 }
@@ -444,12 +452,13 @@ impl From<Infallible> for ParseAbsoluteDerivationPathError {
     fn from(never: Infallible) -> Self { match never {} }
 }
 
-#[cfg(feature = "std")]
-impl std::error::Error for ParseAbsoluteDerivationPathError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        match *self {
-            Self::Child(ref e) => Some(e),
-            Self::EmptyChild | Self::MissingMasterPrefix => None,
+internals::impl_std_error! {
+    impl error::Error for ParseAbsoluteDerivationPathError {
+        fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+            match *self {
+                Self::Child(ref e) => Some(e),
+                Self::EmptyChild | Self::MissingMasterPrefix => None,
+            }
         }
     }
 }
@@ -475,11 +484,12 @@ impl From<Infallible> for InvalidSeedLengthError {
     fn from(never: Infallible) -> Self { match never {} }
 }
 
-#[cfg(feature = "std")]
-impl std::error::Error for InvalidSeedLengthError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        let Self { length: _ } = self;
-        None
+internals::impl_std_error! {
+    impl error::Error for InvalidSeedLengthError {
+        fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+            let Self { length: _ } = self;
+            None
+        }
     }
 }
 

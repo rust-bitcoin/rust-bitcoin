@@ -185,15 +185,16 @@ mod error {
         fn from(never: Infallible) -> Self { match never {} }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for ParsePublicKeyExpressionError {
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-            match self {
-                Self::InvalidOrigin
-                | Self::InvalidFingerprint
-                | Self::InvalidOriginPath
-                | Self::MissingKey
-                | Self::InvalidPublicKey => None,
+    internals::impl_std_error! {
+        impl error::Error for ParsePublicKeyExpressionError {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+                match self {
+                    Self::InvalidOrigin
+                    | Self::InvalidFingerprint
+                    | Self::InvalidOriginPath
+                    | Self::MissingKey
+                    | Self::InvalidPublicKey => None,
+                }
             }
         }
     }
