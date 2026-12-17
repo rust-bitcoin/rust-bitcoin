@@ -4,7 +4,7 @@
 
 ## [0.7.0] - 2026-10-29
 
-The last last RC release.
+The last RC release.
 
 * Rename `Sequence` height block count [#7110](https://github.com/rust-bitcoin/rust-bitcoin/pull/7110)
 * Remove unused fee_rate `serde` `OverflowError` [#7111](https://github.com/rust-bitcoin/rust-bitcoin/pull/7111)
@@ -27,7 +27,6 @@ The last last RC release.
 * Do not implement `Copy` for error types [#6894](https://github.com/rust-bitcoin/rust-bitcoin/pull/6894)
 * Separate mathematical operation and failure mode in `NumOpError` [#6812](https://github.com/rust-bitcoin/rust-bitcoin/pull/6812)
 * Preserve MvB precision in `FeeRate::mul_by_weight` [#6823](https://github.com/rust-bitcoin/rust-bitcoin/pull/6823)
-* Fix `OutOfRangeError::valid_range` [#6829](https://github.com/rust-bitcoin/rust-bitcoin/pull/6829)
 * Rename locktime height accessors and query methods [#6689](https://github.com/rust-bitcoin/rust-bitcoin/pull/6689)
 * Implement `Neg` for `Amount` and `NumOpResult` [#6710](https://github.com/rust-bitcoin/rust-bitcoin/pull/6710)
 * Add `Div` and `DivAssign` for `NonZero` to `Amount` types [#6676](https://github.com/rust-bitcoin/rust-bitcoin/pull/6676)
@@ -61,7 +60,6 @@ The last last RC release.
 * Re-export `serde` and `arbitrary` when they appear in public API [#5862](https://github.com/rust-bitcoin/rust-bitcoin/pull/5862)
 * Unify `FromStr` impls for integer wrapper types [#5783](https://github.com/rust-bitcoin/rust-bitcoin/pull/5783)
 * Add `serde` support for `Vec<T>` [#5786](https://github.com/rust-bitcoin/rust-bitcoin/pull/5786)
-* Add next target calculation [#5544](https://github.com/rust-bitcoin/rust-bitcoin/pull/5544)
 * Move and improve `CompactTarget` [#5511](https://github.com/rust-bitcoin/rust-bitcoin/pull/5511)
 * Add `fmt` traits for simple wrapper types [#5510](https://github.com/rust-bitcoin/rust-bitcoin/pull/5510)
 * Upgrade to `consensus-encoding 1.0.0`
@@ -75,7 +73,7 @@ It was found that the `1.0.0-rc.x` releases were troublesome because
 of how `cargo` resolves version numbers that include a suffix. For
 this reason we elected to go back to pre-1.0 version numbers.
 
-- Add next target calculation [#5544](https://github.com/rust-bitcoin/rust-bitcoin/pull/5544)
+* Add next target calculation [#5544](https://github.com/rust-bitcoin/rust-bitcoin/pull/5544)
 
 ## 1.0.0 Release Candidates - 2025-02-24
 
@@ -95,7 +93,6 @@ EDIT: This changelog is for `1.0.0-rc.0` through `1.0.0-rc.4` and may well be mi
   * Return `NumOpResult` when implementing `Div` [#4312](https://github.com/rust-bitcoin/rust-bitcoin/pull/4312)
 * Heavily modify `fee_rate` module:
   * Make `FeeRate` use MvB internally [#4534](https://github.com/rust-bitcoin/rust-bitcoin/pull/4534)
-  * Add `FeeRate` addition and subtraction traits [#3381](https://github.com/rust-bitcoin/rust-bitcoin/pull/3381)
   * Remove `Display`/`FromStr` for `FeeRate` [#4512](https://github.com/rust-bitcoin/rust-bitcoin/pull/4512)
   * Implement `serde` modules for `FeeRate` [#3666](https://github.com/rust-bitcoin/rust-bitcoin/pull/3666)
 * Fix and improve `locktime` modules
@@ -118,14 +115,13 @@ EDIT: This changelog is for `1.0.0-rc.0` through `1.0.0-rc.4` and may well be mi
   * Decoders with phantoms [#5008](https://github.com/rust-bitcoin/rust-bitcoin/pull/5008)
   * Improve the decoders [#5027](https://github.com/rust-bitcoin/rust-bitcoin/pull/5027)
 
-### Changes relate to error types
+### Changes related to error types
 
 * Close the hex parse errors [#3673](https://github.com/rust-bitcoin/rust-bitcoin/pull/3673)
 
 ### Improved support for `Arbitrary`
 
 * Implement `Arbitrary` for `units` types [#3777](https://github.com/rust-bitcoin/rust-bitcoin/pull/3777)
-* Add `Arbitrary` to `Weight` [#3257](https://github.com/rust-bitcoin/rust-bitcoin/pull/3257)
 
 ## [0.2.0] - 2024-09-18
 
@@ -137,13 +133,11 @@ EDIT: This changelog is for `1.0.0-rc.0` through `1.0.0-rc.4` and may well be mi
 * Document that the implementation of `Display` for `Amount` is unstable [#3323](https://github.com/rust-bitcoin/rust-bitcoin/pull/3323)
 * Add a condition for parsing zero from string when not denominated [#3346](https://github.com/rust-bitcoin/rust-bitcoin/pull/3346)
 * Enforce displaying `Amount` with trailing zeros [#2604](https://github.com/rust-bitcoin/rust-bitcoin/pull/2604)
-* Fix `Amount` decimals handling [#2951](https://github.com/rust-bitcoin/rust-bitcoin/pull/2951)
 * Error instead of panic when `Time::from_second_ceil` input is too large [#3052](https://github.com/rust-bitcoin/rust-bitcoin/pull/3052)
-* Remove re-export of `ParseIntError` [#3069](https://github.com/rust-bitcoin/rust-bitcoin/pull/3069)
 * Add `FeeRate` addition and subtraction traits [#3381](https://github.com/rust-bitcoin/rust-bitcoin/pull/3381)
 * Add `BlockHeight` and `BlockInterval` types [#2615](https://github.com/rust-bitcoin/rust-bitcoin/pull/2615)
 
-### Additional test infrastructure:`Arbitrary`
+### Additional test infrastructure: `Arbitrary`
 
 This release we started adding implementations of
 [`arbitrary::Arbitrary`](https://docs.rs/arbitrary/latest/arbitrary/trait.Arbitrary.html).
@@ -154,7 +148,7 @@ In the following PRs:
 
 * [#3015](https://github.com/rust-bitcoin/rust-bitcoin/pull/3015)
 * [#3257](https://github.com/rust-bitcoin/rust-bitcoin/pull/3257)
-* [#3247](https://github.com/rust-bitcoin/rust-bitcoin/pull/3274)
+* [#3274](https://github.com/rust-bitcoin/rust-bitcoin/pull/3274)
 
 ## [0.1.102] - 2026-11-11
 
@@ -166,14 +160,14 @@ In the following PRs:
 
 Exposes the new stabilized encoding library through the optional `encoding` feature. Note that enabling it bumps the MSRV to 1.74.0.
 
-- Revert MSRV bump to 1.60 [#6385](https://github.com/rust-bitcoin/rust-bitcoin/pull/6385)
-- Add `consensus_encoding` to types present in `units 1.0` [#6184](https://github.com/rust-bitcoin/rust-bitcoin/pull/6184)
+* Revert MSRV bump to 1.60 [#6385](https://github.com/rust-bitcoin/rust-bitcoin/pull/6385)
+* Add `consensus_encoding` to types present in `units 1.0` [#6184](https://github.com/rust-bitcoin/rust-bitcoin/pull/6184)
 
 ## [0.1.100] - 2026-05-25 [YANKED]
 
 > This release was yanked because the MSRV bump to 1.74.0 was too aggressive for some users. See version 0.1.101 for a smaller upgrade to 1.60.0.
 
-- Bump MSRV to Rust 1.74.0 [#6126](https://github.com/rust-bitcoin/rust-bitcoin/pull/6126)
+* Bump MSRV to Rust 1.74.0 [#6126](https://github.com/rust-bitcoin/rust-bitcoin/pull/6126)
 
 Note the version number jump. We jumped to `v0.1.100` when doing the MSRV bump so as to
 leave room for a bunch of security releases up to this number if needed.
@@ -211,11 +205,11 @@ please that this release relies heavily on the "alloc" feature.
 
 The main types are:
 
-- `Amount`
-- `locktime::absolute::{Height, Time}`
-- `locktime::relative::{Height, Time}`
-- `FeeRate`
-- `Weight`
+* `Amount`
+* `locktime::absolute::{Height, Time}`
+* `locktime::relative::{Height, Time}`
+* `FeeRate`
+* `Weight`
 
 ## 0.0.0 - Placeholder release
 
@@ -227,9 +221,10 @@ Empty crate to reserve the name on crates.io
 [0.4.0]: https://github.com/rust-bitcoin/rust-bitcoin/compare/bitcoin-units-0.3.0...bitcoin-units-0.4.0
 [0.3.0]: https://github.com/rust-bitcoin/rust-bitcoin/compare/units-0.2.0...bitcoin-units-0.3.0
 [0.2.0]: https://github.com/rust-bitcoin/rust-bitcoin/compare/units-0.1.2...units-0.2.0
+[0.1.102]: https://github.com/rust-bitcoin/rust-bitcoin/compare/bitcoin-units-0.1.101...bitcoin-units-0.1.102
 [0.1.101]: https://github.com/rust-bitcoin/rust-bitcoin/compare/bitcoin-units-0.1.100...bitcoin-units-0.1.101
 [0.1.100]: https://github.com/rust-bitcoin/rust-bitcoin/compare/bitcoin-units-0.1.4...bitcoin-units-0.1.100
-[0.1.4]: https://github.com/rust-bitcoin/rust-bitcoin/compare/units-0.1.3...bitcoin-units-0.1.4
-[0.1.3]: https://github.com/rust-bitcoin/rust-bitcoin/compare/units-0.1.2...units-0.1.3
+[0.1.4]: https://github.com/rust-bitcoin/rust-bitcoin/compare/bitcoin-units-0.1.3...bitcoin-units-0.1.4
+[0.1.3]: https://github.com/rust-bitcoin/rust-bitcoin/compare/units-0.1.2...bitcoin-units-0.1.3
 [0.1.2]: https://github.com/rust-bitcoin/rust-bitcoin/compare/units-0.1.1...units-0.1.2
 [0.1.1]: https://github.com/rust-bitcoin/rust-bitcoin/compare/units-0.1.0...units-0.1.1
