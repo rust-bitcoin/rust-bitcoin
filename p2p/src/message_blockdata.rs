@@ -471,9 +471,19 @@ impl<'a> Arbitrary<'a> for Inventory {
 
 #[cfg(test)]
 mod tests {
+    use hashes::sha256d;
     use hex::hex;
 
     use super::*;
+
+    #[derive(Debug)]
+    pub struct BlockLocatorError();
+
+    fn hash(array: [u8; 32]) -> sha256d::Hash { sha256d::Hash::from_byte_array(array) }
+
+    fn ancestor(height: u32) -> BlockHash {
+        BlockHash::from_byte_array(hash([height as u8; 32]).to_byte_array())
+    }
 
     #[test]
     fn getblocks_message() {
@@ -505,5 +515,69 @@ mod tests {
         assert_eq!(real_decode.stop_hash, BlockHash::GENESIS_PREVIOUS_BLOCK_HASH);
 
         assert_eq!(encoding::encode_to_vec(&real_decode), from_sat);
+    }
+
+    #[test]
+    #[cfg(feature = "std")]
+    fn build_block_locator() {
+        let closure =
+            |height: u32| -> Result<BlockHash, BlockLocatorError> { Ok(ancestor(height)) };
+        let tip_height = 0;
+
+        let locator = BlockLocator::build(tip_height, closure).unwrap();
+        let locator_hashes =
+            std::vec![BlockHash::from_byte_array(hash([tip_height as u8; 32]).to_byte_array())];
+
+        // only a genesis hash is included if the tip size is zero.
+        assert_eq!(locator.hashes(), locator_hashes);
+    }
+
+    #[test]
+    #[cfg(feature = "std")]
+    fn build_sequential_block_locator() {
+        let closure =
+            |height: u32| -> Result<BlockHash, BlockLocatorError> { Ok(ancestor(height)) };
+        let tip_height = 12;
+
+        let locator = BlockLocator::build(tip_height, closure).unwrap();
+
+        let mut hashes = std::vec![];
+        for i in 0..=tip_height {
+            hashes.insert(0, BlockHash::from_byte_array(hash([i as u8; 32]).to_byte_array()));
+        }
+
+        // the size of the locator and the size of the chain are the same given that the first
+        // 10 steps are all of size 1.
+        assert_eq!(locator.hashes(), hashes);
+    }
+
+    #[test]
+    #[cfg(feature = "std")]
+    fn build_non_sequential_block_locator() {
+        let closure =
+            |height: u32| -> Result<BlockHash, BlockLocatorError> { Ok(ancestor(height)) };
+        let tip_height = 13;
+
+        let locator = BlockLocator::build(tip_height, closure).unwrap();
+
+        let mut hashes = std::vec![];
+        for i in 0..=tip_height {
+            hashes.insert(0, BlockHash::from_byte_array(hash([i as u8; 32]).to_byte_array()));
+        }
+
+        // the second to last hash is not included in the locator due to logarithmic growth
+        // constraint after the first 10 steps.
+        assert!(!locator.hashes().contains(&hashes[12]));
+        assert!(locator.hashes().contains(&hashes[13]));
+    }
+
+    #[test]
+    fn build_full_block_locator() {
+        let closure =
+            |height: u32| -> Result<BlockHash, BlockLocatorError> { Ok(ancestor(height)) };
+        let tip_height = u32::MAX;
+
+        let locator = BlockLocator::build(tip_height, closure).unwrap();
+        assert_eq!(locator.hashes().len(), 43);
     }
 }
