@@ -12,20 +12,27 @@ use crate::{script, P2wpkhScriptCode};
 pub use secp256k1::{constants, Parity};
 #[cfg(feature = "serde")]
 pub use crypto::key::x_only_serde;
-#[doc(no_inline)]
-pub use crypto::key::{
-    FromSliceError, FromWifError, InvalidAddressVersionError, InvalidWifCompressionFlagError,
-    ParseFullPublicKeyError, ParseXOnlyPublicKeyError, TweakXOnlyPublicKeyError,
-    UncompressedPublicKeyError,
-};
 #[doc(inline)]
 pub use crypto::key::{
     FullPublicKey, Keypair, LegacyPublicKey, PrivateKey, PubkeyHash, SerializedLegacyPublicKey,
     SerializedXOnlyPublicKey, TweakedKeypair, TweakedPublicKey, UntweakedKeypair,
     UntweakedPublicKey, WPubkeyHash, WifKey, XOnlyPublicKey,
 };
+#[rustfmt::skip]                // Keep deprecated re-export separate
+#[doc(inline)]
+#[allow(deprecated_in_future)]
+#[allow(deprecated)]
+pub use crypto::key::SortKey;
 #[doc(inline)]
 pub use taproot_primitives::TapTweak;
+
+#[doc(no_inline)]
+pub use self::error::{
+    FromSecretBytesError, FromSliceError, FromWifError, InvalidAddressVersionError,
+    InvalidPublicKeyError, InvalidWifCompressionFlagError, ParseFullPublicKeyError,
+    ParseKeypairError, ParsePublicKeyError, ParseXOnlyPublicKeyError, TweakXOnlyPublicKeyError,
+    UncompressedPublicKeyError, VerifyError,
+};
 
 #[deprecated(since = "TBD", note = "use `LegacyPublicKey` instead")]
 #[doc(hidden)]
@@ -64,6 +71,18 @@ mod sealed {
     pub trait Sealed {}
     impl Sealed for super::FullPublicKey {}
     impl Sealed for super::LegacyPublicKey {}
+}
+
+/// Error types for Bitcoin keys.
+pub mod error {
+    #[rustfmt::skip]            // Keep public re-exports separate.
+    #[doc(no_inline)]
+    pub use crypto::key::{
+        FromSecretBytesError, FromSliceError, FromWifError, InvalidAddressVersionError,
+        InvalidPublicKeyError, InvalidWifCompressionFlagError, ParseFullPublicKeyError,
+        ParseKeypairError, ParsePublicKeyError, ParseXOnlyPublicKeyError, TweakXOnlyPublicKeyError,
+        UncompressedPublicKeyError, VerifyError,
+    };
 }
 
 #[cfg(test)]
