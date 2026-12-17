@@ -2259,6 +2259,30 @@ mod tests {
 
     #[test]
     #[cfg(feature = "serde")]
+    fn out_point_serde_deserialize_varint() {
+        use bincode::Options as _;
+
+        #[rustfmt::skip]
+        let bytes = [
+            // Length of the txid
+            32,
+            // The txid bytes
+            32, 31, 30, 29, 28, 27, 26, 25,
+            24, 23, 22, 21, 20, 19, 18, 17,
+            16, 15, 14, 13, 12, 11, 10, 9,
+            8, 7, 6, 5, 4, 3, 2, 1,
+            // The vout. bitcoin 0.32 wrote an integer, which takes one byte in this encoding.
+            1
+        ];
+
+        let got = bincode::DefaultOptions::new().deserialize::<OutPoint>(&bytes).unwrap();
+        let want = tc_out_point();
+
+        assert_eq!(got, want);
+    }
+
+    #[test]
+    #[cfg(feature = "serde")]
     fn out_point_serde_human_readable_roundtrips() {
         let out_point = tc_out_point();
 
