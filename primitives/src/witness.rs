@@ -63,6 +63,7 @@ use crate::hex_codec::HexPrimitive;
 use crate::prelude::{Box, Vec};
 #[cfg(doc)]
 use crate::TxIn;
+use crate::MAX_COMPACT_SIZE;
 
 #[rustfmt::skip]                // Keep public re-exports separate.
 #[doc(no_inline)]
@@ -139,9 +140,8 @@ impl Witness {
     ///
     /// # Panics
     ///
-    /// Panics if the starting offset of the last element within the encoded bytes exceeds
-    /// `u32::MAX`, i.e., if the sum of the lengths of the elements before the last one, including
-    /// their length prefixes, is larger than that maximum.
+    /// Panics if the serialized witness would be larger than `0x0200_0000` bytes, the largest
+    /// compact size Bitcoin Core accepts.
     ///
     /// # Examples
     ///
@@ -160,7 +160,12 @@ impl Witness {
         let content_size = slice
             .iter()
             .map(|elem| elem.as_ref().len() + CompactSizeEncoder::encoded_size(elem.as_ref().len()))
-            .sum();
+            .fold(0usize, usize::saturating_add);
+        assert!(
+            CompactSizeEncoder::encoded_size(witness_elements).saturating_add(content_size)
+                <= MAX_COMPACT_SIZE,
+            "witness larger than MAX_SIZE"
+        );
 
         let mut content = alloc::vec![0u8; content_size + index_size];
         let mut cursor = 0usize;
@@ -229,7 +234,8 @@ impl Witness {
     ///
     /// # Panics
     ///
-    /// Panics if the witness would've held more than `u32::MAX` bytes of elements after the push.
+    /// Panics if the serialized witness would be larger than `0x0200_0000` bytes after the push,
+    /// the largest compact size Bitcoin Core accepts.
     ///
     /// # Examples
     ///
@@ -249,11 +255,25 @@ impl Witness {
     #[inline]
     #[track_caller]
     pub fn push<T: AsRef<[u8]>>(&mut self, new_element: T) {
-        self.push_slice(new_element.as_ref());
+        let new_element = new_element.as_ref();
+        assert!(
+            self.size_after_push(new_element.len()) <= MAX_COMPACT_SIZE,
+            "witness larger than MAX_SIZE"
+        );
+        self.push_slice(new_element);
+    }
+
+    /// Returns the serialized size of the witness after pushing an element of `len` bytes.
+    fn size_after_push(&self, len: usize) -> usize {
+        CompactSizeEncoder::encoded_size(self.witness_elements + 1)
+            + self.indices_start
+            + CompactSizeEncoder::encoded_size(len)
+            + len
     }
 
     /// Pushes a new element slice onto the witness stack.
-    #[track_caller]
+    ///
+    /// The caller must check that the witness stays within `MAX_COMPACT_SIZE`.
     fn push_slice(&mut self, new_element: &[u8]) {
         self.witness_elements += 1;
         let previous_content_end = self.indices_start;
@@ -348,6 +368,11 @@ impl Witness {
     /// # Errors
     ///
     /// This function will return an error if any of the hex strings are invalid.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the serialized witness would be larger than `0x0200_0000` bytes, the largest
+    /// compact size Bitcoin Core accepts.
     ///
     /// # Examples
     ///
@@ -1737,6 +1762,40 @@ mod tests {
             len, n,
             "from_iter silently produced a witness with {len} elements (expected {n})"
         );
+    }
+
+    #[test]
+    #[cfg_attr(miri, ignore)]
+    #[should_panic(expected = "witness larger than MAX_SIZE")]
+    fn push_past_max_compact_size_panics() {
+        // 1-byte element count and 5-byte element length prefix.
+        let mut witness = Witness::from_slice(&[vec![0u8; MAX_COMPACT_SIZE - 6]]);
+        assert_eq!(witness.size(), MAX_COMPACT_SIZE);
+        witness.push([]);
+    }
+
+    // 252 elements, so the next push grows the count prefix from 1 to 3 bytes.
+    fn witness_before_count_prefix_growth(first_len: usize) -> Witness {
+        let mut elements = vec![vec![]; 252];
+        elements[0] = vec![0u8; first_len];
+        Witness::from_slice(&elements)
+    }
+
+    #[test]
+    #[cfg_attr(miri, ignore)]
+    fn push_up_to_max_compact_size_with_count_prefix_growth() {
+        let mut witness = witness_before_count_prefix_growth(MAX_COMPACT_SIZE - 260);
+        witness.push([]);
+        assert_eq!(witness.size(), MAX_COMPACT_SIZE);
+    }
+
+    #[test]
+    #[cfg_attr(miri, ignore)]
+    #[should_panic(expected = "witness larger than MAX_SIZE")]
+    fn push_past_max_compact_size_from_count_prefix_growth_panics() {
+        let mut witness = witness_before_count_prefix_growth(MAX_COMPACT_SIZE - 259);
+        assert_eq!(witness.size(), MAX_COMPACT_SIZE - 2);
+        witness.push([]);
     }
 
     #[test]

@@ -158,6 +158,12 @@ use encoding::Encoder;
 #[cfg(feature = "alloc")]
 use internals::array_vec::ArrayVec;
 
+/// Largest compact size Bitcoin Core accepts (`MAX_SIZE`).
+///
+/// Data larger than this can never be decoded by a node, so building it is a bug.
+#[cfg(feature = "alloc")]
+pub(crate) const MAX_COMPACT_SIZE: usize = 0x0200_0000;
+
 // Encode a compact size to a slice without allocating
 #[inline]
 #[cfg(feature = "alloc")]
