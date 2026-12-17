@@ -1755,6 +1755,30 @@ mod tests {
     }
 
     #[test]
+    fn ordering_matches_element_slices() {
+        let stacks: &[&[&[u8]]] = &[
+            &[],
+            &[b"", b""],
+            &[b"", b"", b"", b"", b"", b"", b"", b"\0"],
+            &[b"\x01", b"\x01"],
+            &[b"\x01", b"\x01", b""],
+            &[b"a"],
+            &[b"aa"],
+            &[b"z"],
+        ];
+
+        for &lhs in stacks {
+            let left = Witness::from_slice(lhs);
+            for &rhs in stacks {
+                let right = Witness::from_slice(rhs);
+                let expected = lhs.cmp(rhs);
+                assert_eq!(left.cmp(&right), expected, "{left:?} vs {right:?}");
+                assert_eq!(left.partial_cmp(&right), Some(expected), "{left:?} vs {right:?}");
+            }
+        }
+    }
+
+    #[test]
     fn oversized_element_does_not_compare_equal_to_different_stack() {
         let oversized = vec![0u8; MAX_WITNESS_ITEM_SIZE + 1];
         let witness = Witness::from_slice(&[oversized]);
