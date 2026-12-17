@@ -18,17 +18,19 @@ extern crate alloc;
 #[cfg(feature = "std")]
 extern crate std;
 
+#[cfg(feature = "arbitrary")]
+pub extern crate arbitrary;
+pub extern crate base58;
 /// Re-export the `bitcoin-crypto` crate.
 pub extern crate crypto;
-
-extern crate hashes;
-
-extern crate hex;
+pub extern crate hashes;
+pub extern crate hex;
+pub extern crate network;
 
 pub use crypto::secp256k1;
 
 #[cfg(feature = "serde")]
-extern crate serde;
+pub extern crate serde;
 
 // Pull in shared macros from include
 // The impl_array_newtype_stringify requires crate::serde, $crate::hex and

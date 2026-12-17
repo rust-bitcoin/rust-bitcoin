@@ -37,8 +37,11 @@ pub extern crate serde;
 
 #[cfg(feature = "arbitrary")]
 pub extern crate arbitrary;
-
+pub extern crate encoding;
+pub extern crate hashes;
 pub extern crate hex;
+pub extern crate network;
+pub extern crate primitives;
 
 use alloc::borrow::ToOwned;
 use alloc::string::String;
