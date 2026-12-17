@@ -107,10 +107,11 @@ impl fmt::Display for TxMerkleNodeDecoderError {
     }
 }
 
-#[cfg(feature = "std")]
-impl std::error::Error for TxMerkleNodeDecoderError {
-    #[inline]
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> { Some(&self.0) }
+internals::impl_std_error! {
+    impl error::Error for TxMerkleNodeDecoderError {
+        #[inline]
+        fn source(&self) -> Option<&(dyn error::Error + 'static)> { Some(&self.0) }
+    }
 }
 
 #[cfg(test)]

@@ -1526,29 +1526,30 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
     #[cfg(feature = "alloc")]
-    impl std::error::Error for TransactionDecoderError {
-        #[inline]
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-            use TransactionDecoderErrorInner as E;
+    internals::impl_std_error! {
+        impl error::Error for TransactionDecoderError {
+            #[inline]
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+                use TransactionDecoderErrorInner as E;
 
-            match self.0 {
-                E::Version(ref e) => Some(e),
-                E::UnsupportedSegwitFlag(_) => None,
-                E::Inputs(ref e) => Some(e),
-                E::Outputs(ref e) => Some(e),
-                E::Witness(ref e) => Some(e),
-                E::NoWitnesses => None,
-                E::LockTime(ref e) => Some(e),
-                E::EarlyEnd(_) => None,
-                E::NullPrevoutInNonCoinbase(_) => None,
-                E::CoinbaseScriptSigTooSmall(_) => None,
-                E::CoinbaseScriptSigTooLarge(_) => None,
-                E::DuplicateInput(_) => None,
-                E::OutputValueSumTooLarge(_) => None,
-                E::NoOutputs => None,
-                E::TransactionTooHeavy(_) => None,
+                match self.0 {
+                    E::Version(ref e) => Some(e),
+                    E::UnsupportedSegwitFlag(_) => None,
+                    E::Inputs(ref e) => Some(e),
+                    E::Outputs(ref e) => Some(e),
+                    E::Witness(ref e) => Some(e),
+                    E::NoWitnesses => None,
+                    E::LockTime(ref e) => Some(e),
+                    E::EarlyEnd(_) => None,
+                    E::NullPrevoutInNonCoinbase(_) => None,
+                    E::CoinbaseScriptSigTooSmall(_) => None,
+                    E::CoinbaseScriptSigTooLarge(_) => None,
+                    E::DuplicateInput(_) => None,
+                    E::OutputValueSumTooLarge(_) => None,
+                    E::NoOutputs => None,
+                    E::TransactionTooHeavy(_) => None,
+                }
             }
         }
     }
@@ -1575,10 +1576,11 @@ pub mod error {
     }
 
     #[cfg(feature = "alloc")]
-    #[cfg(feature = "std")]
-    impl std::error::Error for TxInDecoderError {
-        #[inline]
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> { Some(&self.0) }
+    internals::impl_std_error! {
+        impl error::Error for TxInDecoderError {
+            #[inline]
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> { Some(&self.0) }
+        }
     }
 
     /// An error consensus decoding a [`TxOut`].
@@ -1602,10 +1604,12 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for TxOutDecoderError {
-        #[inline]
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> { Some(&self.0) }
+    #[cfg(feature = "alloc")]
+    internals::impl_std_error! {
+        impl error::Error for TxOutDecoderError {
+            #[inline]
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> { Some(&self.0) }
+        }
     }
 
     /// An error consensus decoding an [`OutPoint`].
@@ -1624,10 +1628,11 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for OutPointDecoderError {
-        #[inline]
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> { Some(&self.0) }
+    internals::impl_std_error! {
+        impl error::Error for OutPointDecoderError {
+            #[inline]
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> { Some(&self.0) }
+        }
     }
 
     /// An error in parsing an [`OutPoint`].
@@ -1702,10 +1707,11 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for VersionDecoderError {
-        #[inline]
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> { Some(&self.0) }
+    internals::impl_std_error! {
+        impl error::Error for VersionDecoderError {
+            #[inline]
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> { Some(&self.0) }
+        }
     }
 }
 

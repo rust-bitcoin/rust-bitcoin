@@ -1243,16 +1243,17 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for WitnessDecoderError {
-        #[inline]
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-            use WitnessDecoderErrorInner as E;
+    internals::impl_std_error! {
+        impl error::Error for WitnessDecoderError {
+            #[inline]
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+                use WitnessDecoderErrorInner as E;
 
-            match self.0 {
-                E::LengthPrefixDecode(ref e) => Some(e),
-                E::UnexpectedEof(ref e) => Some(e),
-                E::WitnessTooLarge(_) => None,
+                match self.0 {
+                    E::LengthPrefixDecode(ref e) => Some(e),
+                    E::UnexpectedEof(ref e) => Some(e),
+                    E::WitnessTooLarge(_) => None,
+                }
             }
         }
     }
@@ -1276,12 +1277,13 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for UnexpectedEofError {
-        #[inline]
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-            let Self { missing_elements: _ } = self;
-            None
+    internals::impl_std_error! {
+        impl error::Error for UnexpectedEofError {
+            #[inline]
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+                let Self { missing_elements: _ } = self;
+                None
+            }
         }
     }
 }

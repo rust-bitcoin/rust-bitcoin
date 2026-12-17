@@ -1142,13 +1142,14 @@ pub mod error {
     }
 
     #[cfg(feature = "alloc")]
-    #[cfg(feature = "std")]
-    impl std::error::Error for BlockDecoderError {
-        #[inline]
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-            match self.0 {
-                BlockDecoderErrorInner::Decode(ref e) => Some(e),
-                BlockDecoderErrorInner::BlockTooHeavy(_) => None,
+    internals::impl_std_error! {
+        impl error::Error for BlockDecoderError {
+            #[inline]
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+                match self.0 {
+                    BlockDecoderErrorInner::Decode(ref e) => Some(e),
+                    BlockDecoderErrorInner::BlockTooHeavy(_) => None,
+                }
             }
         }
     }
@@ -1199,16 +1200,17 @@ pub mod error {
     }
 
     #[cfg(feature = "alloc")]
-    #[cfg(feature = "std")]
-    impl std::error::Error for InvalidBlockError {
-        #[inline]
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-            match self {
-                Self::InvalidMerkleRoot => None,
-                Self::InvalidWitnessCommitment => None,
-                Self::NoTransactions => None,
-                Self::InvalidCoinbase => None,
-                Self::_DoNotUse(infallible) => match *infallible {},
+    internals::impl_std_error! {
+        impl error::Error for InvalidBlockError {
+            #[inline]
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+                match self {
+                    Self::InvalidMerkleRoot => None,
+                    Self::InvalidWitnessCommitment => None,
+                    Self::NoTransactions => None,
+                    Self::InvalidCoinbase => None,
+                    Self::_DoNotUse(infallible) => match *infallible {},
+                }
             }
         }
     }
@@ -1256,19 +1258,20 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for HeaderDecoderError {
-        #[inline]
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-            use HeaderDecoderErrorInner as E;
+    internals::impl_std_error! {
+        impl error::Error for HeaderDecoderError {
+            #[inline]
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+                use HeaderDecoderErrorInner as E;
 
-            match self.0 {
-                E::Version(ref e) => Some(e),
-                E::PrevBlockhash(ref e) => Some(e),
-                E::MerkleRoot(ref e) => Some(e),
-                E::Time(ref e) => Some(e),
-                E::Bits(ref e) => Some(e),
-                E::Nonce(ref e) => Some(e),
+                match self.0 {
+                    E::Version(ref e) => Some(e),
+                    E::PrevBlockhash(ref e) => Some(e),
+                    E::MerkleRoot(ref e) => Some(e),
+                    E::Time(ref e) => Some(e),
+                    E::Bits(ref e) => Some(e),
+                    E::Nonce(ref e) => Some(e),
+                }
             }
         }
     }
@@ -1291,10 +1294,11 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for VersionDecoderError {
-        #[inline]
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> { Some(&self.0) }
+    internals::impl_std_error! {
+        impl error::Error for VersionDecoderError {
+            #[inline]
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> { Some(&self.0) }
+        }
     }
 }
 
