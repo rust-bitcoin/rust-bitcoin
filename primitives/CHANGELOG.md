@@ -17,7 +17,6 @@
 - Fix `OutPoint` serde vout endianness in sequence visitor [#6880](https://github.com/rust-bitcoin/rust-bitcoin/pull/6880)
 - Fix hash serde error message to include the expected byte count [#7009](https://github.com/rust-bitcoin/rust-bitcoin/pull/7009)
 - Make `ScriptHash` and `WScriptHash` `no-alloc` [#6711](https://github.com/rust-bitcoin/rust-bitcoin/pull/6711)
-- Fix witness commitment check (BIP-141) [#6250](https://github.com/rust-bitcoin/rust-bitcoin/pull/6250)
 - Add serde impls for `WitnessVersion` [#6644](https://github.com/rust-bitcoin/rust-bitcoin/pull/6644)
 - Replace Block `PartialEq`/`Eq` derive with manual impl [#6623](https://github.com/rust-bitcoin/rust-bitcoin/pull/6623)
 - Add `fmt` traits for `WitnessVersion` [#6621](https://github.com/rust-bitcoin/rust-bitcoin/pull/6621)
@@ -60,7 +59,6 @@
 - Move `PushBytes` and co to `primitives` [#6128](https://github.com/rust-bitcoin/rust-bitcoin/pull/6128)
 - Remove the unstable `hex-conservative` dependency [#6148](https://github.com/rust-bitcoin/rust-bitcoin/pull/6148)
 - Add minimum allocation size [#6198](https://github.com/rust-bitcoin/rust-bitcoin/pull/6198)
-- witness: Allocate in `reserve_batch` if `capacity < MIN_VECTOR_ALLOCATE` [#6241](https://github.com/rust-bitcoin/rust-bitcoin/pull/6241)
 - Add `SignetBlockScript`/`Buf` for signet challenge scripts [#5871](https://github.com/rust-bitcoin/rust-bitcoin/pull/5871)
 - Move script hex parsing functions to `primitives` [#5657](https://github.com/rust-bitcoin/rust-bitcoin/pull/5657)
 - Remove `From<SubError>` for error types [#5855](https://github.com/rust-bitcoin/rust-bitcoin/pull/5855)
@@ -108,7 +106,7 @@ And also we did:
 - Bump MSRV from 1.63.0 to 1.74.0 for all crates in the repo [#4926](https://github.com/rust-bitcoin/rust-bitcoin/pull/4926)
 - Rename `units::parse` to `parse_int` [#4886](https://github.com/rust-bitcoin/rust-bitcoin/pull/4886)
 - Introduce `Ntxid` [#4839](https://github.com/rust-bitcoin/rust-bitcoin/pull/4839)
-- Remove `serde` impls from some primitive types [#4806](https://github.com/rust-bitcoin/rust-bitcoin/pull/48064806)
+- Remove `serde` impls from some primitive types [#4806](https://github.com/rust-bitcoin/rust-bitcoin/pull/4806)
 - Pluralize transaction fields [#4788](https://github.com/rust-bitcoin/rust-bitcoin/pull/4788)
 - Use `CompactSize` instead of `VarInt` [#4790](https://github.com/rust-bitcoin/rust-bitcoin/pull/4790)
 - Do not derive `Default` on `CompactTarget` [#4561](https://github.com/rust-bitcoin/rust-bitcoin/pull/4561)
@@ -139,7 +137,7 @@ And also we did:
 
 Lock times got a bit of work. A big win was:
 
-- Improve lock times - fix off-by-one bug #4468
+- Improve lock times - fix off-by-one bug [#4468](https://github.com/rust-bitcoin/rust-bitcoin/pull/4468)
 
 There was a bit of churn so we are not listing all the PRs. Better
 just to take a look at the new and improved API.
@@ -147,12 +145,12 @@ just to take a look at the new and improved API.
 If you persist locktimes using `serde` you may want to look at because
 we changed the format:
 
-- Modify locktime serde implementations #4511
+- Modify locktime serde implementations [#4511](https://github.com/rust-bitcoin/rust-bitcoin/pull/4511)
 
 ### Arbitrary
 
-- Add Arbitrary impl for BlockHash, TxMerkleNode, and Wtxid #4720
-- Add Arbitrary impl for relative::LockTime #4689
+- Add Arbitrary impl for BlockHash, TxMerkleNode, and Wtxid [#4720](https://github.com/rust-bitcoin/rust-bitcoin/pull/4720)
+- Add Arbitrary impl for relative::LockTime [#4689](https://github.com/rust-bitcoin/rust-bitcoin/pull/4689)
 
 ### Mutation testing
 
@@ -192,5 +190,5 @@ Enjoy!
 [Unreleased]: https://github.com/rust-bitcoin/rust-bitcoin/compare/bitcoin-primitives-0.104.0...HEAD
 [0.104.0]: https://github.com/rust-bitcoin/rust-bitcoin/compare/bitcoin-primitives-0.103.0...bitcoin-primitives-0.104.0
 [0.103.0]: https://github.com/rust-bitcoin/rust-bitcoin/compare/bitcoin-primitives-0.102.0...bitcoin-primitives-0.103.0
-[0.102.0]: https://github.com/rust-bitcoin/rust-bitcoin/compare/bitcoin-primitives-0.101.0...bitcoin-primitives-0.102.0
-[0.101.0]: https://github.com/rust-bitcoin/rust-bitcoin/compare/bitcoin-primitives-0.100.0...bitcoin-primitives-0.101.0
+[0.102.0]: https://github.com/rust-bitcoin/rust-bitcoin/compare/primitives-0.101.0...bitcoin-primitives-0.102.0
+[0.101.0]: https://github.com/rust-bitcoin/rust-bitcoin/compare/primitives-0.100.0...primitives-0.101.0
