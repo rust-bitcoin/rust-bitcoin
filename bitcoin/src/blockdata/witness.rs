@@ -22,7 +22,7 @@ internal_macros::define_extension_trait! {
     pub trait WitnessExt impl for Witness {
         /// Constructs a new witness required to spend a P2WPKH output.
         ///
-        /// The witness will be made up of the DER encoded signature + sighash_type followed by the
+        /// The witness will be made up of the DER encoded signature + `sighash_type` followed by the
         /// serialized public key. Also useful for spending a P2SH-P2WPKH output.
         ///
         /// It is expected that `pubkey` is related to the secret key used to create `signature`.
@@ -66,7 +66,7 @@ internal_macros::define_extension_trait! {
 
         /// Pushes, as a new element on the witness, an ECDSA signature.
         ///
-        /// Pushes the DER encoded signature + sighash_type, requires an allocation.
+        /// Pushes the DER encoded `signature` + `sighash_type`, requires an allocation.
         fn push_ecdsa_signature(&mut self, signature: ecdsa::Signature) {
             self.push(signature.serialize())
         }

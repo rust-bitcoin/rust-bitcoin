@@ -41,7 +41,7 @@ impl<'a> Instruction<'a> {
                 let v = op.to_u8();
                 match v {
                     // OP_PUSHNUM_1 ..= OP_PUSHNUM_16
-                    0x51..=0x60 => Some(v as i64 - 0x50),
+                    0x51..=0x60 => Some(i64::from(v) - 0x50),
                     // OP_PUSHNUM_NEG1
                     0x4f => Some(-1),
                     _ => None,
@@ -71,7 +71,7 @@ impl<'a> Instruction<'a> {
                 let v = op.to_u8();
                 match v {
                     // OP_PUSHNUM_1 ..= OP_PUSHNUM_16
-                    0x51..=0x60 => Some(v as i64 - 0x50),
+                    0x51..=0x60 => Some(i64::from(v) - 0x50),
                     // OP_PUSHNUM_NEG1
                     0x4f => Some(-1),
                     _ => None,
@@ -132,12 +132,9 @@ impl<'a> Instructions<'a> {
             self.kill();
             return Some(Err(Error::EarlyEndOfScript));
         };
-        let n = match usize::try_from(n) {
-            Ok(n) => n,
-            Err(_) => {
-                self.kill();
-                return Some(Err(Error::EarlyEndOfScript));
-            }
+        let Ok(n) = usize::try_from(n) else {
+            self.kill();
+            return Some(Err(Error::EarlyEndOfScript));
         };
         if self.enforce_minimal && n < min_push_len {
             self.kill();

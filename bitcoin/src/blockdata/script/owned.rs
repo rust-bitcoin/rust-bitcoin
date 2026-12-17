@@ -8,7 +8,7 @@ use super::{
     ScriptExtPriv as _, ScriptSigBuf, WitnessScript,
 };
 use crate::key::{FullPublicKey, WPubkeyHash};
-use crate::opcodes::all::*;
+use crate::opcodes::all::{OP_1, OP_1NEGATE, OP_PUSHBYTES_0, OP_VERIFY};
 use crate::opcodes::{self, Opcode};
 use crate::prelude::Vec;
 use crate::script::witness_version::WitnessVersion;
@@ -29,7 +29,7 @@ internal_macros::define_extension_trait! {
         ///
         /// # Errors
         ///
-        /// Only errors if `data == i32::MIN` (CScriptNum cannot have value -2^31).
+        /// Only errors if `data == i32::MIN` (`CScriptNum` cannot have value -2^31).
         fn push_int(&mut self, n: i32) -> Result<(), Error> {
             if n == i32::MIN {
                 // ref: https://github.com/bitcoin/bitcoin/blob/cac846c2fbf6fc69bfc288fd387aa3f68d84d584/src/script/script.h#L230
@@ -268,7 +268,7 @@ impl<'a, Tg> Extend<Instruction<'a>> for ScriptBuf<Tg> {
                 core::any::type_name::<T::IntoIter>()
             );
             self.reserve(total_size);
-            for instr in head.iter().cloned().flatten() {
+            for instr in head.iter().copied().flatten() {
                 self.push_instruction_no_opt(instr);
             }
         } else {

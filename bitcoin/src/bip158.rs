@@ -54,7 +54,7 @@ use crate::ToU64 as _;
 #[doc(no_inline)]
 pub use self::error::Error;
 
-/// Golomb encoding parameter as in BIP-0158, see also https://gist.github.com/sipa/576d5f09c3b86c3b1b75598d799fc845
+/// Golomb encoding parameter as in BIP-0158, see also `<https://gist.github.com/sipa/576d5f09c3b86c3b1b75598d799fc845>`
 const P: u8 = 19;
 const M: u64 = 784931;
 
@@ -69,7 +69,7 @@ impl BlockFilter {
     /// Constructs a new filter from pre-computed data.
     pub fn new(content: &[u8]) -> Self { Self { content: content.to_vec() } }
 
-    /// Computes a SCRIPT_FILTER that contains spent and output scripts.
+    /// Computes a `SCRIPT_FILTER` that contains spent and output scripts.
     pub fn new_script_filter<M, S>(
         block: &Block<Checked>,
         script_for_coin: M,
@@ -128,7 +128,7 @@ impl<'a, W: Write> BlockFilterWriter<'a, W> {
         BlockFilterWriter { block, writer }
     }
 
-    /// Adds output scripts of the block to filter (excluding OP_RETURN scripts).
+    /// Adds output scripts of the block to filter (excluding `OP_RETURN` scripts).
     pub fn add_output_scripts(&mut self) {
         for transaction in self.block.transactions() {
             for output in &transaction.outputs {
@@ -342,7 +342,7 @@ impl<'a, W: Write> GcsFilterWriter<'a, W> {
         // write number of elements as varint
         let mut encoder = CompactSizeEncoder::new(mapped.len());
         let mut wrote = encoder.len();
-        io::drain_to_writer(&mut encoder, &mut self.writer)?;
+        io::drain_to_writer(&mut encoder, &mut *self.writer)?;
 
         // write out deltas of sorted values into a Golomb-Rice coded bit stream
         let mut writer = BitStreamWriter::new(self.writer);
@@ -513,7 +513,7 @@ pub mod error {
     pub enum Error {
         /// Missing UTXO, cannot calculate script filter.
         UtxoMissing(OutPoint),
-        /// Invalid CompactSize encoded element count in the filter.
+        /// Invalid `CompactSize` encoded element count in the filter.
         InvalidCompactSize(io::ReadError<encoding::CompactSizeDecoderError>),
         /// I/O error reading or writing binary serialization of the filter.
         Io(io::Error),

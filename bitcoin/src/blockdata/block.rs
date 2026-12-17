@@ -162,7 +162,7 @@ impl BlockCheckedExt for Block<Checked> {
         let mut size = Header::SIZE;
 
         size += CompactSizeEncoder::encoded_size(self.transactions().len());
-        size += self.transactions().iter().map(|tx| tx.total_size()).sum::<usize>();
+        size += self.transactions().iter().map(Transaction::total_size).sum::<usize>();
 
         size
     }
@@ -194,7 +194,7 @@ impl BlockCheckedExt for Block<Checked> {
             .instructions_minimal()
             .next()
             .ok_or(Bip34Error::NotPresent)?
-            .map_err(error::to_bip34_error)?;
+            .map_err(|e| error::to_bip34_error(&e))?;
         match (push.script_num(), push.push_bytes().map(|b| b.read_scriptint())) {
             (Some(num), Some(Ok(_)) | None) =>
                 Ok(num.try_into().map_err(|_| Bip34Error::NegativeHeight)?),
@@ -208,7 +208,7 @@ fn block_base_size(transactions: &[Transaction]) -> usize {
     let mut size = Header::SIZE;
 
     size += CompactSizeEncoder::encoded_size(transactions.len());
-    size += transactions.iter().map(|tx| tx.base_size()).sum::<usize>();
+    size += transactions.iter().map(Transaction::base_size).sum::<usize>();
 
     size
 }
@@ -288,7 +288,7 @@ pub mod error {
     }
 
     #[inline]
-    pub(super) fn to_bip34_error(err: Error) -> Bip34Error {
+    pub(super) fn to_bip34_error(err: &Error) -> Bip34Error {
         match err {
             Error::NonMinimalPush => Bip34Error::NonMinimalPush,
             _ => Bip34Error::NotPresent,

@@ -93,19 +93,19 @@ internal_macros::define_extension_trait! {
         ///
         /// `nLockTime` is enabled if *any* input enables it. See [`Transaction::is_lock_time_enabled`]
         ///  to check the overall state. If none of the inputs enables it, the lock time value is simply
-        ///  ignored. If this returns false and OP_CHECKLOCKTIMEVERIFY is used in the redeem script with
+        ///  ignored. If this returns false and `OP_CHECKLOCKTIMEVERIFY` is used in the redeem script with
         ///  this input then the script execution will fail [BIP-0065].
         ///
         /// [BIP-0065](https://github.com/bitcoin/bips/blob/master/bip-0065.mediawiki)
         fn enables_lock_time(&self) -> bool { self.sequence != Sequence::MAX }
 
-        /// The weight of the TxIn when it's included in a legacy transaction (i.e., a transaction
+        /// The weight of the `TxIn` when it's included in a legacy transaction (i.e., a transaction
         /// having only legacy inputs).
         ///
         /// The witness weight is ignored here even when the witness is non-empty.
         /// If you want the witness to be taken into account, use `TxIn::segwit_weight` instead.
         ///
-        /// Keep in mind that when adding a TxIn to a transaction, the total weight of the transaction
+        /// Keep in mind that when adding a `TxIn` to a transaction, the total weight of the transaction
         /// might increase more than `TxIn::legacy_weight`. This happens when the new input added causes
         /// the input length `CompactSize` to increase its encoding length.
         ///
@@ -116,13 +116,13 @@ internal_macros::define_extension_trait! {
             Weight::from_vb(self.base_size().to_u64()).unwrap()
         }
 
-        /// The weight of the TxIn when it's included in a SegWit transaction (i.e., a transaction
+        /// The weight of the `TxIn` when it's included in a SegWit transaction (i.e., a transaction
         /// having at least one SegWit input).
         ///
         /// This always takes into account the witness, even when empty (in which
         /// case 1WU for the witness length `00` is included).
         ///
-        /// Keep in mind that when adding a TxIn to a transaction, the total weight of the transaction
+        /// Keep in mind that when adding a `TxIn` to a transaction, the total weight of the transaction
         /// might increase more than `TxIn::segwit_weight`. This happens when:
         /// - the new input added causes the input length `CompactSize` to increase its encoding length
         /// - the new input is the first SegWit input added - this will add an additional 2WU to the
@@ -367,10 +367,10 @@ impl TransactionExt for Transaction {
         let mut size: usize = 4; // Serialized length of a u32 for the version number.
 
         size += CompactSizeEncoder::encoded_size(self.inputs.len());
-        size += self.inputs.iter().map(|input| input.base_size()).sum::<usize>();
+        size += self.inputs.iter().map(TxIn::base_size).sum::<usize>();
 
         size += CompactSizeEncoder::encoded_size(self.outputs.len());
-        size += self.outputs.iter().map(|output| output.size()).sum::<usize>();
+        size += self.outputs.iter().map(TxOut::size).sum::<usize>();
 
         size + absolute::LockTime::SIZE
     }
@@ -392,7 +392,7 @@ impl TransactionExt for Transaction {
             .sum::<usize>();
 
         size += CompactSizeEncoder::encoded_size(self.outputs.len());
-        size += self.outputs.iter().map(|output| output.size()).sum::<usize>();
+        size += self.outputs.iter().map(TxOut::size).sum::<usize>();
 
         size + absolute::LockTime::SIZE
     }
@@ -412,7 +412,7 @@ impl TransactionExt for Transaction {
         self.lock_time.is_satisfied_by(height, time)
     }
 
-    fn is_lock_time_enabled(&self) -> bool { self.inputs.iter().any(|i| i.enables_lock_time()) }
+    fn is_lock_time_enabled(&self) -> bool { self.inputs.iter().any(TxIn::enables_lock_time) }
 
     fn script_pubkey_lens(&self) -> TxOutToScriptPubkeyLengthIter<'_> {
         TxOutToScriptPubkeyLengthIter { inner: self.outputs.iter() }
@@ -536,7 +536,7 @@ impl TransactionExtPriv for Transaction {
             }
         }
 
-        fn count_sigops(prevout: TxOut, input: &TxIn) -> usize {
+        fn count_sigops(prevout: &TxOut, input: &TxIn) -> usize {
             let script_sig = &input.script_sig;
             let witness = &input.witness;
 
@@ -563,7 +563,7 @@ impl TransactionExtPriv for Transaction {
         let mut count: usize = 0;
         for input in &self.inputs {
             if let Some(prevout) = spent(&input.previous_output) {
-                count = count.saturating_add(count_sigops(prevout, input));
+                count = count.saturating_add(count_sigops(&prevout, input));
             }
         }
         count
@@ -584,7 +584,7 @@ impl TransactionExtPriv for Transaction {
 /// Computes the value of an output accounting for the cost of spending it.
 ///
 /// The effective value is the value of an output value minus the amount to spend it. That is, the
-/// effective_value can be calculated as: value - (fee_rate * weight).
+/// `effective_value` can be calculated as: value - (`fee_rate` * weight).
 ///
 /// Note: the effective value of a [`Transaction`] may increase less than the effective value of
 /// a [`TxOut`] when adding another [`TxOut`] to the transaction. This happens when the new
@@ -941,7 +941,7 @@ impl InputWeightPrediction {
     /// Computes the **signature weight** added to a transaction by an input with this weight prediction,
     /// not counting the prevout (txid, index), sequence, potential witness flag bytes or the witness count.
     ///
-    /// This function's internal arithmetic saturates at u32::MAX, so the return value of this
+    /// This function's internal arithmetic saturates at `u32::MAX`, so the return value of this
     /// function may be inaccurate for extremely large witness predictions.
     #[deprecated(since = "TBD", note = "use `InputWeightPrediction::witness_weight()` instead")]
     pub const fn weight(&self) -> Weight { Self::witness_weight(self) }
@@ -949,7 +949,7 @@ impl InputWeightPrediction {
     /// Computes the signature, prevout (txid, index), and sequence weights of this weight
     /// prediction.
     ///
-    /// This function's internal arithmetic saturates at u32::MAX, so the return value of this
+    /// This function's internal arithmetic saturates at `u32::MAX`, so the return value of this
     /// function may be inaccurate for extremely large witness predictions.
     ///
     /// See also [`InputWeightPrediction::witness_weight`]
@@ -963,7 +963,7 @@ impl InputWeightPrediction {
     /// Computes the **signature weight** added to a transaction by an input with this weight prediction,
     /// not counting the prevout (txid, index), sequence, potential witness flag bytes or the witness count.
     ///
-    /// This function's internal arithmetic saturates at u32::MAX, so the return value of this
+    /// This function's internal arithmetic saturates at `u32::MAX`, so the return value of this
     /// function may be inaccurate for extremely large witness predictions.
     ///
     /// See also [`InputWeightPrediction::total_weight`]
@@ -1609,7 +1609,7 @@ mod tests {
         }
         fn return_none(_outpoint: &OutPoint) -> Option<TxOut> { None }
 
-        for (hx, expected, spent_fn, expected_none) in tx_hexes.iter() {
+        for (hx, expected, spent_fn, expected_none) in &tx_hexes {
             let tx_bytes = hex::decode_to_vec(hx).unwrap();
             let tx: Transaction = decode_from_slice(&tx_bytes).unwrap();
             assert_eq!(tx.total_sigop_cost(spent_fn), *expected);

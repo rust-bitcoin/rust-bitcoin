@@ -32,7 +32,7 @@ pub mod fee_rate {
 /// Provides absolute and relative locktimes.
 pub mod locktime {
     pub mod absolute {
-        //! Provides type [`LockTime`] that implements the logic around nLockTime/OP_CHECKLOCKTIMEVERIFY.
+        //! Provides type [`LockTime`] that implements the logic around `nLockTime/OP_CHECKLOCKTIMEVERIFY`.
         //!
         //! There are two types of lock time: lock by height and lock by time, distinguished by
         //! whether `LockTime < LOCKTIME_THRESHOLD`.
@@ -55,7 +55,7 @@ pub mod locktime {
     }
 
     pub mod relative {
-        //! Provides type [`LockTime`] that implements the logic around nSequence/OP_CHECKSEQUENCEVERIFY.
+        //! Provides type [`LockTime`] that implements the logic around `nSequence/OP_CHECKSEQUENCEVERIFY`.
         //!
         //! There are two types of lock time: lock by block count and lock by time, distinguished
         //! by whether bit 22 of the `u32` consensus value is set.

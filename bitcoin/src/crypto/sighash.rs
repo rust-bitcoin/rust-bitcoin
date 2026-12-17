@@ -42,7 +42,7 @@ pub use self::error::{
 #[doc(inline)]
 pub use crypto::sighash::{EcdsaSighashType, NonStandardSighashType, TapSighashType};
 
-/// Used for signature hash for invalid use of SIGHASH_SINGLE.
+/// Used for signature hash for invalid use of `SIGHASH_SINGLE`.
 #[rustfmt::skip]
 pub(crate) const UINT256_ONE: [u8; 32] = [
     1, 0, 0, 0, 0, 0, 0, 0,
@@ -256,7 +256,7 @@ where
                 },
             Prevouts::All(prevouts) => prevouts
                 .get(input_index)
-                .map(|x| x.borrow())
+                .map(Borrow::borrow)
                 .ok_or(PrevoutsIndexError::InvalidAllIndex),
         }
     }
@@ -289,7 +289,7 @@ impl<'s> From<ScriptPath<'s>> for TapLeafHash {
 }
 
 /// A trait for representing sighash types which can be split into a flag and an
-/// 'SIGHASH_ANYONECANPAY' boolean.
+/// `SIGHASH_ANYONECANPAY` boolean.
 pub(crate) trait SplitAnyoneCanPay
 where
     Self: Sized,
@@ -300,22 +300,20 @@ where
 
 impl SplitAnyoneCanPay for EcdsaSighashType {
     fn split_anyonecanpay_flag(self) -> (Self, bool) {
-        use EcdsaSighashType::*;
-
         match self {
-            All => (All, false),
-            None => (None, false),
-            Single => (Single, false),
-            AllPlusAnyoneCanPay => (All, true),
-            NonePlusAnyoneCanPay => (None, true),
-            SinglePlusAnyoneCanPay => (Single, true),
-            NonStandard(n) => {
+            Self::All => (Self::All, false),
+            Self::None => (Self::None, false),
+            Self::Single => (Self::Single, false),
+            Self::AllPlusAnyoneCanPay => (Self::All, true),
+            Self::NonePlusAnyoneCanPay => (Self::None, true),
+            Self::SinglePlusAnyoneCanPay => (Self::Single, true),
+            Self::NonStandard(n) => {
                 let n = n.to_u32();
                 // Check sighash type
                 let sighash_type = match n & 0x1f {
-                    0x02 => None,
-                    0x03 => Single,
-                    _ => All,
+                    0x02 => Self::None,
+                    0x03 => Self::Single,
+                    _ => Self::All,
                 };
                 // Check ACP
                 (sighash_type, n & 0x80 == 0x80)
@@ -326,16 +324,14 @@ impl SplitAnyoneCanPay for EcdsaSighashType {
 
 impl SplitAnyoneCanPay for TapSighashType {
     fn split_anyonecanpay_flag(self) -> (Self, bool) {
-        use TapSighashType::*;
-
         match self {
-            Default => (Default, false),
-            All => (All, false),
-            None => (None, false),
-            Single => (Single, false),
-            AllPlusAnyoneCanPay => (All, true),
-            NonePlusAnyoneCanPay => (None, true),
-            SinglePlusAnyoneCanPay => (Single, true),
+            Self::Default => (Self::Default, false),
+            Self::All => (Self::All, false),
+            Self::None => (Self::None, false),
+            Self::Single => (Self::Single, false),
+            Self::AllPlusAnyoneCanPay => (Self::All, true),
+            Self::NonePlusAnyoneCanPay => (Self::None, true),
+            Self::SinglePlusAnyoneCanPay => (Self::Single, true),
         }
     }
 }
@@ -344,8 +340,8 @@ impl<R: Borrow<Transaction>> SighashCache<R> {
     /// Constructs a new `SighashCache` from an unsigned transaction.
     ///
     /// The sighash components are computed in a lazy manner when required. For the generated
-    /// sighashes to be valid, no fields in the transaction may change except for script_sig and
-    /// witness.
+    /// sighashes to be valid, no fields in the transaction may change except for `script_sig` and
+    /// `witness`.
     pub fn new(tx: R) -> Self {
         Self { tx, common_cache: None, taproot_cache: None, segwit_cache: None }
     }
@@ -698,13 +694,13 @@ impl<R: Borrow<Transaction>> SighashCache<R> {
     /// - The caller must prepare `script_code` as described in [`ScriptCode`].
     ///   This function removes all remaining `OP_CODESEPARATOR` instructions
     ///   when encoding `script_code`.
-    /// - Does NOT handle the sighash single bug (see "Return type" section)
+    /// - Does NOT handle the `SIGHASH_SINGLE` bug (see "Return type" section)
     ///
     /// </div>
     ///
     /// # Returns
     ///
-    /// This function can't handle the SIGHASH_SINGLE bug internally, so it returns [`EncodeSigningDataResult`]
+    /// This function can't handle the `SIGHASH_SINGLE` bug internally, so it returns [`EncodeSigningDataResult`]
     /// that must be handled by the caller (see [`EncodeSigningDataResult::is_sighash_single_bug`]).
     pub fn legacy_encode_signing_data_to<W: Write>(
         &self,
@@ -1032,7 +1028,7 @@ fn legacy_encode_script_code_to<W: Write>(
 
 /// Result of [`SighashCache::legacy_encode_signing_data_to`].
 ///
-/// This type forces the caller to handle SIGHASH_SINGLE bug case.
+/// This type forces the caller to handle `SIGHASH_SINGLE` bug case.
 ///
 /// This corner case can't be expressed using standard `Result`,
 /// in a way that is both convenient and not-prone to accidental
@@ -1046,10 +1042,10 @@ pub enum EncodeSigningDataResult<E> {
 }
 
 impl<E> EncodeSigningDataResult<E> {
-    /// Checks for SIGHASH_SINGLE bug returning error if the writer failed.
+    /// Checks for `SIGHASH_SINGLE` bug returning error if the writer failed.
     ///
     /// This method is provided for easy and correct handling of the result because
-    /// SIGHASH_SINGLE bug is a special case that must not be ignored nor cause panicking.
+    /// `SIGHASH_SINGLE` bug is a special case that must not be ignored nor cause panicking.
     /// Since the data is usually written directly into a hasher which never fails,
     /// the recommended pattern to handle this is:
     ///
