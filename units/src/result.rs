@@ -754,6 +754,30 @@ mod tests {
     }
 
     #[test]
+    fn mathop_into_result() {
+        let amt = Amount::from_sat_u32(150);
+        assert_eq!(NumOpResult::Valid(amt).into_result(), Ok(amt));
+
+        let err = NumOpError::while_doing(MathErrorKind::Overflow {
+            op: MathOp::Add,
+            is_negative: false,
+        });
+        assert_eq!(NumOpResult::<Amount>::Error(err).into_result(), Err(err));
+    }
+
+    #[test]
+    fn mathop_from_result() {
+        let amt = Amount::from_sat_u32(150);
+        assert_eq!(NumOpResult::from_result(Ok(amt)), NumOpResult::Valid(amt));
+
+        let err = NumOpError::while_doing(MathErrorKind::Overflow {
+            op: MathOp::Add,
+            is_negative: false,
+        });
+        assert_eq!(NumOpResult::<Amount>::from_result(Err(err)), NumOpResult::Error(err));
+    }
+
+    #[test]
     fn mathop_and_then() {
         // op is evaluated for valid results
         let res = NumOpResult::Valid(Amount::from_sat_u32(100));
