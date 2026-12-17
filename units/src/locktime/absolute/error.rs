@@ -6,7 +6,6 @@ use core::convert::Infallible;
 use core::fmt;
 
 use internals::error::InputString;
-#[cfg(feature = "encoding")]
 use internals::write_err;
 
 use super::{Height, MedianTimePast, LOCK_TIME_THRESHOLD};
@@ -229,8 +228,10 @@ impl ParseError {
         use core::num::IntErrorKind;
 
         match self {
-            Self::PrefixedHex(ref err) => fmt::Display::fmt(err, f),
-            Self::UnprefixedHex(ref err) => fmt::Display::fmt(err, f),
+            Self::PrefixedHex(ref err) =>
+                write_err!(f, "failed to parse {} from prefixed hex", subject; err),
+            Self::UnprefixedHex(ref err) =>
+                write_err!(f, "failed to parse {} from unprefixed hex", subject; err),
             Self::ParseInt(ParseIntError {
                 input,
                 bits: _,
