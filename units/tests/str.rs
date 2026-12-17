@@ -4,6 +4,7 @@
 
 use bitcoin_units::amount::Denomination;
 use bitcoin_units::locktime::{absolute, relative};
+use bitcoin_units::result::MathOp;
 use bitcoin_units::{
     Amount, BlockHeight, BlockHeightInterval, BlockMtp, BlockMtpInterval, BlockTime, CompactTarget,
     Sequence, SignedAmount, Target, Weight, Work,
@@ -92,4 +93,16 @@ check! {
     work_zero, Work, Work::ZERO, "0";
     work_one, Work, Work::from_be_bytes(ONE_BE), "1";
     work_all_ones, Work, Work::from_be_bytes([0xff; 32]), "115792089237316195423570985008687907853269984665640564039457584007913129639935";
+}
+
+#[test]
+fn denomination_display_options() {
+    assert_eq!(format!("{:>6}", Denomination::Bitcoin), "   BTC");
+    assert_eq!(format!("{:·^7.3}", Denomination::Satoshi), "··sat··");
+}
+
+#[test]
+fn math_op_display_options() {
+    assert_eq!(format!("{:*<6}", MathOp::Add), "add***");
+    assert_eq!(format!("{:.2}", MathOp::Div), "di");
 }
