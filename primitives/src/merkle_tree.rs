@@ -70,7 +70,7 @@ pub(crate) trait MerkleNode: Copy + PartialEq {
             for (mut n, leaf) in iter.enumerate() {
                 #[cfg(not(feature = "alloc"))]
                 // This is the only time that the stack actually grows, rather than being combined.
-                if stack.len() == 15 {
+                if stack.spare_capacity_mut().is_empty() {
                     return None;
                 }
                 stack.push((0, Self::from_leaf(leaf)));
@@ -104,13 +104,13 @@ pub(crate) trait MerkleNode: Copy + PartialEq {
             // Instead we just have to reject the clearly-invalid half of the collision
             // (see previous comment).
             while stack.len() > 1 {
-                let mut right = stack.pop().unwrap();
-                let left = stack.pop().unwrap();
-                while right.0 != left.0 {
-                    assert!(right.0 < left.0);
-                    right = (right.0 + 1, right.1.combine(&right.1)); // combine with self
+                let (right_depth, mut right) = stack.pop().unwrap();
+                let (left_depth, left) = stack.pop().unwrap();
+                assert!(right_depth <= left_depth);
+                for _ in right_depth..left_depth {
+                    right = right.combine(&right);
                 }
-                stack.push((left.0 + 1, left.1.combine(&right.1)));
+                stack.push((left_depth + 1, left.combine(&right)));
             }
 
             stack.pop().map(|(_, h)| h)
@@ -125,7 +125,7 @@ fn calculate_root_batched(mut nodes: Vec<[u8; 32]>) -> Option<[u8; 32]> {
         return None;
     }
 
-    while nodes.len() > 1 {
+    while let [_, _, ..] = nodes.as_slice() {
         // check consecutive duplicates which would trigger CVE-2012-2459
         for pair in nodes.chunks_exact(2) {
             if pair[0] == pair[1] {
@@ -133,24 +133,19 @@ fn calculate_root_batched(mut nodes: Vec<[u8; 32]>) -> Option<[u8; 32]> {
             }
         }
 
-        // if odd count, duplicate last element
-        if nodes.len() % 2 != 0 {
-            let last = *nodes.last().expect("nodes is not empty");
-            nodes.push(last);
-        }
-
-        let pair_count = nodes.len() / 2;
         let inputs: Vec<[u8; 64]> = nodes
-            .chunks_exact(2)
+            .chunks(2)
             .map(|pair| {
+                let left = &pair[0];
+                let right = pair.get(1).unwrap_or(left);
                 let mut block = [0u8; 64];
-                block[..32].copy_from_slice(&pair[0]);
-                block[32..].copy_from_slice(&pair[1]);
+                block[..32].copy_from_slice(left);
+                block[32..].copy_from_slice(right);
                 block
             })
             .collect();
 
-        let mut outputs = alloc::vec![[0u8; 32]; pair_count];
+        let mut outputs = alloc::vec![[0u8; 32]; inputs.len()];
         sha256d::Hash::hash_64_many(&mut outputs, &inputs);
         nodes = outputs;
     }
@@ -245,6 +240,8 @@ mod tests {
         // Duplicate transaction list should be rejected (CVE-2012-2459).
         let root = TxMerkleNode::calculate_root([leaf, leaf]);
         assert_eq!(root, None);
+        let (other, _) = make_leaf_node(4);
+        assert_eq!(TxMerkleNode::calculate_root([leaf, leaf, other]), None);
     }
 
     #[test]
@@ -401,7 +398,11 @@ mod tests {
     fn calculate_root_five_leaves_unbalanced() { assert_roots_match(&[1, 2, 3, 4, 5]); }
 
     #[test]
-    fn calculate_root_seven_leaves_unbalanced() { assert_roots_match(&[1, 2, 3, 4, 5, 6, 7]); }
+    fn calculate_root_six_and_seven_leaves_unbalanced() {
+        let leaves = [1, 2, 3, 4, 5, 6, 7];
+        assert_roots_match(&leaves[..6]);
+        assert_roots_match(&leaves);
+    }
 
     #[test]
     fn calculate_root_thirty_two_leaves() {

@@ -530,12 +530,13 @@ impl encoding::Decoder for WitnessDecoder {
                 *bytes = &bytes[can_copy..];
                 let remaining = bytes_to_read - can_copy;
 
-                if remaining == 0 {
-                    // Element complete, move to next element.
-                    self.element_idx += 1;
-                    self.element_bytes_remaining = None;
-                } else {
-                    self.element_bytes_remaining = Some(remaining);
+                match remaining {
+                    0 => {
+                        // Element complete, move to next element.
+                        self.element_idx += 1;
+                        self.element_bytes_remaining = None;
+                    }
+                    remaining => self.element_bytes_remaining = Some(remaining),
                 }
             } else {
                 if self
@@ -776,6 +777,9 @@ impl<'a> Iterator for Iter<'a> {
     type Item = &'a [u8];
 
     fn next(&mut self) -> Option<Self::Item> {
+        if self.len() == 0 {
+            return None;
+        }
         let index = decode_cursor(self.inner, self.indices_start, self.current_index)?;
         let mut slice = &self.inner[index..]; // Start of element.
         let element_len = decode_unchecked(&mut slice);
@@ -1999,8 +2003,8 @@ mod tests {
         decoder.push_bytes(&mut c).unwrap();
         decoder.push_bytes(&mut d).unwrap();
         decoder.push_bytes(&mut e).unwrap();
-        decoder.push_bytes(&mut f).unwrap();
-        decoder.push_bytes(&mut g).unwrap();
+        assert!(decoder.push_bytes(&mut f).unwrap().needs_more());
+        assert!(decoder.push_bytes(&mut g).unwrap().is_ready());
 
         let got = decoder.end().unwrap();
 
@@ -2182,6 +2186,47 @@ mod tests {
     }
 
     #[test]
+    fn witness_decoder_defers_index_reservation_until_last_element() {
+        let mut decoder = WitnessDecoder::new();
+        let mut first = &[200, 1, 42][..];
+        assert!(decoder.push_bytes(&mut first).unwrap().needs_more());
+        assert!(first.is_empty());
+        assert!(decoder.content.capacity() < 200 * 4);
+    }
+
+    #[test]
+    fn witness_decoder_reserves_space_for_indices_with_final_payload() {
+        const ELEMENTS: usize = 16;
+        let mut encoded = vec![ELEMENTS as u8];
+        encoded.extend([0; ELEMENTS - 1]);
+        encoded.extend_from_slice(crate::compact_size_encode(300).as_slice());
+        encoded.extend([42; 300]);
+
+        let mut decoder = WitnessDecoder::new();
+        assert!(decoder.push_bytes(&mut encoded.as_slice()).unwrap().is_ready());
+
+        let capacity = decoder.content.capacity();
+        let required = decoder.content.len() + ELEMENTS * core::mem::size_of::<u32>();
+        assert!(capacity >= required);
+        assert!(capacity <= 2 * required);
+        assert_eq!(decoder.end().unwrap().content.capacity(), capacity);
+    }
+
+    #[test]
+    fn witness_decoder_reserves_space_for_empty_element_indices() {
+        const ELEMENTS: usize = 80;
+        let mut encoded = [0; ELEMENTS + 1];
+        encoded[0] = ELEMENTS as u8;
+        let mut decoder = WitnessDecoder::new();
+        assert!(decoder.push_bytes(&mut encoded.as_slice()).unwrap().is_ready());
+
+        let mut expected = Vec::with_capacity(decoder.content.capacity());
+        expected.extend_from_slice(&decoder.content);
+        expected.reserve(ELEMENTS * core::mem::size_of::<u32>());
+        assert_eq!(decoder.end().unwrap().content.capacity(), expected.capacity());
+    }
+
+    #[test]
     fn decoder_end_without_witness_count_errors() {
         let err = WitnessDecoder::new().end().unwrap_err();
         assert!(matches!(
@@ -2229,9 +2274,10 @@ mod tests {
     }
 
     #[test]
-    fn iter_next_none_if_cursor_decode_fails() {
-        let witness = Witness { content: vec![], witness_elements: 1, indices_start: 0 };
-        assert!(witness.iter().next().is_none());
+    fn decode_cursor_rejects_missing_index() {
+        let bytes = 1_u32.to_ne_bytes();
+        assert_eq!(decode_cursor(&bytes, 0, 0), Some(1));
+        assert_eq!(decode_cursor(&bytes, 0, 1), None);
     }
 
     #[test]
@@ -2257,6 +2303,9 @@ mod tests {
         let witness = Witness::from_slice(&[&[0xAAu8][..]]);
         let s = format!("{:?}", witness);
         assert!(!s.is_empty());
+
+        let debug = WrapDebug(|f| fmt::Debug::fmt(&witness, f));
+        assert!(!format!("{debug:?}").is_empty());
     }
 
     #[test]

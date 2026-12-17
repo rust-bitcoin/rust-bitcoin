@@ -589,6 +589,18 @@ fn script_to_rc() {
 }
 
 #[test]
+fn pushdata_length_is_little_endian() {
+    for (len, header) in
+        [(0x1234, &[0x4d, 0x34, 0x12][..]), (0x1_2345, &[0x4e, 0x45, 0x23, 0x01, 0x00][..])]
+    {
+        let data = PushBytesBuf::try_from(vec![42; len]).unwrap();
+        let mut script = ScriptBuf::new();
+        script.push_slice_non_minimal(&data);
+        assert_eq!(&script.as_bytes()[..header.len()], header);
+    }
+}
+
+#[test]
 fn pushdata_end_conditions() {
     let push_past_end_script = Script::from_bytes(&[0x4c, 0x02]);
     let formatted_script = format!("{}", push_past_end_script);
@@ -814,6 +826,9 @@ fn witness_version_valid() {
 
     assert!(ScriptPubKeyBuf::from(vec![0x00, 0x01, 0xab]).witness_version().is_none());
     assert!(ScriptPubKeyBuf::from(witness_program_bytes(0x51, 0x28, 41))
+        .witness_version()
+        .is_none());
+    assert!(ScriptPubKeyBuf::from(witness_program_bytes(0x51, 0x29, 41))
         .witness_version()
         .is_none());
 
