@@ -56,7 +56,6 @@ pub mod error;
 #[cfg(feature = "serde")]
 pub mod serde;
 
-use core::cmp::Ordering;
 use core::convert::Infallible;
 use core::fmt::{self, Write as _};
 use core::str::FromStr;
@@ -152,12 +151,12 @@ impl Denomination {
 
     /// The number of decimal places more than a satoshi.
     #[inline]
-    fn precision(self) -> i8 {
+    fn precision(self) -> u8 {
         match self {
-            Self::Bitcoin => -8,
-            Self::CentiBitcoin => -6,
-            Self::MilliBitcoin => -5,
-            Self::Bit => -2,
+            Self::Bitcoin => 8,
+            Self::CentiBitcoin => 6,
+            Self::MilliBitcoin => 5,
+            Self::Bit => 2,
             Self::Satoshi => 0,
             Self::_DoNotUse(infallible) => match infallible {},
         }
@@ -230,28 +229,6 @@ impl FromStr for Denomination {
     }
 }
 
-/// Returns [`Some(position)`] if the precision is not supported.
-///
-/// The position indicates the first digit that is too precise.
-///
-/// [`Some(position)`]: Some
-fn is_too_precise(s: &str, precision: usize) -> Option<usize> {
-    match s.find('.') {
-        Some(pos) if precision >= pos => Some(0),
-        Some(pos) => s[..pos]
-            .char_indices()
-            .rev()
-            .take(precision)
-            .find(|(_, d)| *d != '0')
-            .map(|(i, _)| i)
-            .or_else(|| {
-                s[(pos + 1)..].char_indices().find(|(_, d)| *d != '0').map(|(i, _)| i + pos + 1)
-            }),
-        None if precision >= s.len() => Some(0),
-        None => s.char_indices().rev().take(precision).find(|(_, d)| *d != '0').map(|(i, _)| i),
-    }
-}
-
 /// Parses a decimal string in the given denomination into a satoshi value and a
 /// [`bool`] indicator for a negative amount.
 ///
@@ -292,32 +269,8 @@ fn parse_signed_to_satoshi(
         .map_err(InnerParseError::MissingDigits);
     }
 
-    let max_decimals = {
-        // The difference in precision between native (satoshi)
-        // and desired denomination.
-        let precision_diff = -denom.precision();
-        if precision_diff <= 0 {
-            // If precision diff is negative, this means we are parsing
-            // into a less precise amount. That is not allowed unless
-            // there are no decimals and the last digits are zeroes as
-            // many as the difference in precision.
-            let last_n = precision_diff.unsigned_abs().into();
-            if let Some(position) = is_too_precise(s, last_n) {
-                match s.parse::<i64>() {
-                    Ok(0) => return Ok((is_negative, SignedAmount::ZERO)),
-                    _ =>
-                        return Err(TooPreciseError {
-                            position: position + usize::from(is_negative),
-                        })
-                        .map_err(InnerParseError::TooPrecise),
-                }
-            }
-            s = &s[0..s.find('.').unwrap_or(s.len()) - last_n];
-            0
-        } else {
-            precision_diff
-        }
-    };
+    // The difference in precision between native (satoshi) and desired denomination.
+    let max_decimals = denom.precision();
 
     let mut decimals = None;
     let mut prev_char: Option<PrevChar> = None;
@@ -338,6 +291,8 @@ fn parse_signed_to_satoshi(
                     position: (i - 1) + usize::from(is_negative),
                 })
                 .map_err(InnerParseError::BadPosition),
+            // Zeros past the precision of the denomination do not change the value.
+            ('0', _) if decimals == Some(max_decimals) => prev_char = Some(PrevChar::Digit),
             // A valid digit.
             ('0'..='9', _) => {
                 // Do `value = 10 * value + digit`, catching overflows.
@@ -364,8 +319,6 @@ fn parse_signed_to_satoshi(
             ('_', _) =>
                 return Err(BadPositionError { char: '_', position: i + usize::from(is_negative) })
                     .map_err(InnerParseError::BadPosition),
-            // A decimal dot with a denomination that does not allow decimals is invalid.
-            ('.', _) if decimals.is_none() && max_decimals <= 0 => break,
             // A valid decimal dot.
             ('.', _) if decimals.is_none() => {
                 decimals = Some(0);
@@ -526,49 +479,38 @@ fn fmt_satoshi_in(
     let mut num_after_decimal_point = 0;
     let mut norm_nb_decimals = 0;
     let mut num_before_decimal_point = satoshi;
-    let mut exp = 0;
-    let trailing_decimal_zeros = match precision.cmp(&0) {
-        // We add the number of zeroes to the end
-        Ordering::Greater => {
-            if satoshi > 0 {
-                exp = precision as usize; // Cast ok, checked not negative above.
-            }
-            options.precision.unwrap_or(0)
-        }
-        Ordering::Less => {
-            let precision = precision.unsigned_abs();
-            // round the number if needed
-            // rather than fiddling with chars, we just modify satoshi and let the simpler algorithm take over.
-            if let Some(format_precision) = options.precision {
-                if usize::from(precision) > format_precision {
-                    // precision is u8 so in this branch options.precision() < 255 which fits in u32
-                    let rounding_divisor =
-                        10u64.pow(u32::from(precision) - format_precision as u32); // Cast ok, commented above.
-                    let remainder = satoshi % rounding_divisor;
-                    satoshi -= remainder;
-                    if remainder / (rounding_divisor / 10) >= 5 {
-                        satoshi += rounding_divisor;
-                    }
+    let trailing_decimal_zeros = if precision > 0 {
+        // round the number if needed
+        // rather than fiddling with chars, we just modify satoshi and let the simpler algorithm take over.
+        if let Some(format_precision) = options.precision {
+            if usize::from(precision) > format_precision {
+                // precision is u8 so in this branch options.precision() < 255 which fits in u32
+                let rounding_divisor = 10u64.pow(u32::from(precision) - format_precision as u32); // Cast ok, commented above.
+                let remainder = satoshi % rounding_divisor;
+                satoshi -= remainder;
+                if remainder / (rounding_divisor / 10) >= 5 {
+                    satoshi += rounding_divisor;
                 }
             }
-            let divisor = 10u64.pow(precision.into());
-            num_before_decimal_point = satoshi / divisor;
-            num_after_decimal_point = satoshi % divisor;
-            // normalize by stripping trailing zeros
-            if num_after_decimal_point == 0 {
-                norm_nb_decimals = 0;
-            } else {
-                norm_nb_decimals = usize::from(precision);
-                while num_after_decimal_point % 10 == 0 {
-                    norm_nb_decimals -= 1;
-                    num_after_decimal_point /= 10;
-                }
-            }
-            // compute requested precision
-            let opt_precision = options.precision.unwrap_or(0);
-            opt_precision.saturating_sub(norm_nb_decimals)
         }
-        Ordering::Equal => options.precision.unwrap_or(0),
+        let divisor = 10u64.pow(precision.into());
+        num_before_decimal_point = satoshi / divisor;
+        num_after_decimal_point = satoshi % divisor;
+        // normalize by stripping trailing zeros
+        if num_after_decimal_point == 0 {
+            norm_nb_decimals = 0;
+        } else {
+            norm_nb_decimals = usize::from(precision);
+            while num_after_decimal_point % 10 == 0 {
+                norm_nb_decimals -= 1;
+                num_after_decimal_point /= 10;
+            }
+        }
+        // compute requested precision
+        let opt_precision = options.precision.unwrap_or(0);
+        opt_precision.saturating_sub(norm_nb_decimals)
+    } else {
+        options.precision.unwrap_or(0)
     };
     let total_decimals = norm_nb_decimals + trailing_decimal_zeros;
     // Compute expected width of the number
@@ -578,7 +520,7 @@ fn fmt_satoshi_in(
     } else {
         0
     };
-    num_width += dec_width(num_before_decimal_point) + exp;
+    num_width += dec_width(num_before_decimal_point);
     if options.sign_plus || negative {
         num_width += 1;
     }
@@ -615,8 +557,6 @@ fn fmt_satoshi_in(
     }
 
     write!(f, "{}", num_before_decimal_point)?;
-
-    repeat_char(f, '0', exp)?;
 
     if total_decimals > 0 {
         write!(f, ".")?;
