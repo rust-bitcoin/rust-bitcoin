@@ -1156,7 +1156,7 @@ impl Serialize for OutPoint {
 
             let mut state = serializer.serialize_struct("OutPoint", 2)?;
             state.serialize_field("txid", &self.txid)?;
-            state.serialize_field("vout", &self.vout.to_le_bytes())?;
+            state.serialize_field("vout", &self.vout)?;
             state.end()
         }
     }
@@ -1188,9 +1188,8 @@ impl<'de> Deserialize<'de> for OutPoint {
                 {
                     let txid =
                         seq.next_element()?.ok_or_else(|| de::Error::invalid_length(0, &self))?;
-                    let bytes: [u8; 4] =
+                    let vout =
                         seq.next_element()?.ok_or_else(|| de::Error::invalid_length(1, &self))?;
-                    let vout = u32::from_le_bytes(bytes);
                     Ok(OutPoint { txid, vout })
                 }
 
@@ -1213,8 +1212,7 @@ impl<'de> Deserialize<'de> for OutPoint {
                                 if vout.is_some() {
                                     return Err(de::Error::duplicate_field("vout"));
                                 }
-                                let bytes: [u8; 4] = map.next_value()?;
-                                vout = Some(u32::from_le_bytes(bytes));
+                                vout = Some(map.next_value()?);
                             }
                         }
                     }
@@ -2299,9 +2297,8 @@ mod tests {
                 8, 7, 6, 5, 4, 3, 2, 1,
             ]),
             Token::Str("vout"),
-            Token::Tuple { len: 4 },
-            Token::U8(1), Token::U8(0), Token::U8(0), Token::U8(0),
-            Token::TupleEnd,
+            // The vout, as an integer and not as 4 bytes. This is what bitcoin 0.32 wrote.
+            Token::U32(1),
             Token::StructEnd,
         ];
 
