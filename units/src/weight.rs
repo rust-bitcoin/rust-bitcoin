@@ -215,7 +215,7 @@ impl fmt::Display for Weight {
     #[inline]
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         if f.alternate() {
-            write!(f, "{} wu", self.to_wu())
+            crate::pad_alternate(f, format_args!("{} wu", self.to_wu()))
         } else {
             fmt::Display::fmt(&self.to_wu(), f)
         }

@@ -370,8 +370,9 @@ impl fmt::Display for LockTime {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         if f.alternate() {
             match *self {
-                Self::Blocks(ref h) => write!(f, "block-count {}", h),
-                Self::Time(ref t) => write!(f, "block-time {} (512 second intervals)", t),
+                Self::Blocks(ref h) => crate::pad_alternate(f, format_args!("block-count {h}")),
+                Self::Time(ref t) =>
+                    crate::pad_alternate(f, format_args!("block-time {t} (512 second intervals)")),
             }
         } else {
             match *self {
