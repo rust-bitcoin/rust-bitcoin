@@ -2283,6 +2283,33 @@ mod tests {
 
     #[test]
     #[cfg(feature = "serde")]
+    fn out_point_serde_non_human_readable_tokens() {
+        use serde_test::{assert_tokens, Configure as _, Token};
+
+        #[rustfmt::skip]
+        let tokens = [
+            Token::Struct { name: "OutPoint", len: 2 },
+            Token::Str("txid"),
+            // The txid bytes, as a byte string and not as a sequence of `u8`.
+            // MessagePack cannot read a sequence back into a `Txid`, while `bincode` can.
+            Token::Bytes(&[
+                32, 31, 30, 29, 28, 27, 26, 25,
+                24, 23, 22, 21, 20, 19, 18, 17,
+                16, 15, 14, 13, 12, 11, 10, 9,
+                8, 7, 6, 5, 4, 3, 2, 1,
+            ]),
+            Token::Str("vout"),
+            Token::Tuple { len: 4 },
+            Token::U8(1), Token::U8(0), Token::U8(0), Token::U8(0),
+            Token::TupleEnd,
+            Token::StructEnd,
+        ];
+
+        assert_tokens(&tc_out_point().compact(), &tokens);
+    }
+
+    #[test]
+    #[cfg(feature = "serde")]
     fn out_point_serde_big_endian_roundtrip() {
         use bincode::Options as _;
 
