@@ -198,6 +198,7 @@ fn composite_encoders_skip_empty_components() {
         ArrayEncoder::<0>::without_length_prefix([]),
         ArrayEncoder::without_length_prefix([1]),
     );
+    assert_eq!(encoder2.current_chunk(), [1]);
     check_encoder(&mut encoder2, &[1]);
 
     let mut encoder3 = Encoder3::new(
@@ -205,6 +206,7 @@ fn composite_encoders_skip_empty_components() {
         ArrayEncoder::without_length_prefix([2]),
         ArrayEncoder::<0>::without_length_prefix([]),
     );
+    assert_eq!(encoder3.current_chunk(), [2]);
     check_encoder(&mut encoder3, &[2]);
 
     let mut encoder4 = Encoder4::new(
@@ -213,6 +215,7 @@ fn composite_encoders_skip_empty_components() {
         ArrayEncoder::<0>::without_length_prefix([]),
         ArrayEncoder::without_length_prefix([4]),
     );
+    assert_eq!(encoder4.current_chunk(), [3]);
     check_encoder(&mut encoder4, &[3, 4]);
 
     let mut encoder6 = Encoder6::new(
@@ -223,7 +226,62 @@ fn composite_encoders_skip_empty_components() {
         ArrayEncoder::<0>::without_length_prefix([]),
         ArrayEncoder::without_length_prefix([7]),
     );
+    assert_eq!(encoder6.current_chunk(), [5]);
     check_encoder(&mut encoder6, &[5, 6, 7]);
+}
+
+#[test]
+fn nested_composite_encoders_with_empty_components() {
+    let empty = || BytesEncoder::without_length_prefix(&[]);
+
+    // Nested leading-empty encoder in first slot must not drop its data.
+    let mut nested_first = Encoder2::new(
+        Encoder2::new(empty(), ArrayEncoder::without_length_prefix([1])),
+        ArrayEncoder::without_length_prefix([2]),
+    );
+    assert_eq!(nested_first.current_chunk(), [1]);
+    assert_eq!(nested_first.len(), 2);
+    check_encoder(&mut nested_first, &[1, 2]);
+
+    // Nested leading-empty encoder in second slot must not drop its data.
+    let mut nested_second = Encoder2::new(
+        ArrayEncoder::without_length_prefix([1]),
+        Encoder2::new(empty(), ArrayEncoder::without_length_prefix([2])),
+    );
+    assert_eq!(nested_second.current_chunk(), [1]);
+    assert_eq!(nested_second.len(), 2);
+    check_encoder(&mut nested_second, &[1, 2]);
+
+    // Deeply nested all-empty and leading-empty encoders across Encoder3.
+    let mut nested_three = Encoder3::new(
+        Encoder2::new(empty(), empty()),
+        Encoder2::new(empty(), ArrayEncoder::without_length_prefix([1])),
+        Encoder2::new(empty(), ArrayEncoder::without_length_prefix([2])),
+    );
+    assert_eq!(nested_three.current_chunk(), [1]);
+    assert_eq!(nested_three.len(), 2);
+    check_encoder(&mut nested_three, &[1, 2]);
+
+    // Leading empty outer component followed by multi-chunk inner encoder keeps `len()` exact.
+    let mut leading_empty_multi = Encoder2::new(
+        empty(),
+        Encoder2::new(
+            ArrayEncoder::without_length_prefix([1]),
+            ArrayEncoder::without_length_prefix([2]),
+        ),
+    );
+    assert_eq!(leading_empty_multi.current_chunk(), [1]);
+    assert_eq!(leading_empty_multi.len(), 2);
+    assert!(leading_empty_multi.advance().has_more());
+    assert_eq!(leading_empty_multi.current_chunk(), [2]);
+    assert_eq!(leading_empty_multi.len(), 1);
+    assert!(leading_empty_multi.advance().has_finished());
+
+    // All-empty nested composite encoder reports empty and finishes immediately.
+    let mut all_empty = Encoder2::new(Encoder2::new(empty(), empty()), empty());
+    assert!(all_empty.current_chunk().is_empty());
+    assert_eq!(all_empty.len(), 0);
+    assert!(all_empty.advance().has_finished());
 }
 
 #[test]
