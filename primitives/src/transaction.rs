@@ -1934,7 +1934,7 @@ mod tests {
 
         // Test uses_segwit_serialization
         assert!(!tx.uses_segwit_serialization());
-        tx.inputs[0].witness.push(vec![0xAB, 0xCD, 0xEF]);
+        tx.inputs[0].witness.push([0xAB, 0xCD, 0xEF]);
         assert!(tx.uses_segwit_serialization());
 
         // Test partial ord

@@ -13,6 +13,8 @@ use core::ops::{Deref, DerefMut};
 #[cfg(feature = "arbitrary")]
 use arbitrary::{Arbitrary, Unstructured};
 
+use crate::MAX_COMPACT_SIZE;
+
 #[rustfmt::skip]                // Keep public re-exports separate.
 #[doc(inline)]
 // This is not the usual re-export, `primitive` here is a code audit thing.
@@ -28,16 +30,11 @@ mod primitive {
         RangeToInclusive,
     };
 
-    use super::PushBytesError;
+    use super::{PushBytesError, MAX_COMPACT_SIZE};
 
     #[inline]
-    #[cfg(any(target_pointer_width = "16", target_pointer_width = "32"))]
-    fn check_limit(_: usize) -> Result<(), PushBytesError> { Ok(()) }
-
-    #[inline]
-    #[cfg(not(any(target_pointer_width = "16", target_pointer_width = "32")))]
     fn check_limit(len: usize) -> Result<(), PushBytesError> {
-        if len < 0x1_0000_0000 {
+        if len <= MAX_COMPACT_SIZE {
             Ok(())
         } else {
             Err(PushBytesError { len })
@@ -48,9 +45,10 @@ mod primitive {
     crate::transparent_newtype! {
         /// Byte slices that can be in Bitcoin script.
         ///
-        /// The encoding of Bitcoin script restricts data pushes to be less than 2^32 bytes long.
-        /// This type represents slices that are guaranteed to be within the limit so they can be put in
-        /// the script safely.
+        /// Scripts and witness elements are serialized with a compact size length prefix, which
+        /// Bitcoin Core rejects above `MAX_SIZE` (`0x0200_0000` bytes). This type represents slices
+        /// that are guaranteed to be within that limit so they can be put in a script or witness
+        /// safely.
         ///
         /// # Examples
         ///
@@ -73,17 +71,20 @@ mod primitive {
         impl PushBytes {
             /// Constructs a new `&PushBytes` without checking the length.
             ///
-            /// The caller is responsible for checking that the length is less than the 2^32.
+            /// The caller is responsible for checking that the length is at most
+            /// `MAX_COMPACT_SIZE`.
             fn from_slice_unchecked(bytes: &_) -> &Self;
 
             /// Constructs a new `&mut PushBytes` without checking the length.
             ///
-            /// The caller is responsible for checking that the length is less than the 2^32.
+            /// The caller is responsible for checking that the length is at most
+            /// `MAX_COMPACT_SIZE`.
             fn from_mut_slice_unchecked(bytes: &mut _) -> &mut Self;
 
             /// Converts a `Box<[u8]>` into a `Box<PushBytes>` without checking the length.
             ///
-            /// The caller is responsible for checking that the length is less than 2^32.
+            /// The caller is responsible for checking that the length is at most
+            /// `MAX_COMPACT_SIZE`.
             pub(super) fn from_boxed_slice_unchecked(bytes: Box<_>) -> Box<Self>;
         }
     }
@@ -177,7 +178,7 @@ mod primitive {
                     #[inline]
                     fn from(bytes: &'a [u8; $len]) -> Self {
                         // Check that the macro wasn't called with a wrong number.
-                        const _: () = [(); 1][($len >= 0x100000000u64) as usize];
+                        const _: () = [(); 1][$len / (MAX_COMPACT_SIZE + 1)];
                         PushBytes::from_slice_unchecked(bytes)
                     }
                 }
@@ -270,7 +271,6 @@ mod primitive {
         /// This method fails if `self` would exceed the limit.
         #[inline]
         pub fn push(&mut self, byte: u8) -> Result<(), PushBytesError> {
-            // This is OK on 32 bit archs since vec has its own check and this check is pointless.
             check_limit(self.0.len().saturating_add(1))?;
             self.0.push(byte);
             Ok(())
@@ -357,7 +357,8 @@ mod primitive {
 impl Clone for Box<PushBytes> {
     #[inline]
     fn clone(&self) -> Self {
-        // The invariant (length < 2^32) is maintained because we clone from a valid `PushBytes`.
+        // The invariant (length <= `MAX_COMPACT_SIZE`) is maintained because we clone from a valid
+        // `PushBytes`.
         PushBytes::from_boxed_slice_unchecked(self.as_bytes().to_owned().into_boxed_slice())
     }
 }
@@ -469,33 +470,6 @@ mod sealed {
 #[doc(no_inline)]
 pub use error::PushBytesError;
 
-#[cfg(any(target_pointer_width = "16", target_pointer_width = "32"))]
-mod error {
-    use core::fmt;
-
-    /// Error returned on attempt to create too large [`PushBytes`].
-    ///
-    /// [`PushBytes`]: super::PushBytes
-    #[allow(unused)]
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub struct PushBytesError {
-        pub(super) never: core::convert::Infallible,
-    }
-
-    impl super::PushBytesErrorReport for PushBytesError {
-        #[inline]
-        fn input_len(&self) -> usize { match self.never {} }
-    }
-
-    impl fmt::Display for PushBytesError {
-        #[inline]
-        fn fmt(&self, _: &mut fmt::Formatter) -> fmt::Result { match self.never {} }
-    }
-}
-
-// we have 64 bits in mind, but even for esoteric sizes, this code is correct, since it's the
-// conservative one that checks for errors
-#[cfg(not(any(target_pointer_width = "16", target_pointer_width = "32")))]
 mod error {
     use core::fmt;
 
@@ -518,8 +492,9 @@ mod error {
         fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
             write!(
                 f,
-                "attempt to prepare {} bytes to be pushed into script but the limit is 2^32-1",
-                self.len
+                "attempt to prepare {} bytes to be pushed but the limit is {}",
+                self.len,
+                super::MAX_COMPACT_SIZE
             )
         }
     }
@@ -534,9 +509,6 @@ impl From<Infallible> for PushBytesError {
 impl std::error::Error for PushBytesError {
     #[inline]
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        #[cfg(any(target_pointer_width = "16", target_pointer_width = "32"))]
-        let Self { never: _ } = self;
-        #[cfg(not(any(target_pointer_width = "16", target_pointer_width = "32")))]
         let Self { len: _ } = self;
         None
     }
@@ -592,16 +564,16 @@ mod tests {
     }
 
     #[test]
-    #[cfg(target_pointer_width = "64")]
     #[cfg_attr(miri, ignore)]
     fn push_bytes_check_limit_boundary() {
-        // The limit is len < 2^32; a slice of exactly 2^32 bytes must be rejected.
-        // It's insane to allocate that much memory for a test case, so we have to fake
-        // it with unsafe pointer antics.
-        // Safety: try_from only reads bytes.len(), it never accesses the pointed-to data.
-        let ptr = core::ptr::NonNull::<u8>::dangling().as_ptr();
-        let too_long: &[u8] = unsafe { core::slice::from_raw_parts(ptr, 0x1_0000_0000) };
-        assert!(<&PushBytes>::try_from(too_long).is_err());
+        let bytes = vec![0u8; MAX_COMPACT_SIZE + 1];
+        assert!(<&PushBytes>::try_from(&bytes[..MAX_COMPACT_SIZE]).is_ok());
+        let err = <&PushBytes>::try_from(bytes.as_slice()).unwrap_err();
+        assert_eq!(err.input_len(), MAX_COMPACT_SIZE + 1);
+
+        let mut buf = PushBytesBuf::try_from(bytes[..MAX_COMPACT_SIZE].to_vec()).unwrap();
+        assert!(buf.push(0).is_err());
+        assert!(buf.extend_from_slice(&[0]).is_err());
     }
 
     #[test]
