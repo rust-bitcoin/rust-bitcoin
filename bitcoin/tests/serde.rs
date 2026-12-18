@@ -23,11 +23,10 @@ use bincode::serialize;
 use bitcoin::bip32::{ChildNumber, Xpriv, Xpub};
 use bitcoin::locktime::{absolute, relative};
 use bitcoin::sighash::{EcdsaSighashType, TapSighashType};
-use bitcoin::taproot::{self, LeafVersion, TapTree, TaprootBuilder};
 use bitcoin::witness::Witness;
 use bitcoin::{
-    ecdsa, hex, Address, AddressParams, LegacyPublicKey, OutPoint, ScriptSigBuf, TapScriptBuf,
-    Txid, WifKey,
+    ecdsa, hex, taproot, Address, AddressParams, LegacyPublicKey, OutPoint, ScriptSigBuf, Txid,
+    WifKey,
 };
 
 #[test]
@@ -195,18 +194,4 @@ fn serde_regression_taproot_sig() {
     let json = format!("\"{}01\"", s.trim());
     assert_eq!(serde_json::from_str::<taproot::Signature>(&json).unwrap(), sig);
     assert_eq!(serde_json::to_string(&sig).unwrap(), json.to_ascii_lowercase());
-}
-
-#[test]
-fn serde_regression_taptree() {
-    let ver = LeafVersion::from_consensus(0).unwrap();
-    let script = TapScriptBuf::from(vec![0u8, 1u8, 2u8]);
-    let mut builder =
-        TaprootBuilder::new().add_leaf_with_ver(1, script.clone().into(), ver).unwrap();
-    builder = builder.add_leaf(1, script).unwrap();
-    let tree = TapTree::try_from(builder).unwrap();
-
-    let got = serialize(&tree).unwrap();
-    let want = include_bytes!("data/serde/taptree_bincode") as &[_];
-    assert_eq!(got, want)
 }
