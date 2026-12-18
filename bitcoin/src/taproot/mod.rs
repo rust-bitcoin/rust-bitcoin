@@ -1306,11 +1306,12 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for IncompleteBuilderError {
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-            match self {
-                Self::NotFinalized(_) | Self::HiddenParts(_) => None,
+    internals::impl_std_error! {
+        impl error::Error for IncompleteBuilderError {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+                match self {
+                    Self::NotFinalized(_) | Self::HiddenParts(_) => None,
+                }
             }
         }
     }
@@ -1348,11 +1349,12 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for HiddenNodesError {
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-            match self {
-                Self::HiddenParts(_) => None,
+    internals::impl_std_error! {
+        impl error::Error for HiddenNodesError {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+                match self {
+                    Self::HiddenParts(_) => None,
+                }
             }
         }
     }
@@ -1395,12 +1397,13 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for TaprootBuilderError {
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-            match self {
-                Self::InvalidMerkleTreeDepth(ref e) => Some(e),
-                Self::NodeNotInDfsOrder | Self::OverCompleteTree | Self::EmptyTree => None,
+    internals::impl_std_error! {
+        impl error::Error for TaprootBuilderError {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+                match self {
+                    Self::InvalidMerkleTreeDepth(ref e) => Some(e),
+                    Self::NodeNotInDfsOrder | Self::OverCompleteTree | Self::EmptyTree => None,
+                }
             }
         }
     }
@@ -1502,11 +1505,12 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for InvalidMerkleBranchSizeError {
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-            let Self(_) = self;
-            None
+    internals::impl_std_error! {
+        impl error::Error for InvalidMerkleBranchSizeError {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+                let Self(_) = self;
+                None
+            }
         }
     }
 
@@ -1533,11 +1537,12 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for InvalidMerkleTreeDepthError {
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-            let Self(_) = self;
-            None
+    internals::impl_std_error! {
+        impl error::Error for InvalidMerkleTreeDepthError {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+                let Self(_) = self;
+                None
+            }
         }
     }
 
@@ -1564,11 +1569,12 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for InvalidControlBlockSizeError {
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-            let Self(_) = self;
-            None
+    internals::impl_std_error! {
+        impl error::Error for InvalidControlBlockSizeError {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+                let Self(_) = self;
+                None
+            }
         }
     }
 }
