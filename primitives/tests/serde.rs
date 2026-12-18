@@ -8,6 +8,14 @@ use bincode::serialize;
 use bitcoin_primitives::{OutPoint, ScriptSigBuf, Txid, Witness};
 
 #[test]
+fn outpoint_msgpack_round_trip() {
+    let op = OutPoint { txid: Txid::from_byte_array([7u8; 32]), vout: 3 };
+    let bytes = rmp_serde::to_vec(&op).unwrap();
+    let back: OutPoint = rmp_serde::from_slice(&bytes).expect("a serialized OutPoint deserializes");
+    assert_eq!(back, op);
+}
+
+#[test]
 fn serde_regression_script() {
     let script = ScriptSigBuf::from(vec![0u8, 1u8, 2u8]);
 
