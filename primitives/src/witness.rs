@@ -90,6 +90,17 @@ const MAX_WITNESS_ITEM_SIZE: usize = 4_000_000;
 /// The serialized witness stack is part of a block, so its size cannot exceed what fits in a block.
 const MAX_WITNESS_SIZE: usize = 4_000_000;
 
+/// The indices inside `Witness::content` are stored as this type.
+#[cfg(not(any(target_pointer_width = "16", target_pointer_width = "32")))]
+type StoredIndex = u32;
+
+/// The indices inside `Witness::content` are stored as this type.
+#[cfg(any(target_pointer_width = "16", target_pointer_width = "32"))]
+type StoredIndex = usize;
+
+/// Convenience constant for size of [`StoredIndex`].
+const STORED_INDEX_SIZE: usize = core::mem::size_of::<StoredIndex>();
+
 /// The Witness is the data used to unlock bitcoin since the [SegWit upgrade].
 ///
 /// Can be logically seen as an array of bytestrings, i.e. [`Vec<Vec<u8>>`], and it is serialized on the wire
@@ -108,8 +119,9 @@ pub struct Witness {
     /// however, does include a [`CompactSize`] indicating the element length. The number of
     /// elements is stored in `witness_elements`.
     ///
-    /// Concatenated onto the end of `content` is the index area. This is a `4 * witness_elements`
-    /// bytes area which stores the index of the start of each witness item.
+    /// Concatenated onto the end of `content` is the index area. This is a
+    /// `STORED_INDEX_SIZE * witness_elements` bytes area which stores the index of the start of
+    /// each witness item.
     ///
     /// [`CompactSize`]: <https://en.bitcoin.it/wiki/Protocol_documentation#Variable_length_integer>
     content: Vec<u8>,
@@ -139,9 +151,34 @@ impl Witness {
     ///
     /// # Panics
     ///
-    /// Panics if the starting offset of the last element within the encoded bytes exceeds
-    /// `u32::MAX`, i.e., if the sum of the lengths of the elements before the last one, including
-    /// their length prefixes, is larger than that maximum.
+    /// If the input is insanely large. The specific details of what "insanely large" means are a
+    /// bit hard to specify because we reserve the right to change the layout of `Witness` in ways
+    /// that could affect the limit but we can at least guarantee the following:
+    ///
+    /// * On 32-or-more-bit platforms this will **not** panic if the resulting serialized witness is
+    ///   no larger than 4MB (the block size limit; larger witnesses cannot go into blocks anyway).
+    /// * The limit does not depend on the data in each individual element, only on their lengths,
+    ///   order of lengths, and count ("order" means if a witness with element **lengths** `[a, b]`
+    ///   passes it does **not** guarantee that `[b, a]` will pass). Let's call this the "shape" of
+    ///   witness.
+    /// * The limit is fixed per crate version and platform; that is if a witness with a specific
+    ///   shape passes at any moment it will certainly always pass with that crate version on all
+    ///   platforms with the size of `usize`.
+    /// * Decreasing any element length in a witness that passed is guaranteed to continue to pass
+    ///   as long as no other element length was increased.
+    /// * Removing any element from a witness that passed is guaranteed to continue to pass as long as
+    ///   no other element was added.
+    /// * The real limit will not be hugely less than `min(isize::MAX, u32::MAX) / x` where `x` is
+    ///   expected to not be significantly larger than 16. As a result the typical witnesses such as
+    ///   P2WPKH spends or P2TR key spends are guaranteed to be accepted even on 16-bit platforms.
+    ///   Even multisigs obeying the standard of up to 20 signatures will be accepted.
+    ///
+    /// The practical takeaway is that if you're constructing valid transactions on 32-bit
+    /// platforms you have nothing to worry about. If you're not using non-typical scripts
+    /// constructing valid transactions will also work on 16-bit platforms. If you need to
+    /// construct suspiciously large witnesses on 16-bit platforms you can just test the largest
+    /// one and if it works you're safe. Note though that we reserve the right to change this in a
+    /// non-semver-breaking version so if you upgrade the library you have to re-test this.
     ///
     /// # Examples
     ///
@@ -156,7 +193,7 @@ impl Witness {
     #[track_caller]
     pub fn from_slice<T: AsRef<[u8]>>(slice: &[T]) -> Self {
         let witness_elements = slice.len();
-        let index_size = witness_elements * 4;
+        let index_size = witness_elements * STORED_INDEX_SIZE;
         let content_size = slice
             .iter()
             .map(|elem| elem.as_ref().len() + CompactSizeEncoder::encoded_size(elem.as_ref().len()))
@@ -229,7 +266,8 @@ impl Witness {
     ///
     /// # Panics
     ///
-    /// Panics if the witness would've held more than `u32::MAX` bytes of elements after the push.
+    /// Panics if the witness would've reached the limit described in the documentation of
+    /// [`from_slice`](Self::from_slice).
     ///
     /// # Examples
     ///
@@ -261,7 +299,7 @@ impl Witness {
         let encoded_size = encoded.as_slice().len();
         let current_content_len = self.content.len();
         let new_item_total_len = encoded_size + new_element.len();
-        self.content.resize(current_content_len + new_item_total_len + 4, 0);
+        self.content.resize(current_content_len + new_item_total_len + STORED_INDEX_SIZE, 0);
 
         self.content[previous_content_end..].rotate_right(new_item_total_len);
         self.indices_start += new_item_total_len;
@@ -294,7 +332,7 @@ impl Witness {
             .expect("cursor for valid index is always present");
 
         // Drop the last cursor, then the element (with its prefix), keeping the index area last.
-        self.content.truncate(self.content.len() - 4);
+        self.content.truncate(self.content.len() - STORED_INDEX_SIZE);
         self.content.drain(start..self.indices_start);
         self.indices_start = start;
         self.witness_elements = last_index;
@@ -335,12 +373,7 @@ impl Witness {
     /// Returns a specific element from the witness by its index, if any.
     #[inline]
     pub fn get(&self, index: usize) -> Option<&[u8]> {
-        let pos = decode_cursor(&self.content, self.indices_start, index)?;
-
-        let mut slice = &self.content[pos..]; // Start of element.
-        let element_len = decode_unchecked(&mut slice);
-        let end = cast_to_usize_if_valid(element_len)?;
-        Some(&slice[..end])
+        get(&self.content, self.indices_start, index)
     }
 
     /// Constructs a new witness from a list of hex strings.
@@ -377,21 +410,30 @@ impl Witness {
     }
 }
 
-/// Correctness requirements: `value` must always fit within a `u32`.
+/// Correctness requirements: `value` must always fit within a `StoredIndex`.
 #[inline]
 #[track_caller]
 fn encode_cursor(bytes: &mut [u8], start_of_indices: usize, index: usize, value: usize) {
-    let start = start_of_indices + index * 4;
-    let end = start + 4;
+    let start = start_of_indices + index * STORED_INDEX_SIZE;
+    let end = start + STORED_INDEX_SIZE;
     bytes[start..end]
-        .copy_from_slice(&u32::to_ne_bytes(value.try_into().expect("larger than u32")));
+        .copy_from_slice(&StoredIndex::to_ne_bytes(value.try_into().expect("larger than u32")));
 }
 
 #[inline]
 fn decode_cursor(bytes: &[u8], start_of_indices: usize, index: usize) -> Option<usize> {
-    let start = start_of_indices.checked_add(index.checked_mul(4)?)?;
-    let pos = bytes.get_array::<4>(start).map(|index_bytes| u32::from_ne_bytes(*index_bytes))?;
+    let start = start_of_indices.checked_add(index.checked_mul(STORED_INDEX_SIZE)?)?;
+    let pos = bytes.get_array::<STORED_INDEX_SIZE>(start).map(|index_bytes| StoredIndex::from_ne_bytes(*index_bytes))?;
     usize::try_from(pos).ok()
+}
+
+fn get(bytes: &[u8], start_of_indices: usize, index: usize) -> Option<&[u8]> {
+    let pos = decode_cursor(bytes, start_of_indices, index)?;
+
+    let mut slice = &bytes[pos..]; // Start of element.
+    let element_len = decode_unchecked(&mut slice);
+    let end = cast_to_usize_if_valid(element_len)?;
+    Some(&slice[..end])
 }
 
 impl encoding::Encode for Witness {
@@ -524,7 +566,7 @@ impl encoding::Decoder for WitnessDecoder {
                 // To avoid reallocating the index space in `end()` we reserve it here, the moment
                 // the final element's data is copied.
                 if can_copy == bytes_to_read && self.element_idx + 1 == witness_elements {
-                    self.content.reserve_exact(can_copy + witness_elements * 4);
+                    self.content.reserve_exact(can_copy + witness_elements * STORED_INDEX_SIZE);
                 }
                 self.content.extend_from_slice(&bytes[..can_copy]);
                 *bytes = &bytes[can_copy..];
@@ -598,10 +640,10 @@ impl encoding::Decoder for WitnessDecoder {
 
             // Build the index area by walking the content area
             // This is the only allocation sized by the element count, and it happens only here
-            self.content.reserve(witness_elements * 4);
+            self.content.reserve(witness_elements * STORED_INDEX_SIZE);
             let mut read_pos = 0;
             for _ in 0..witness_elements {
-                let offset = u32::try_from(read_pos).expect("larger than u32");
+                let offset = StoredIndex::try_from(read_pos).expect("larger than u32");
                 let (element_length, prefix_size) = {
                     let mut slice = &self.content[read_pos..indices_start];
                     let before = slice.len();
@@ -764,6 +806,22 @@ pub struct Iter<'a> {
     current_index: usize,
 }
 
+impl<'a> Iter<'a> {
+    /// Returns the witness element at given index relative to iterator current position
+    fn get(&self, index: usize) -> Option<&'a [u8]> {
+        self.get_absolute(self.current_index.checked_add(index)?)
+    }
+
+    /// Returns the witness element at given index starting at the beginning of the witness.
+    fn get_absolute(&self, index: usize) -> Option<&'a [u8]> {
+        get(self.inner, self.indices_start, index)
+    }
+
+    fn total_count(&self) -> usize {
+        (self.inner.len() - self.indices_start) / STORED_INDEX_SIZE
+    }
+}
+
 impl Index<usize> for Witness {
     type Output = [u8];
 
@@ -776,36 +834,27 @@ impl<'a> Iterator for Iter<'a> {
     type Item = &'a [u8];
 
     fn next(&mut self) -> Option<Self::Item> {
-        let index = decode_cursor(self.inner, self.indices_start, self.current_index)?;
-        let mut slice = &self.inner[index..]; // Start of element.
-        let element_len = decode_unchecked(&mut slice);
-        let end = cast_to_usize_if_valid(element_len)?;
+        let res = self.get_absolute(self.current_index)?;
         self.current_index += 1;
-        Some(&slice[..end])
+        Some(res)
     }
 
     fn nth(&mut self, n: usize) -> Option<Self::Item> {
-        let total_count = (self.inner.len() - self.indices_start) / 4;
-        let index = match self.current_index.checked_add(n) {
-            Some(index) if index < total_count => index,
-            _ => {
-                self.current_index = total_count;
-                return None;
+        match self.get(n) {
+            Some(slice) => {
+                self.current_index += n + 1;
+                Some(slice)
+            },
+            None => {
+                self.current_index = self.total_count();
+                None
             }
-        };
-        let pos = decode_cursor(self.inner, self.indices_start, index)
-            .expect("cursor for valid index is always present");
-        let mut slice = &self.inner[pos..]; // Start of element.
-        let element_len = decode_unchecked(&mut slice);
-        let end = cast_to_usize_if_valid(element_len).expect("element length is valid");
-        self.current_index = index + 1;
-        Some(&slice[..end])
+        }
     }
 
     #[inline]
     fn size_hint(&self) -> (usize, Option<usize>) {
-        let total_count = (self.inner.len() - self.indices_start) / 4;
-        let remaining = total_count - self.current_index;
+        let remaining = self.total_count() - self.current_index;
         (remaining, Some(remaining))
     }
 }
@@ -814,35 +863,25 @@ impl ExactSizeIterator for Iter<'_> {}
 
 impl<'a> DoubleEndedIterator for Iter<'a> {
     fn next_back(&mut self) -> Option<Self::Item> {
-        let total_count = (self.inner.len() - self.indices_start) / 4;
-        if self.current_index >= total_count {
-            return None;
+        if self.len() == 0 {
+            None
+        } else {
+            let res = self.get_absolute(self.total_count() - 1).expect("implied by if");
+            self.inner = &self.inner[..self.inner.len() - STORED_INDEX_SIZE];
+            Some(res)
         }
-        let index = decode_cursor(self.inner, self.indices_start, total_count - 1)
-            .expect("cursor for valid index is always present");
-        let mut slice = &self.inner[index..]; // Start of element.
-        let element_len = decode_unchecked(&mut slice);
-        let end = cast_to_usize_if_valid(element_len).expect("element length is valid");
-        self.inner = &self.inner[..self.inner.len() - 4];
-        Some(&slice[..end])
     }
 
     fn nth_back(&mut self, n: usize) -> Option<Self::Item> {
-        let total_count = (self.inner.len() - self.indices_start) / 4;
-        let remaining = total_count - self.current_index;
+        let remaining = self.len();
         if n >= remaining {
-            // Consume the remaining elements from the back, matching `next_back`.
-            self.inner = &self.inner[..self.inner.len() - 4 * remaining];
-            return None;
+            self.inner = &self.inner[..self.inner.len() - STORED_INDEX_SIZE * remaining];
+            None
+        } else {
+            let res = self.get_absolute(self.total_count() - n - 1).expect("implied by if");
+            self.inner = &self.inner[..self.inner.len() - STORED_INDEX_SIZE * (n + 1)];
+            Some(res)
         }
-        let index = total_count - 1 - n;
-        let pos = decode_cursor(self.inner, self.indices_start, index)
-            .expect("cursor for valid index is always present");
-        let mut slice = &self.inner[pos..]; // Start of element.
-        let element_len = decode_unchecked(&mut slice);
-        let end = cast_to_usize_if_valid(element_len).expect("element length is valid");
-        self.inner = &self.inner[..self.inner.len() - 4 * (n + 1)];
-        Some(&slice[..end])
     }
 }
 
