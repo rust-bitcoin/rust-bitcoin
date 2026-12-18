@@ -95,9 +95,10 @@ impl fmt::Display for ParseMagicError {
     }
 }
 
-#[cfg(feature = "std")]
-impl std::error::Error for ParseMagicError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> { Some(&self.error) }
+internals::impl_std_error! {
+    impl error::Error for ParseMagicError {
+        fn source(&self) -> Option<&(dyn error::Error + 'static)> { Some(&self.error) }
+    }
 }
 
 /// Error in creating a Network from Magic bytes.
