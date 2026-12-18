@@ -83,7 +83,7 @@ where
 #[derive(Debug, Default)]
 pub struct ByteArrayVisitor<const N: usize> {}
 
-impl<const N: usize> de::Visitor<'_> for ByteArrayVisitor<N> {
+impl<'de, const N: usize> de::Visitor<'de> for ByteArrayVisitor<N> {
     type Value = [u8; N];
 
     fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
@@ -92,6 +92,17 @@ impl<const N: usize> de::Visitor<'_> for ByteArrayVisitor<N> {
 
     fn visit_bytes<E: de::Error>(self, value: &[u8]) -> Result<Self::Value, E> {
         value.try_into().map_err(|_| E::invalid_length(value.len(), &self))
+    }
+
+    fn visit_seq<A: de::SeqAccess<'de>>(self, mut seq: A) -> Result<Self::Value, A::Error> {
+        let mut out = [0u8; N];
+        for (i, byte) in out.iter_mut().enumerate() {
+            *byte = seq.next_element()?.ok_or_else(|| de::Error::invalid_length(i, &self))?;
+        }
+        if seq.next_element::<u8>()?.is_some() {
+            return Err(de::Error::invalid_length(N + 1, &self));
+        }
+        Ok(out)
     }
 }
 
