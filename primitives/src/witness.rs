@@ -151,9 +151,34 @@ impl Witness {
     ///
     /// # Panics
     ///
-    /// Panics if the starting offset of the last element within the encoded bytes exceeds
-    /// `u32::MAX`, i.e., if the sum of the lengths of the elements before the last one, including
-    /// their length prefixes, is larger than that maximum.
+    /// If the input is insanely large. The specific details of what "insanely large" means are a
+    /// bit hard to specify because we reserve the right to change the layout of `Witness` in ways
+    /// that could affect the limit but we can at least guarantee the following:
+    ///
+    /// * On 32-or-more-bit platforms this will **not** panic if the resulting serialized witness is
+    ///   no larger than 4MB (the block size limit; larger witnesses cannot go into blocks anyway).
+    /// * The limit does not depend on the data in each individual element, only on their lengths,
+    ///   order of lengths, and count ("order" means if a witness with element **lengths** `[a, b]`
+    ///   passes it does **not** guarantee that `[b, a]` will pass). Let's call this the "shape" of
+    ///   witness.
+    /// * The limit is fixed per crate version and platform; that is if a witness with a specific
+    ///   shape passes at any moment it will certainly always pass with that crate version on all
+    ///   platforms with the size of `usize`.
+    /// * Decreasing any element length in a witness that passed is guaranteed to continue to pass
+    ///   as long as no other element length was increased.
+    /// * Removing any element from a witness that passed is guaranteed to continue to pass as long as
+    ///   no other element was added.
+    /// * The real limit will not be hugely less than `min(isize::MAX, u32::MAX) / x` where `x` is
+    ///   expected to not be significantly larger than 16. As a result the typical witnesses such as
+    ///   P2WPKH spends or P2TR key spends are guaranteed to be accepted even on 16-bit platforms.
+    ///   Even multisigs obeying the standard of up to 20 signatures will be accepted.
+    ///
+    /// The practical takeaway is that if you're constructing valid transactions on 32-bit
+    /// platforms you have nothing to worry about. If you're not using non-typical scripts
+    /// constructing valid transactions will also work on 16-bit platforms. If you need to
+    /// construct suspiciously large witnesses on 16-bit platforms you can just test the largest
+    /// one and if it works you're safe. Note though that we reserve the right to change this in a
+    /// non-semver-breaking version so if you upgrade the library you have to re-test this.
     ///
     /// # Examples
     ///
@@ -241,7 +266,8 @@ impl Witness {
     ///
     /// # Panics
     ///
-    /// Panics if the witness would've held more than `u32::MAX` bytes of elements after the push.
+    /// Panics if the witness would've reached the limit described in the documentation of
+    /// [`from_slice`](Self::from_slice).
     ///
     /// # Examples
     ///
