@@ -107,10 +107,12 @@ impl WitnessVersion {
     pub fn to_num(self) -> u8 { self as u8 }
 }
 
-/// Prints [`WitnessVersion`] number (from 0 to 16) as integer, without any prefix or suffix.
+/// Prints [`WitnessVersion`] number (from 0 to 16) as integer.
 impl fmt::Display for WitnessVersion {
     #[inline]
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result { write!(f, "{}", *self as u8) }
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        fmt::Display::fmt(&self.to_num(), f)
+    }
 }
 
 impl fmt::LowerHex for WitnessVersion {
@@ -337,6 +339,8 @@ mod tests {
         assert_eq!(format!("{}", WitnessVersion::V1), "1");
         assert_eq!(format!("{}", WitnessVersion::V10), "10");
         assert_eq!(format!("{}", WitnessVersion::V16), "16");
+        assert_eq!(format!("{:+05}", WitnessVersion::V1), "+0001");
+        assert_eq!(format!("{:*^6}", WitnessVersion::V16), "**16**");
 
         assert_eq!(format!("{:x}", WitnessVersion::V10), "a");
         assert_eq!(format!("{:x}", WitnessVersion::V16), "10");

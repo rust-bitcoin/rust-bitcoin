@@ -37,11 +37,11 @@ impl<T: Encode> HexPrimitive<'_, T> {
         let iter = BytesToHexIter::new(EncoderByteIter::new(self.0.encoder()), case);
 
         let extra_len = if f.alternate() { 2 } else { 0 };
-        let total_len = len + extra_len;
 
         // We pad for width, and truncate for precision, but not vice-versa
-        let pad_width = f.width().unwrap_or(total_len);
         let trunc_width = f.precision().map_or(len, |v| v.saturating_sub(extra_len));
+        let total_len = len.min(trunc_width) + extra_len;
+        let pad_width = f.width().unwrap_or(total_len);
 
         let pad_diff = pad_width.saturating_sub(total_len);
 
@@ -132,5 +132,18 @@ mod tests {
             encoding::decode_from_slice(&[0u8; block::Header::SIZE]).expect("valid header");
 
         assert!(format!("{:#X}", HexPrimitive(&header)).starts_with("0X"));
+    }
+
+    #[test]
+    #[cfg(feature = "alloc")]
+    fn hex_primitive_padding_and_precision() {
+        let header: block::Header =
+            encoding::decode_from_slice(&[0xabu8; block::Header::SIZE]).expect("valid header");
+        let hex = format!("{}", HexPrimitive(&header));
+
+        assert_eq!(format!("{:>200.10}", header), format!("{:>200.10}", hex));
+        assert_eq!(format!("{:<20.10}", header), format!("{:<20.10}", hex));
+        let prefixed_hex = format!("0x{hex}");
+        assert_eq!(format!("{:^#30.12x}", header), format!("{prefixed_hex:^30.12}"));
     }
 }

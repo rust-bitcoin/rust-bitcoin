@@ -40,7 +40,7 @@ use internals::script::{self, PushDataLenLen};
 use crate::prelude::rc::Rc;
 #[cfg(target_has_atomic = "ptr")]
 use crate::prelude::sync::Arc;
-use crate::prelude::{Borrow, BorrowMut, Box, Cow, ToOwned, Vec};
+use crate::prelude::{Borrow, BorrowMut, Box, Cow, String, ToOwned, Vec};
 use crate::witness_version::WitnessVersion;
 
 #[rustfmt::skip]                // Keep public re-exports separate.
@@ -400,9 +400,11 @@ impl<T> AsMut<[u8]> for ScriptBuf<T> {
 
 impl<T> fmt::Debug for Script<T> {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        f.write_str("Script(")?;
-        fmt::Display::fmt(self, f)?;
-        f.write_str(")")
+        struct DebugWrap<'a, T>(&'a Script<T>);
+        impl<T> fmt::Debug for DebugWrap<'_, T> {
+            fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result { fmt::Display::fmt(&self.0, f) }
+        }
+        f.debug_tuple("Script").field(&DebugWrap(self)).finish()
     }
 }
 
@@ -413,6 +415,9 @@ impl<T> fmt::Debug for ScriptBuf<T> {
 
 impl<T> fmt::Display for Script<T> {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        use core::fmt::Write as _;
+
+        let mut asm = String::new();
         // This has to be a macro because it needs to break the loop
         macro_rules! read_push_data_len {
             ($iter:expr, $size:path, $formatter:expr) => {
@@ -461,26 +466,26 @@ impl<T> fmt::Display for Script<T> {
             };
 
             if at_least_one {
-                f.write_str(" ")?;
+                asm.write_str(" ")?;
             } else {
                 at_least_one = true;
             }
             // Write the opcode
-            crate::opcodes::fmt_opcode(byte, f)?;
+            crate::opcodes::fmt_opcode(byte, &mut asm)?;
             // Write any pushdata
             if data_len > 0 {
-                f.write_str(" ")?;
+                asm.write_str(" ")?;
                 if data_len <= iter.len() {
                     for ch in iter.by_ref().take(data_len) {
-                        write!(f, "{:02x}", ch)?;
+                        write!(asm, "{:02x}", ch)?;
                     }
                 } else {
-                    f.write_str("<push past end>")?;
+                    asm.write_str("<push past end>")?;
                     break;
                 }
             }
         }
-        Ok(())
+        f.pad(&asm)
     }
 }
 
