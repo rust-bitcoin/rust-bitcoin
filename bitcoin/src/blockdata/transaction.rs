@@ -1117,6 +1117,7 @@ pub mod error {
             )
         }
     }
+    
     internals::impl_std_error! {
         impl error::Error for IndexOutOfBoundsError {
             fn source(&self) -> Option<&(dyn error::Error + 'static)> {

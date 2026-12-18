@@ -1129,11 +1129,12 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for PrevoutsSizeError {
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-            let Self {} = self;
-            None
+    internals::impl_std_error! {
+        impl error::Error for PrevoutsSizeError {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+                let Self {} = self;
+                None
+            }
         }
     }
 
@@ -1148,11 +1149,12 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for PrevoutsKindError {
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-            let Self {} = self;
-            None
+    internals::impl_std_error! {
+        impl error::Error for PrevoutsKindError {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+                let Self {} = self;
+                None
+            }
         }
     }
 
@@ -1187,11 +1189,12 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for PrevoutsIndexError {
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-            match self {
-                Self::InvalidOneIndex | Self::InvalidAllIndex => None,
+    internals::impl_std_error! {
+        impl error::Error for PrevoutsIndexError {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+                match self {
+                    Self::InvalidOneIndex | Self::InvalidAllIndex => None,
+                }
             }
         }
     }
@@ -1232,16 +1235,17 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for TaprootError {
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-            match self {
-                Self::InputsIndex(ref e) => Some(e),
-                Self::SingleMissingOutput(ref e) => Some(e),
-                Self::PrevoutsSize(ref e) => Some(e),
-                Self::PrevoutsIndex(ref e) => Some(e),
-                Self::PrevoutsKind(ref e) => Some(e),
-                Self::InvalidSighashType(_) => None,
+    internals::impl_std_error! {
+        impl error::Error for TaprootError {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+                match self {
+                    Self::InputsIndex(ref e) => Some(e),
+                    Self::SingleMissingOutput(ref e) => Some(e),
+                    Self::PrevoutsSize(ref e) => Some(e),
+                    Self::PrevoutsIndex(ref e) => Some(e),
+                    Self::PrevoutsKind(ref e) => Some(e),
+                    Self::InvalidSighashType(_) => None,
+                }
             }
         }
     }
@@ -1286,12 +1290,13 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for P2wpkhError {
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-            match self {
-                Self::Sighash(ref e) => Some(e),
-                Self::NotP2wpkhScript => None,
+    internals::impl_std_error! {
+        impl error::Error for P2wpkhError {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+                match self {
+                    Self::Sighash(ref e) => Some(e),
+                    Self::NotP2wpkhScript => None,
+                }
             }
         }
     }
@@ -1321,11 +1326,12 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for SingleMissingOutputError {
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-            let Self { input_index: _, outputs_length: _ } = self;
-            None
+    internals::impl_std_error! {
+        impl error::Error for SingleMissingOutputError {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+                let Self { input_index: _, outputs_length: _ } = self;
+                None
+            }
         }
     }
 
@@ -1353,11 +1359,12 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for AnnexError {
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-            match self {
-                Self::Empty | Self::IncorrectPrefix(_) => None,
+    internals::impl_std_error! {
+        impl error::Error for AnnexError {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+                match self {
+                    Self::Empty | Self::IncorrectPrefix(_) => None,
+                }
             }
         }
     }
@@ -1406,12 +1413,13 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl<E: std::error::Error + 'static> std::error::Error for SigningDataError<E> {
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-            match self {
-                Self::Io(error) => Some(error),
-                Self::Sighash(error) => Some(error),
+    internals::impl_std_error! {
+        impl<E: error::Error + 'static> error::Error for SigningDataError<E> {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+                match self {
+                    Self::Io(error) => Some(error),
+                    Self::Sighash(error) => Some(error),
+                }
             }
         }
     }
