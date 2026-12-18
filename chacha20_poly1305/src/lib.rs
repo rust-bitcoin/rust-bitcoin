@@ -5,6 +5,7 @@
 //! Combine the `ChaCha20` stream cipher with the `Poly1305` message authentication code
 //! to form an authenticated encryption with additional data (AEAD) algorithm.
 
+#![cfg_attr(docsrs, feature(doc_cfg, cfg_version))]
 #![no_std]
 // Coding conventions.
 #![warn(missing_docs)]
@@ -183,11 +184,12 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for Error {
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-            match self {
-                Self::UnauthenticatedAdditionalData => None,
+    internals::impl_std_error! {
+        impl error::Error for Error {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+                match self {
+                    Self::UnauthenticatedAdditionalData => None,
+                }
             }
         }
     }
