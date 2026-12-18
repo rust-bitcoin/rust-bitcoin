@@ -24,7 +24,7 @@ encoding = { package = "bitcoin-consensus-encoding", version = "1.3.0", path = "
 hashes = { package = "bitcoin_hashes", version = "1.1.0", path = "../hashes", default-features = false }
 network = { package = "bitcoin-network-kind", path = "../network", version = "1.0.0", default-features = false }
 primitives = { package = "bitcoin-primitives", path = "../primitives", version = "0.104.0", features = ["hex", "alloc"], default-features = false }
-hex = { package = "hex-conservative", version = "1.1.0", default-features = false, features = ["alloc"] }
+hex = { package = "hex-conservative", version = "1.1.0", default-features = false, features = ["alloc", "newer-rust-version"] }
 internals = { package = "bitcoin-internals", path = "../internals", default-features = false }
 
 arbitrary = { version = "1.4.1", optional = true }
