@@ -400,9 +400,11 @@ impl<T> AsMut<[u8]> for ScriptBuf<T> {
 
 impl<T> fmt::Debug for Script<T> {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        f.write_str("Script(")?;
-        fmt::Display::fmt(self, f)?;
-        f.write_str(")")
+        struct DebugWrap<'a, T>(&'a Script<T>);
+        impl<T> fmt::Debug for DebugWrap<'_, T> {
+            fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result { fmt::Display::fmt(&self.0, f) }
+        }
+        f.debug_tuple("Script").field(&DebugWrap(self)).finish()
     }
 }
 
