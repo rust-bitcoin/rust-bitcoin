@@ -195,7 +195,7 @@ impl Denomination {
 /// If any of these forms are used, an error type [`PossiblyConfusingDenominationError`] is returned.
 const CONFUSING_FORMS: [&str; 4] = ["CBTC", "Cbtc", "MBTC", "Mbtc"];
 
-/// Forms of micro-bitcoin, which has been deprecated.
+/// Forms of micro-bitcoin, which were removed and are only detected for the error messages.
 const MICRO_BITCOIN_FORMS: [&str; 6] = ["uBTC", "ubtc", "µBTC", "µbtc", "UBTC", "Ubtc"];
 
 impl fmt::Display for Denomination {

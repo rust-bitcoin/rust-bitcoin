@@ -147,7 +147,7 @@ impl SignedAmount {
     ///
     /// # Errors
     ///
-    /// Returns an [`OutOfRangeError`] if the satoshi value > [`Self::MAX`].
+    /// Returns a [`ParseAmountError`] if the satoshi value > [`Self::MAX`].
     #[inline]
     #[allow(clippy::missing_panics_doc)]
     fn from_sat_u64(satoshi: u64) -> Result<Self, ParseAmountError> {
