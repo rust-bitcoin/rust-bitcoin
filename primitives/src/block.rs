@@ -317,6 +317,7 @@ impl Block<Unchecked> {
     }
 
     /// Checks if Merkle root of header matches Merkle root of the transaction list.
+    #[must_use]
     #[inline]
     pub fn check_merkle_root(&self) -> bool {
         compute_merkle_root(&self.transactions) == Some(self.header.merkle_root)
@@ -390,6 +391,7 @@ impl Block<Unchecked> {
     ///
     /// assert_eq!(block.assume_checked(witness_root).cached_witness_root(), None);
     /// ```
+    #[must_use]
     pub fn check_witness_commitment(&self) -> (bool, Option<WitnessMerkleNode>) {
         if self.transactions.is_empty() {
             return (false, None);
