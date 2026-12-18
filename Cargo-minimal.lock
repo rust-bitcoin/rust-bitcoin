@@ -416,6 +416,7 @@ checksum = "baf1de4339761588bc0619e3cbc0120ee582ebb74b53b4efbf79117bd2da40fd"
 name = "chacha20-poly1305"
 version = "0.3.0"
 dependencies = [
+ "bitcoin-internals 0.8.3",
  "hex-conservative 1.1.0",
 ]
 
