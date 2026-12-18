@@ -1892,12 +1892,13 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for CommandStringDecoderError {
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-            match self {
-                Self::UnexpectedEof(e) => Some(e),
-                Self::NotAscii => None,
+    internals::impl_std_error! {
+        impl error::Error for CommandStringDecoderError {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+                match self {
+                    Self::UnexpectedEof(e) => Some(e),
+                    Self::NotAscii => None,
+                }
             }
         }
     }
@@ -2031,9 +2032,10 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for PingDecoderError {
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> { Some(&self.0) }
+    internals::impl_std_error! {
+        impl error::Error for PingDecoderError {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> { Some(&self.0) }
+        }
     }
 
     /// An error consensus decoding a [`Pong`].
@@ -2052,9 +2054,10 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for PongDecoderError {
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> { Some(&self.0) }
+    internals::impl_std_error! {
+        impl error::Error for PongDecoderError {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> { Some(&self.0) }
+        }
     }
 
     /// An error consensus decoding a [`FeeFilter`].
