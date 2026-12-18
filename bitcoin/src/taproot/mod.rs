@@ -659,20 +659,6 @@ impl TryFrom<NodeInfo> for TapTree {
     }
 }
 
-#[cfg(feature = "serde")]
-impl serde::Serialize for TapTree {
-    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        self.node_info().serialize(serializer)
-    }
-}
-
-#[cfg(feature = "serde")]
-impl<'de> serde::Deserialize<'de> for TapTree {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        Self::try_from(NodeInfo::deserialize(deserializer)?).map_err(serde::de::Error::custom)
-    }
-}
-
 /// Iterator for a Taproot script tree, operating in DFS order yielding [`ScriptLeaf`].
 ///
 /// Returned by [`TapTree::script_leaves`]. [`TapTree`] does not allow hidden nodes,
@@ -820,82 +806,6 @@ impl TryFrom<TaprootBuilder> for NodeInfo {
 
     fn try_from(builder: TaprootBuilder) -> Result<Self, Self::Error> {
         builder.try_into_node_info()
-    }
-}
-
-#[cfg(feature = "serde")]
-impl serde::Serialize for NodeInfo {
-    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
-    where
-        S: serde::Serializer,
-    {
-        use serde::ser::SerializeSeq;
-        let mut seq = serializer.serialize_seq(Some(self.leaves.len() * 2))?;
-        for tap_leaf in self.leaves.iter() {
-            seq.serialize_element(&tap_leaf.merkle_branch().len())?;
-            seq.serialize_element(&tap_leaf.leaf)?;
-        }
-        seq.end()
-    }
-}
-
-#[cfg(feature = "serde")]
-impl<'de> serde::Deserialize<'de> for NodeInfo {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        struct SeqVisitor;
-        impl<'de> serde::de::Visitor<'de> for SeqVisitor {
-            type Value = NodeInfo;
-
-            fn expecting(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
-                formatter.write_str(
-                    "a Taproot tree as a depth-leaf-depth-leaf-... sequence in DFS order",
-                )
-            }
-
-            fn visit_seq<A>(self, mut seq: A) -> Result<Self::Value, A::Error>
-            where
-                A: serde::de::SeqAccess<'de>,
-            {
-                let size = seq
-                    .size_hint()
-                    .map(|x| core::mem::size_of::<usize>() * 8 - x.leading_zeros() as usize)
-                    .map(|x| x / 2) // Each leaf is serialized as two elements.
-                    .unwrap_or(0)
-                    .min(TAPROOT_CONTROL_MAX_NODE_COUNT); // no more than 128 nodes
-                let mut builder = TaprootBuilder::with_capacity(size);
-                let mut elements_read = 0;
-                while let Some(depth) = seq.next_element()? {
-                    let tap_leaf: TapLeaf = seq.next_element()?.ok_or_else(|| {
-                        serde::de::Error::invalid_length(elements_read + 1, &self)
-                    })?;
-                    elements_read += 2;
-                    match tap_leaf {
-                        TapLeaf::Script(script, ver) => {
-                            builder =
-                                builder.add_leaf_with_ver(depth, script, ver).map_err(|e| {
-                                    serde::de::Error::custom(format!("leaf insertion error: {}", e))
-                                })?;
-                        }
-                        TapLeaf::Hidden(h) => {
-                            builder = builder.add_hidden_node(depth, h).map_err(|e| {
-                                serde::de::Error::custom(format!(
-                                    "hidden node insertion error: {}",
-                                    e
-                                ))
-                            })?;
-                        }
-                    }
-                }
-                NodeInfo::try_from(builder).map_err(|e| {
-                    serde::de::Error::custom(format!("incomplete Taproot tree: {}", e))
-                })
-            }
-        }
-
-        deserializer.deserialize_seq(SeqVisitor)
     }
 }
 
@@ -1818,20 +1728,6 @@ mod test {
     }
 
     #[test]
-    #[cfg(feature = "serde")]
-    fn hidden_node_serde_roundtrip() {
-        let known = NodeInfo::new_leaf_with_ver(TaprootLeafBuf::new(), LeafVersion::TapScript);
-        let hidden = NodeInfo::new_hidden_node(TapNodeHash::assume_hidden([42; 32]));
-        let tree = NodeInfo::combine(known, hidden).unwrap();
-
-        let json = serde_json::to_string(&tree).unwrap();
-        let restored: NodeInfo = serde_json::from_str(&json).unwrap();
-
-        assert_eq!(restored.node_hash(), tree.node_hash());
-        assert!(restored.leaf_nodes().eq(tree.leaf_nodes()));
-    }
-
-    #[test]
     fn taptree_builder() {
         let internal_key = "93c7378d96518a75448821c4f7c8f4bae7ce60f804d03d1f0628dd5dd0f5de51"
             .parse::<UntweakedPublicKey>()
@@ -1861,35 +1757,6 @@ mod test {
         let builder = builder.finalize(internal_key).unwrap_err();
         let builder = builder.add_leaf(3, e.clone()).unwrap();
 
-        #[cfg(feature = "serde")]
-        {
-            let tree = TapTree::try_from(builder.clone()).unwrap();
-            // test roundtrip serialization with serde_test
-            #[rustfmt::skip]
-            assert_tokens(&tree.readable(), &[
-                Token::Seq { len: Some(10) },
-                Token::U64(2), Token::TupleVariant { name: "TapLeaf", variant: "Script", len: 2}, Token::Str("51"), Token::U8(192), Token::TupleVariantEnd,
-                Token::U64(2), Token::TupleVariant { name: "TapLeaf", variant: "Script", len: 2}, Token::Str("52"), Token::U8(192), Token::TupleVariantEnd,
-                Token::U64(3), Token::TupleVariant { name: "TapLeaf", variant: "Script", len: 2}, Token::Str("55"), Token::U8(192), Token::TupleVariantEnd,
-                Token::U64(3), Token::TupleVariant { name: "TapLeaf", variant: "Script", len: 2}, Token::Str("54"), Token::U8(192), Token::TupleVariantEnd,
-                Token::U64(2), Token::TupleVariant { name: "TapLeaf", variant: "Script", len: 2}, Token::Str("53"), Token::U8(192), Token::TupleVariantEnd,
-                Token::SeqEnd,
-            ],);
-
-            let node_info = TapTree::try_from(builder.clone()).unwrap().into_node_info();
-            // test roundtrip serialization with serde_test
-            #[rustfmt::skip]
-            assert_tokens(&node_info.readable(), &[
-                Token::Seq { len: Some(10) },
-                Token::U64(2), Token::TupleVariant { name: "TapLeaf", variant: "Script", len: 2}, Token::Str("51"), Token::U8(192), Token::TupleVariantEnd,
-                Token::U64(2), Token::TupleVariant { name: "TapLeaf", variant: "Script", len: 2}, Token::Str("52"), Token::U8(192), Token::TupleVariantEnd,
-                Token::U64(3), Token::TupleVariant { name: "TapLeaf", variant: "Script", len: 2}, Token::Str("55"), Token::U8(192), Token::TupleVariantEnd,
-                Token::U64(3), Token::TupleVariant { name: "TapLeaf", variant: "Script", len: 2}, Token::Str("54"), Token::U8(192), Token::TupleVariantEnd,
-                Token::U64(2), Token::TupleVariant { name: "TapLeaf", variant: "Script", len: 2}, Token::Str("53"), Token::U8(192), Token::TupleVariantEnd,
-                Token::SeqEnd,
-            ],);
-        }
-
         let tree_info = builder.finalize(internal_key).unwrap();
         let output_key = tree_info.output_key();
 
@@ -1899,24 +1766,6 @@ mod test {
             assert!(ctrl_block
                 .verify_taproot_commitment(output_key.to_x_only_public_key(), &ver_script.0))
         }
-    }
-
-    #[test]
-    #[cfg(feature = "serde")]
-    fn node_info_serde_missing_leaf() {
-        serde_test::assert_de_tokens_error::<serde_test::Readable<NodeInfo>>(
-            &[
-                Token::Seq { len: None },
-                Token::U64(1),
-                Token::TupleVariant { name: "TapLeaf", variant: "Script", len: 2 },
-                Token::Str("51"),
-                Token::U8(192),
-                Token::TupleVariantEnd,
-                Token::U64(1),
-                Token::SeqEnd,
-            ],
-            "invalid length 3, expected a Taproot tree as a depth-leaf-depth-leaf-... sequence in DFS order",
-        );
     }
 
     #[test]
