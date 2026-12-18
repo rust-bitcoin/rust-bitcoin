@@ -200,7 +200,7 @@ pub(crate) const OP_PUSHBYTES_32: Opcode = Opcode::from_u8(0x20);
 
 /// Formats a byte as a script opcode.
 #[cfg(feature = "alloc")]
-pub(crate) fn fmt_opcode(op: u8, f: &mut fmt::Formatter) -> fmt::Result {
+pub(crate) fn fmt_opcode(op: u8, f: &mut impl fmt::Write) -> fmt::Result {
     match op {
         0x00 => f.write_str("OP_0"),
         0x01..=0x4b => write!(f, "OP_PUSHBYTES_{}", op),
