@@ -27,9 +27,17 @@ impl fmt::Debug for SerializedSignature {
 }
 
 impl fmt::Display for SerializedSignature {
-    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        hex::fmt_hex_exact!(f, MAX_LEN, self, hex::Case::Lower)
-    }
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result { fmt::LowerHex::fmt(self, f) }
+}
+
+impl fmt::LowerHex for SerializedSignature {
+    #[inline]
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result { self.fmt_internal(f, hex::Case::Lower) }
+}
+
+impl fmt::UpperHex for SerializedSignature {
+    #[inline]
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result { self.fmt_internal(f, hex::Case::Upper) }
 }
 
 impl PartialEq for SerializedSignature {
@@ -169,11 +177,22 @@ impl SerializedSignature {
     pub fn write_to<W: Write + ?Sized>(&self, writer: &mut W) -> Result<(), io::Error> {
         writer.write_all(self)
     }
+
+    fn is_default(&self) -> bool { self.len() != MAX_LEN }
+
+    #[inline]
+    fn fmt_internal(&self, f: &mut fmt::Formatter, case: hex::Case) -> fmt::Result {
+        if self.is_default() {
+            hex::fmt_hex_exact!(f, MAX_LEN - 1, self, case)
+        } else {
+            hex::fmt_hex_exact!(f, MAX_LEN, self, case)
+        }
+    }
 }
 
 /// Separate mod to prevent outside code from accidentally breaking invariants.
 mod into_iter {
-    use super::*;
+    use super::SerializedSignature;
 
     /// Owned iterator over the bytes of [`SerializedSignature`]
     ///
@@ -261,7 +280,32 @@ mod into_iter {
 
 #[cfg(test)]
 mod tests {
-    use super::{SerializedSignature, MAX_LEN};
+    use hex::FromHex;
+
+    use super::{SerializedSignature, Signature, MAX_LEN};
+
+    const SIG_STRINGS: &[&str] = &[
+        // default sighash type
+        "abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab",
+        // various sighash types
+        "abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab01",
+        "abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab02",
+        "abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab03",
+        "7777777777777777abababababababababababababababababababababababababababababababababababababababababababababababababababababababab81",
+    ];
+
+    #[test]
+    fn serialized_signature_hex() {
+        for &want in SIG_STRINGS {
+            let bytes = Vec::<u8>::from_hex(want).unwrap();
+            let sig = Signature::from_slice(&bytes).unwrap();
+            let ser = sig.serialize();
+
+            assert_eq!(ser.to_string(), want);
+            assert_eq!(format!("{:x}", ser), want);
+            assert_eq!(format!("{:X}", ser), want.to_uppercase());
+        }
+    }
 
     #[test]
     fn iterator_ops_are_homomorphic() {
