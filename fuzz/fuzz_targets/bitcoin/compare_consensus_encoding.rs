@@ -164,6 +164,39 @@ fn v1_network_message_should_skip(data: &[u8]) -> bool {
         .is_some_and(|command| MASTER_ONLY.contains(&command.trim_end_matches('\0')))
 }
 
+/// Returns `true` if `data`, interpreted as a [`Reject`] message, should be
+/// skipped by the comparison fuzzer.
+///
+/// The old bitcoin 0.32 [`Reject`] always carries a 32‑byte hash. The new
+/// [`RejectMessageType`] only carries one for `Tx` and `Block` variants.
+/// Skip when the message is not `"tx"` or `"block"` (encodings will differ)
+/// or when a `"tx"`/`"block"` [`Reject`] lacks the trailing hash (old decoder
+/// fails while new succeeds).
+fn reject_should_skip(data: &[u8]) -> bool {
+    (|| -> Option<bool> {
+        let mut rest = data;
+
+        // Required message.
+        let msg_len = read_compact_size(&mut rest)? as usize;
+        let message = std::str::from_utf8(rest.get(..msg_len)?).ok()?;
+        rest = rest.get(msg_len..)?;
+        // Required ccode.
+        rest = rest.get(1..)?;
+        // Required reason.
+        let reason_len = read_compact_size(&mut rest)? as usize;
+        rest = rest.get(reason_len..)?;
+
+        if message == "tx" || message == "block" {
+            // Skip fuzzing if tx/block is missing hash.
+            Some(rest.len() < 32)
+        } else {
+            // Skip fuzzing if not tx or block.
+            Some(true)
+        }
+    })()
+    .unwrap_or(false)
+}
+
 #[rustfmt::skip] // rustfmt butchers all of these with inconsistent newlines.
 fn do_test(data: &[u8]) {
     compare_encoding!(data, Block);
@@ -210,7 +243,9 @@ fn do_test(data: &[u8]) {
     compare_encoding!(data, p2p::message_filter::GetCFilters, bitcoin_0_32::p2p::message_filter::GetCFilters);
     compare_encoding!(data, p2p::message_filter::FilterHash, bitcoin_0_32::bip158::FilterHash);
     compare_encoding!(data, p2p::message_filter::FilterHeader, bitcoin_0_32::bip158::FilterHeader);
-    compare_encoding!(data, p2p::message_network::Reject, bitcoin_0_32::p2p::message_network::Reject);
+    if !reject_should_skip(data) {
+        compare_encoding!(data, p2p::message_network::Reject, bitcoin_0_32::p2p::message_network::Reject);
+    }
     compare_encoding!(data, p2p::message_network::RejectReason, bitcoin_0_32::p2p::message_network::RejectReason);
     compare_encoding!(data, p2p::message_network::VersionMessage, bitcoin_0_32::p2p::message_network::VersionMessage);
 

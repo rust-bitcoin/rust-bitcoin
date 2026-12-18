@@ -71,12 +71,13 @@ pub extern crate encoding;
 pub extern crate hashes;
 pub extern crate hex;
 pub extern crate io;
+pub extern crate key_expression;
 pub extern crate primitives;
 pub extern crate secp256k1;
 pub extern crate taproot_primitives;
+pub extern crate units;
 
 #[cfg(feature = "serde")]
-#[macro_use]
 pub extern crate serde;
 
 mod internal_macros;
@@ -178,7 +179,7 @@ pub type PublicKey = LegacyPublicKey;
 
 // Re-export modules directly from lower level crates
 #[doc(inline)]
-pub use key_expression::bip32;
+pub use ::key_expression::bip32;
 
 #[doc(inline)]
 pub use crate::{

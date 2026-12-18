@@ -73,15 +73,17 @@ impl fmt::Display for DecodeCheckError {
     }
 }
 
-#[cfg(feature = "std")]
-impl std::error::Error for DecodeCheckError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        use DecodeCheckErrorInner::{Decode, IncorrectChecksum, TooShort};
+#[cfg(feature = "alloc")]
+internals::impl_std_error! {
+    impl error::Error for DecodeCheckError {
+        fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+            use DecodeCheckErrorInner::{Decode, IncorrectChecksum, TooShort};
 
-        match self.0 {
-            Decode(ref e) => Some(e),
-            IncorrectChecksum(ref e) => Some(e),
-            TooShort(ref e) => Some(e),
+            match self.0 {
+                Decode(ref e) => Some(e),
+                IncorrectChecksum(ref e) => Some(e),
+                TooShort(ref e) => Some(e),
+            }
         }
     }
 }
@@ -109,11 +111,12 @@ impl fmt::Display for IncorrectChecksumError {
     }
 }
 
-#[cfg(feature = "std")]
-impl std::error::Error for IncorrectChecksumError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        let Self { incorrect: _, expected: _ } = self;
-        None
+internals::impl_std_error! {
+    impl error::Error for IncorrectChecksumError {
+        fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+            let Self { incorrect: _, expected: _ } = self;
+            None
+        }
     }
 }
 
@@ -141,11 +144,13 @@ impl fmt::Display for TooShortError {
     }
 }
 
-#[cfg(feature = "std")]
-impl std::error::Error for TooShortError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        let Self { length: _ } = self;
-        None
+#[cfg(feature = "alloc")]
+internals::impl_std_error! {
+    impl error::Error for TooShortError {
+        fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+            let Self { length: _ } = self;
+            None
+        }
     }
 }
 
@@ -180,11 +185,12 @@ impl fmt::Display for InputTooLongError {
     }
 }
 
-#[cfg(feature = "std")]
-impl std::error::Error for InputTooLongError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        let InputTooLongErrorInner { input_len: _ } = self.0;
-        None
+internals::impl_std_error! {
+    impl error::Error for InputTooLongError {
+        fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+            let InputTooLongErrorInner { input_len: _ } = self.0;
+            None
+        }
     }
 }
 
@@ -244,15 +250,16 @@ impl fmt::Display for DecodeCheckArrayError {
     }
 }
 
-#[cfg(feature = "std")]
-impl std::error::Error for DecodeCheckArrayError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        use DecodeCheckArrayErrorInner::{IncorrectChecksum, InvalidCharacter, UnexpectedLength};
+internals::impl_std_error! {
+    impl error::Error for DecodeCheckArrayError {
+        fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+            use DecodeCheckArrayErrorInner::{IncorrectChecksum, InvalidCharacter, UnexpectedLength};
 
-        match self.0 {
-            InvalidCharacter(ref e) => Some(e),
-            IncorrectChecksum(ref e) => Some(e),
-            UnexpectedLength(ref e) => Some(e),
+            match self.0 {
+                InvalidCharacter(ref e) => Some(e),
+                IncorrectChecksum(ref e) => Some(e),
+                UnexpectedLength(ref e) => Some(e),
+            }
         }
     }
 }
@@ -283,11 +290,12 @@ impl fmt::Display for UnexpectedLengthError {
     }
 }
 
-#[cfg(feature = "std")]
-impl std::error::Error for UnexpectedLengthError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        let Self { expected: _, actual: _ } = self;
-        None
+internals::impl_std_error! {
+    impl error::Error for UnexpectedLengthError {
+        fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+            let Self { expected: _, actual: _ } = self;
+            None
+        }
     }
 }
 
@@ -323,11 +331,12 @@ impl fmt::Display for InvalidCharacterError {
     }
 }
 
-#[cfg(feature = "std")]
-impl std::error::Error for InvalidCharacterError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        let Self(_) = self;
-        None
+internals::impl_std_error! {
+    impl error::Error for InvalidCharacterError {
+        fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+            let Self(_) = self;
+            None
+        }
     }
 }
 

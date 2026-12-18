@@ -3,6 +3,7 @@
 //! Taproot stuff destined for bitcoin-primitives.
 
 #![no_std]
+#![cfg_attr(docsrs, feature(doc_cfg, cfg_version))]
 // Experimental features we need.
 #![doc(test(attr(warn(unused))))]
 // Coding conventions.
@@ -21,6 +22,7 @@ extern crate std;
 
 #[cfg(feature = "arbitrary")]
 pub extern crate arbitrary;
+pub extern crate crypto;
 pub extern crate encoding;
 pub extern crate hashes;
 pub extern crate secp256k1;
@@ -501,11 +503,12 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for InvalidTaprootLeafVersionError {
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-            let Self(_) = self;
-            None
+    internals::impl_std_error! {
+        impl error::Error for InvalidTaprootLeafVersionError {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+                let Self(_) = self;
+                None
+            }
         }
     }
 
@@ -523,10 +526,11 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for TapLeafHashDecoderError {
-        #[inline]
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> { Some(&self.0) }
+    internals::impl_std_error! {
+        impl error::Error for TapLeafHashDecoderError {
+            #[inline]
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> { Some(&self.0) }
+        }
     }
 }
 

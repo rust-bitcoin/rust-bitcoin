@@ -91,6 +91,7 @@ pub extern crate network;
 pub extern crate primitives;
 #[cfg(feature = "serde")]
 pub extern crate serde;
+pub extern crate taproot_primitives;
 
 pub mod error;
 pub mod witness_program;
@@ -137,8 +138,6 @@ use primitives::script::{
 use primitives::script::{ScriptHash, WScriptHash};
 #[cfg(feature = "alloc")]
 use primitives::witness_version::WitnessVersion;
-#[cfg(feature = "serde")]
-use serde::{Deserialize, Serialize};
 use taproot_primitives::TapNodeHash;
 #[cfg(feature = "alloc")]
 use taproot_primitives::TapTweak as _;
@@ -299,13 +298,11 @@ pub trait NetworkValidationUnchecked:
 /// Marker that address's network has been successfully validated. See section [*Parsing addresses*](Address#parsing-addresses)
 /// on [`Address`] for details.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub enum NetworkChecked {}
 
 /// Marker that address's network has not yet been validated. See section [*Parsing addresses*](Address#parsing-addresses)
 /// on [`Address`] for details.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub enum NetworkUnchecked {}
 
 impl NetworkValidation for NetworkChecked {
@@ -316,6 +313,34 @@ impl NetworkValidation for NetworkUnchecked {
 }
 
 impl NetworkValidationUnchecked for NetworkUnchecked {}
+
+#[cfg(feature = "serde")]
+impl serde::Serialize for NetworkChecked {
+    fn serialize<S: serde::Serializer>(&self, _serializer: S) -> Result<S::Ok, S::Error> {
+        match *self {}
+    }
+}
+
+#[cfg(feature = "serde")]
+impl<'de> serde::Deserialize<'de> for NetworkChecked {
+    fn deserialize<D: serde::Deserializer<'de>>(_deserializer: D) -> Result<Self, D::Error> {
+        Err(serde::de::Error::custom("NetworkChecked has no variants"))
+    }
+}
+
+#[cfg(feature = "serde")]
+impl serde::Serialize for NetworkUnchecked {
+    fn serialize<S: serde::Serializer>(&self, _serializer: S) -> Result<S::Ok, S::Error> {
+        match *self {}
+    }
+}
+
+#[cfg(feature = "serde")]
+impl<'de> serde::Deserialize<'de> for NetworkUnchecked {
+    fn deserialize<D: serde::Deserializer<'de>>(_deserializer: D) -> Result<Self, D::Error> {
+        Err(serde::de::Error::custom("NetworkUnchecked has no variants"))
+    }
+}
 
 /// The inner representation of an address, without the network validation tag.
 ///
@@ -745,10 +770,12 @@ impl Address {
 
     /// Constructs a new pay-to-script-hash (P2SH) [`Address`] from a script hash.
     ///
-    /// # Warning
+    /// <div class="warning">
     ///
     /// The `hash` pre-image (redeem script) must not exceed 520 bytes in length
     /// otherwise outputs created from the returned address will be un-spendable.
+    ///
+    /// </div>
     pub fn p2sh_from_hash(hash: ScriptHash, params: impl Into<AddressParams>) -> Self {
         let network = params.into().network_kind;
         Self::from_inner(AddressInner::P2sh { hash, network })
@@ -996,27 +1023,27 @@ impl Address {
     #[cfg(feature = "alloc")]
     pub fn to_qr_uri(self) -> String { format!("bitcoin:{:#}", self) }
 
-    /// Returns `true` if the given pubkey is directly related to the address payload.
+    /// Returns `true` if the given public key matches this address.
     ///
-    /// This is determined by directly comparing the address payload with either the
-    /// hash of the given public key or the SegWit redeem hash generated from the
-    /// given key. For Taproot addresses, the supplied key is assumed to be tweaked
+    /// Checks the public key hash for P2PKH and P2WPKH, the hash of the P2WPKH redeem
+    /// script for P2SH, and the already-tweaked output key for Taproot. Returns `false`
+    /// for all other address types.
     pub fn is_related_to_pubkey(&self, pubkey: LegacyPublicKey) -> bool {
-        let pubkey_hash = pubkey.pubkey_hash();
         let payload = self.payload_as_bytes();
-        let xonly_pubkey = XOnlyPublicKey::from(pubkey);
-
-        (*pubkey_hash.as_byte_array() == *payload)
-            || (xonly_pubkey.serialize().0 == *payload)
-            || (*segwit_redeem_hash(pubkey_hash).as_byte_array() == *payload)
+        match self.address_type() {
+            Some(AddressType::P2pkh | AddressType::P2wpkh) =>
+                payload == pubkey.pubkey_hash().as_byte_array(),
+            Some(AddressType::P2sh) =>
+                payload == segwit_redeem_hash(pubkey.pubkey_hash()).as_byte_array(),
+            Some(AddressType::P2tr) => payload == XOnlyPublicKey::from(pubkey).serialize().0,
+            Some(AddressType::P2wsh | AddressType::P2a) | None => false,
+        }
     }
 
-    /// Returns `true` if the supplied x-only public key can be used to derive the address.
-    ///
-    /// This will only work for Taproot addresses. The Public Key is
-    /// assumed to have already been tweaked.
+    /// Returns `true` if this is a Taproot address with the supplied, already-tweaked output key.
     pub fn is_related_to_xonly_pubkey(&self, xonly_pubkey: XOnlyPublicKey) -> bool {
-        xonly_pubkey.serialize().0 == *self.payload_as_bytes()
+        self.address_type() == Some(AddressType::P2tr)
+            && self.payload_as_bytes() == xonly_pubkey.serialize().0
     }
 
     /// Returns `true` if the address creates a particular script
@@ -1551,6 +1578,52 @@ mod tests {
 
         let result = address.is_related_to_xonly_pubkey(xonly_pubkey);
         assert!(result);
+    }
+
+    #[test]
+    fn is_related_to_pubkey_witness_versions() {
+        let pubkey = "0347ff3dacd07a1f43805ec6808e801505a6e18245178609972a68afbc2777ff2b"
+            .parse::<LegacyPublicKey>()
+            .unwrap();
+        let xonly = XOnlyPublicKey::from(pubkey);
+
+        for version in [WitnessVersion::V0, WitnessVersion::V1, WitnessVersion::V13] {
+            let address = |bytes: &[u8]| {
+                let program = WitnessProgram::new(version, bytes).unwrap();
+                Address::from_witness_program(program, AddressParams::MAINNET)
+            };
+            let key_hash_address = address(pubkey.pubkey_hash().as_byte_array());
+            assert_eq!(
+                key_hash_address.is_related_to_pubkey(pubkey),
+                version == WitnessVersion::V0
+            );
+
+            let xonly_address = address(&xonly.serialize().0);
+            assert_eq!(xonly_address.is_related_to_pubkey(pubkey), version == WitnessVersion::V1);
+            assert_eq!(
+                xonly_address.is_related_to_xonly_pubkey(xonly),
+                version == WitnessVersion::V1
+            );
+        }
+    }
+
+    #[test]
+    fn is_related_to_pubkey_mismatched_hash() {
+        let pubkey = "0347ff3dacd07a1f43805ec6808e801505a6e18245178609972a68afbc2777ff2b"
+            .parse::<LegacyPublicKey>()
+            .unwrap();
+        let params = AddressParams::MAINNET;
+        let key_hash = pubkey.pubkey_hash();
+        let p2sh =
+            Address::p2sh_from_hash(ScriptHash::from_byte_array(key_hash.to_byte_array()), params);
+        assert!(!p2sh.is_related_to_pubkey(pubkey));
+
+        let redeem_hash = segwit_redeem_hash(key_hash);
+        let p2pkh =
+            Address::p2pkh(PubkeyHash::from_byte_array(redeem_hash.to_byte_array()), params);
+        assert!(!p2pkh.is_related_to_pubkey(pubkey));
+        let program = WitnessProgram::new(WitnessVersion::V0, redeem_hash.as_byte_array()).unwrap();
+        assert!(!Address::from_witness_program(program, params).is_related_to_pubkey(pubkey));
     }
 
     #[test]

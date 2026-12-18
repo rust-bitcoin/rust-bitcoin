@@ -18,14 +18,19 @@ extern crate alloc;
 #[cfg(feature = "std")]
 extern crate std;
 
-extern crate hashes;
-
-extern crate hex;
+#[cfg(feature = "arbitrary")]
+pub extern crate arbitrary;
+pub extern crate base58;
+/// Re-export the `bitcoin-crypto` crate.
+pub extern crate crypto;
+pub extern crate hashes;
+pub extern crate hex;
+pub extern crate network;
 
 pub use crypto::secp256k1;
 
 #[cfg(feature = "serde")]
-extern crate serde;
+pub extern crate serde;
 
 // Pull in shared macros from include
 // The impl_array_newtype_stringify requires crate::serde, $crate::hex and
@@ -35,3 +40,9 @@ include!("../include/array_newtype.rs");
 include!("../include/newtype.rs");
 
 pub mod bip32;
+#[cfg(feature = "alloc")]
+mod key_expression;
+
+#[cfg(feature = "alloc")]
+#[doc(inline)]
+pub use self::key_expression::{ParsePublicKeyExpressionError, PublicKeyExpression};

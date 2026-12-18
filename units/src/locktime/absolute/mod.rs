@@ -20,6 +20,7 @@ use self::error::ParseError;
 #[cfg(doc)]
 use crate::absolute;
 use crate::parse_int::{self, PrefixedHexError, UnprefixedHexError};
+use crate::{BlockMtp, BlockTime};
 
 #[rustfmt::skip]                // Keep public re-exports separate.
 #[doc(no_inline)]
@@ -30,7 +31,7 @@ pub use self::error::{
 #[doc(no_inline)]
 pub use self::error::LockTimeDecoderError;
 
-/// The Threshold for deciding whether a lock time value is a height or a time (see [Bitcoin Core]).
+/// The threshold for deciding whether a lock time value is a height or a time (see [Bitcoin Core]).
 ///
 /// [`LockTime`] values _below_ the threshold are interpreted as block heights, values _above_ (or
 /// equal to) the threshold are interpreted as block times (UNIX timestamp, seconds since epoch).
@@ -114,7 +115,7 @@ pub enum LockTime {
 
 impl LockTime {
     /// If transaction lock time is set to zero it is ignored, in other words a
-    /// transaction with nLocktime==0 is able to be included immediately in any block.
+    /// transaction with nLockTime==0 is able to be included immediately in any block.
     pub const ZERO: Self = Self::Blocks(Height::ZERO);
 
     /// The number of bytes that the locktime contributes to the size of a transaction.
@@ -223,7 +224,7 @@ impl LockTime {
     /// # Note
     ///
     /// If the locktime is set to an MTP `t`, the transaction can be included in a block only if
-    /// the MTP of last recent 11 blocks is greater than `t`.
+    /// the MTP of the last 11 blocks is greater than `t`.
     ///
     /// It is possible to broadcast the transaction once the MTP is greater than `t`. See BIP-0113.
     ///
@@ -266,13 +267,13 @@ impl LockTime {
     #[inline]
     pub const fn is_block_time(self) -> bool { !self.is_block_height() }
 
-    /// Returns `true` if this timelock constraint is satisfied by the respective `height`/`time`.
+    /// Returns `true` if this timelock constraint is satisfied by the respective `height`/`mtp`.
     ///
     /// If `self` is a blockheight based lock then it is checked against `height` and if `self` is a
-    /// blocktime based lock it is checked against `time`.
+    /// blocktime based lock it is checked against `mtp`.
     ///
     /// A 'timelock constraint' refers to the `n` from `n OP_CHECKLOCKTIMEVERIFY`, this constraint
-    /// is satisfied if a transaction with `nLockTime` set to `height`/`time` is valid.
+    /// is satisfied if a transaction with `nLockTime` set to `height`/`mtp` is valid.
     ///
     /// If `height` and `mtp` represent the current chain tip then a transaction with this
     /// locktime can be broadcast for inclusion in the next block.
@@ -346,8 +347,8 @@ impl LockTime {
     /// This function serves multiple purposes:
     ///
     /// * When evaluating `OP_CHECKLOCKTIMEVERIFY` the argument must be less than or equal to the
-    ///   transactions nLockTime. If using this function to validate a script `self` is the argument
-    ///   to `CLTV` and `other` is the transaction nLockTime.
+    ///   transaction's nLockTime. If using this function to validate a script `self` is the
+    ///   argument to `CLTV` and `other` is the transaction nLockTime.
     ///
     /// * If you wish to check a lock time against various other locks e.g., filtering out locks
     ///   which cannot be satisfied. Can also be used to remove the smaller value of two
@@ -373,11 +374,13 @@ impl LockTime {
     /// Returns the inner `u32` value. This is the value used when creating this [`LockTime`]
     /// i.e., `n OP_CHECKLOCKTIMEVERIFY` or `nLockTime`.
     ///
-    /// # Warning
+    /// <div class="warning">
     ///
-    /// Do not compare values return by this method. The whole point of the [`LockTime`] type is to
-    /// assist in doing correct comparisons. Either use [`is_satisfied_by`],
+    /// Do not compare values returned by this method. The whole point of the [`LockTime`] type is
+    /// to assist in doing correct comparisons. Either use [`is_satisfied_by`],
     /// [`is_satisfied_by_time`], or use the pattern below:
+    ///
+    /// </div>
     ///
     /// [`is_satisfied_by`]: Self::is_satisfied_by
     /// [`is_satisfied_by_time`]: Self::is_satisfied_by_time
@@ -394,9 +397,6 @@ impl LockTime {
     ///     (L::Seconds(n), L::Seconds(lock_time)) => n <= lock_time,
     ///     _ => panic!("invalid comparison"),
     /// };
-    ///
-    /// // Or, if you have Rust 1.53 or greater
-    /// // let is_satisfied = n.partial_cmp(&lock_time).expect("invalid comparison").is_le();
     /// ```
     #[inline]
     pub fn to_consensus_u32(self) -> u32 {
@@ -585,7 +585,7 @@ impl Height {
 
     /// Returns `true` if a transaction with this locktime can be included in the next block.
     ///
-    /// `self` is value of the [`LockTime`] and if `height` is the current chain tip then
+    /// `self` is the value of the [`LockTime`] and if `height` is the current chain tip then
     /// a transaction with this lock can be broadcast for inclusion in the next block.
     #[inline]
     pub fn is_satisfied_by(self, height: Self) -> bool {
@@ -623,7 +623,13 @@ impl<'de> Deserialize<'de> for Height {
     where
         D: Deserializer<'de>,
     {
-        Self::from_u32(u32::deserialize(d)?).map_err(serde::de::Error::custom)
+        let val = u32::deserialize(d)?;
+        Self::from_u32(val).map_err(|_| {
+            serde::de::Error::invalid_value(
+                serde::de::Unexpected::Unsigned(val.into()),
+                &"a non-negative integer up to 499,999,999",
+            )
+        })
     }
 }
 
@@ -659,8 +665,8 @@ impl MedianTimePast {
     /// be monotonically increasing, and the MTP of the first 11 blocks exceeds `500_000_000`
     /// for every real-life chain, this error typically cannot be hit in practice.
     #[inline]
-    pub fn new(timestamps: [crate::BlockTime; 11]) -> Result<Self, ConversionError> {
-        crate::BlockMtp::new(timestamps).try_into()
+    pub fn new(timestamps: [BlockTime; 11]) -> Result<Self, ConversionError> {
+        BlockMtp::new(timestamps).try_into()
     }
 
     /// Constructs a new [`MedianTimePast`] from a prefixed hex string.
@@ -776,15 +782,22 @@ impl<'de> Deserialize<'de> for MedianTimePast {
     where
         D: Deserializer<'de>,
     {
-        Self::from_u32(u32::deserialize(d)?).map_err(serde::de::Error::custom)
+        let val = u32::deserialize(d)?;
+        Self::from_u32(val).map_err(|_| {
+            serde::de::Error::invalid_value(
+                serde::de::Unexpected::Unsigned(val.into()),
+                &"a non-negative integer from 500M to 4,294,967,295",
+            )
+        })
     }
 }
 
-/// Returns `true` if `n` is a block height i.e., less than 500,000,000.
+/// Returns `true` if `n` is a block height i.e., less than [`LOCK_TIME_THRESHOLD`] (500,000,000).
 #[inline]
 pub const fn is_block_height(n: u32) -> bool { n < LOCK_TIME_THRESHOLD }
 
-/// Returns `true` if `n` is a UNIX timestamp i.e., greater than or equal to 500,000,000.
+/// Returns `true` if `n` is a UNIX timestamp i.e., greater than or equal to
+/// [`LOCK_TIME_THRESHOLD`] (500,000,000).
 #[inline]
 pub const fn is_block_time(n: u32) -> bool { n >= LOCK_TIME_THRESHOLD }
 
@@ -839,6 +852,7 @@ mod tests {
     use alloc::{boxed::Box, format, string::String};
 
     use super::*;
+    use crate::{BlockHeight, BlockMtp};
 
     #[test]
     #[cfg(feature = "alloc")]
@@ -896,13 +910,49 @@ mod tests {
 
     #[test]
     fn invalid_locktime_type() {
-        assert!(LockTime::from_height(499_999_999).is_ok()); // Below the threshold.
-        assert!(LockTime::from_height(500_000_000).is_err()); // The threshold.
-        assert!(LockTime::from_height(500_000_001).is_err()); // Above the threshold.
+        let invalid_height = ConversionError::invalid_height;
+        let invalid_time = ConversionError::invalid_time;
 
-        assert!(LockTime::from_mtp(499_999_999).is_err()); // Below the threshold.
-        assert!(LockTime::from_mtp(500_000_000).is_ok()); // The threshold.
+        assert_eq!(LockTime::from_height(499_999_999), Ok(LockTime::Blocks(Height::MAX))); // Below the threshold.
+        assert_eq!(LockTime::from_height(500_000_000), Err(invalid_height(500_000_000))); // The threshold.
+        assert_eq!(LockTime::from_height(500_000_001), Err(invalid_height(500_000_001))); // Above the threshold.
+
+        assert_eq!(LockTime::from_mtp(499_999_999), Err(invalid_time(499_999_999))); // Below the threshold.
+        assert_eq!(LockTime::from_mtp(500_000_000), Ok(LockTime::Seconds(MedianTimePast::MIN))); // The threshold.
         assert!(LockTime::from_mtp(500_000_001).is_ok()); // Above the threshold.
+
+        assert_eq!(Height::from_u32(499_999_999), Ok(Height::MAX));
+        assert_eq!(Height::from_u32(500_000_000), Err(invalid_height(500_000_000)));
+        assert_eq!(Height::try_from(BlockHeight::from_u32(499_999_999)), Ok(Height::MAX));
+        assert_eq!(
+            Height::try_from(BlockHeight::from_u32(500_000_000)),
+            Err(invalid_height(500_000_000))
+        );
+
+        assert_eq!(MedianTimePast::from_u32(499_999_999), Err(invalid_time(499_999_999)));
+        assert_eq!(MedianTimePast::from_u32(500_000_000), Ok(MedianTimePast::MIN));
+        assert_eq!(MedianTimePast::from_u32(u32::MAX), Ok(MedianTimePast::MAX));
+        assert_eq!(
+            MedianTimePast::try_from(BlockMtp::from_u32(499_999_999)),
+            Err(invalid_time(499_999_999))
+        );
+        assert_eq!(
+            MedianTimePast::try_from(BlockMtp::from_u32(500_000_000)),
+            Ok(MedianTimePast::MIN)
+        );
+    }
+
+    #[test]
+    fn height_and_mtp_from_str_outside_u32() {
+        let too_low = ParseError::Conversion(-1);
+        let too_high = ParseError::Conversion(4_294_967_296);
+
+        assert_eq!("-1".parse::<Height>(), Err(too_low.clone().into()));
+        assert_eq!("4294967296".parse::<Height>(), Err(too_high.clone().into()));
+
+        assert_eq!("-1".parse::<MedianTimePast>(), Err(too_low.into()));
+        assert_eq!("4294967295".parse::<MedianTimePast>(), Ok(MedianTimePast::MAX));
+        assert_eq!("4294967296".parse::<MedianTimePast>(), Err(too_high.into()));
     }
 
     #[test]
@@ -952,9 +1002,23 @@ mod tests {
         let height = Height::from_u32(800_000).unwrap();
 
         assert!(!lock_by_time.is_satisfied_by(height, time_before));
-        // Strict less-than comparison (BIP-113) means equality is not satisfied.
+        // Strict less-than comparison (BIP-0113) means equality is not satisfied.
         assert!(!lock_by_time.is_satisfied_by(height, time));
         assert!(lock_by_time.is_satisfied_by(height, time_after));
+    }
+
+    #[test]
+    fn incompatible_errors_return_lock_and_incompatible_value() {
+        let height = Height::from_u32(750_000).unwrap();
+        let time = MedianTimePast::from_u32(1_653_195_600).unwrap();
+
+        let e = LockTime::from(time).is_satisfied_by_height(height).unwrap_err();
+        assert_eq!(e.lock(), time);
+        assert_eq!(e.incompatible(), height);
+
+        let e = LockTime::from(height).is_satisfied_by_time(time).unwrap_err();
+        assert_eq!(e.lock(), height);
+        assert_eq!(e.incompatible(), time);
     }
 
     #[test]
@@ -1069,8 +1133,6 @@ mod tests {
 
     #[test]
     fn valid_chain_computes_mtp() {
-        use crate::BlockTime;
-
         let mut timestamps = [
             BlockTime::from_u32(500_000_010),
             BlockTime::from_u32(500_000_003),
@@ -1118,7 +1180,7 @@ mod tests {
         let locktime = MedianTimePast::from_u32(500_000_000).unwrap();
         assert!(locktime.is_satisfied_by(mtp));
 
-        // It is not satisfied if the lock time is equal to the median time past (BIP-113).
+        // It is not satisfied if the lock time is equal to the median time past (BIP-0113).
         let locktime = MedianTimePast::from_u32(500_000_001).unwrap();
         assert!(!locktime.is_satisfied_by(mtp));
 
@@ -1144,7 +1206,7 @@ mod tests {
         let equal_locktime = MedianTimePast::from_u32(500_000_001).unwrap();
         assert!(
             !equal_locktime.is_satisfied_by(mtp_reference),
-            "Locktime equal to MTP ({} == {}) must not be satisfied (BIP-113 off-by-one violation)",
+            "Locktime equal to MTP ({} == {}) must not be satisfied (BIP-0113 off-by-one violation)",
             equal_locktime,
             mtp_reference
         );

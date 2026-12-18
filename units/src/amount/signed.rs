@@ -165,9 +165,13 @@ impl SignedAmount {
     ///
     /// If the amount is too big (positive or negative) or too precise.
     ///
-    /// **Warning:** due to precision loss, using floats for financial operations is generally not
+    /// <div class="warning">
+    ///
+    /// Due to precision loss, using floats for financial operations is generally not
     /// recommended. It can be avoided by using an integer number of satoshis or string-encoded
     /// btc in APIs that require it.
+    ///
+    /// </div>
     ///
     /// # Examples
     ///
@@ -244,9 +248,13 @@ impl SignedAmount {
 
     /// Expresses this [`SignedAmount`] as a floating-point value in the given [`Denomination`].
     ///
-    /// **Warning:** due to precision loss, using floats for financial operations is generally not
+    /// <div class="warning">
+    ///
+    /// Due to precision loss, using floats for financial operations is generally not
     /// recommended. It can be avoided by using an integer number of satoshis or string-encoded
     /// btc in APIs that require it.
+    ///
+    /// </div>
     ///
     /// # Examples
     ///
@@ -297,9 +305,13 @@ impl SignedAmount {
 
     /// Expresses this [`SignedAmount`] as a floating-point value in bitcoin.
     ///
-    /// **Warning:** due to precision loss, using floats for financial operations is generally not
+    /// <div class="warning">
+    ///
+    /// Due to precision loss, using floats for financial operations is generally not
     /// recommended. It can be avoided by using an integer number of satoshis or string-encoded
     /// btc in APIs that require it.
+    ///
+    /// </div>
     ///
     /// # Examples
     ///
@@ -315,9 +327,13 @@ impl SignedAmount {
 
     /// Constructs a [`SignedAmount`] from floating-point notation in the given [`Denomination`].
     ///
-    /// **Warning:** due to precision loss, using floats for financial operations is generally not
+    /// <div class="warning">
+    ///
+    /// Due to precision loss, using floats for financial operations is generally not
     /// recommended. It can be avoided by using an integer number of satoshis or string-encoded btc
     /// in APIs that require it.
+    ///
+    /// </div>
     ///
     /// # Errors
     ///
@@ -427,9 +443,9 @@ impl SignedAmount {
 
     /// Returns a number representing the sign of this [`SignedAmount`].
     ///
-    /// - `0` if the amount is zero
-    /// - `1` if the amount is positive
-    /// - `-1` if the amount is negative
+    /// - `0` if the amount is zero.
+    /// - `1` if the amount is positive.
+    /// - `-1` if the amount is negative.
     #[inline]
     #[must_use]
     pub fn signum(self) -> i64 { self.to_sat().signum() }

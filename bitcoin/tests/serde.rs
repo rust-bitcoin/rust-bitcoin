@@ -147,7 +147,8 @@ fn serde_regression_ecdsa_sig() {
 
     let got = serialize(&sig).unwrap();
     let want = include_bytes!("data/serde/ecdsa_sig_bincode") as &[_];
-    assert_eq!(got, want)
+    assert_eq!(got, want);
+    assert_eq!(bincode::deserialize::<ecdsa::Signature>(want).unwrap(), sig);
 }
 
 #[test]
@@ -188,7 +189,12 @@ fn serde_regression_taproot_sig() {
 
     let got = serialize(&sig).unwrap();
     let want = include_bytes!("data/serde/taproot_sig_bincode") as &[_];
-    assert_eq!(got, want)
+    assert_eq!(got, want);
+    assert_eq!(bincode::deserialize::<taproot::Signature>(want).unwrap(), sig);
+
+    let json = format!("\"{}01\"", s.trim());
+    assert_eq!(serde_json::from_str::<taproot::Signature>(&json).unwrap(), sig);
+    assert_eq!(serde_json::to_string(&sig).unwrap(), json.to_ascii_lowercase());
 }
 
 #[test]

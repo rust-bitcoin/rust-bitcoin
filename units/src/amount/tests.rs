@@ -239,6 +239,21 @@ fn amount_try_from_signed_amount() {
 }
 
 #[test]
+fn from_sat_at_range_limits() {
+    let too_big = OutOfRangeError::too_big;
+    let too_small = OutOfRangeError::too_small();
+
+    assert_eq!(Amount::from_sat(21_000_000 * 100_000_000), Ok(Amount::MAX));
+    assert_eq!(Amount::from_sat(21_000_000 * 100_000_000 + 1), Err(too_big(false)));
+
+    assert_eq!(SignedAmount::from_sat(21_000_000 * 100_000_000), Ok(SignedAmount::MAX));
+    assert_eq!(SignedAmount::from_sat(21_000_000 * 100_000_000 + 1), Err(too_big(true)));
+
+    assert_eq!(SignedAmount::from_sat(-21_000_000 * 100_000_000), Ok(SignedAmount::MIN));
+    assert_eq!(SignedAmount::from_sat(-21_000_000 * 100_000_000 - 1), Err(too_small));
+}
+
+#[test]
 fn mul_div() {
     assert_eq!(sat(14) * 3, res(42));
     assert_eq!(sat(14) / 2, res(7));
@@ -600,7 +615,7 @@ fn to_string() {
     assert_eq!(ssat(-42).to_string_with_denomination(D::Bitcoin), "-0.00000042 BTC");
 }
 
-// May help identify a problem sooner
+// May help identify a problem sooner.
 #[test]
 #[cfg(feature = "alloc")]
 fn repeat_char() {
@@ -1536,14 +1551,21 @@ fn amount_op_result_neg() {
 // Verify we have implemented all `Sum` for the `NumOpResult` type.
 #[test]
 fn amount_op_result_sum() {
-    let res = sat(1) + sat(1);
-    let amounts = [res, res];
-    let amount_refs = [&res, &res];
+    let amounts = [sat(1), sat(2)];
+    let results = [res(1), res(2)];
+    let signed_amounts = [ssat(-1), ssat(3)];
+    let signed_results = [sres(-1), sres(3)];
 
     // Sum iterators.
-    let _ = amounts.iter().sum::<NumOpResult<Amount>>();
-    let _ = amount_refs.iter().copied().sum::<NumOpResult<Amount>>();
-    let _ = amount_refs.into_iter().sum::<NumOpResult<Amount>>();
+    assert_eq!(amounts.into_iter().sum::<NumOpResult<Amount>>(), res(3));
+    assert_eq!(amounts.iter().sum::<NumOpResult<Amount>>(), res(3));
+    assert_eq!(results.into_iter().sum::<NumOpResult<Amount>>(), res(3));
+    assert_eq!(results.iter().sum::<NumOpResult<Amount>>(), res(3));
+
+    assert_eq!(signed_amounts.into_iter().sum::<NumOpResult<SignedAmount>>(), sres(2));
+    assert_eq!(signed_amounts.iter().sum::<NumOpResult<SignedAmount>>(), sres(2));
+    assert_eq!(signed_results.into_iter().sum::<NumOpResult<SignedAmount>>(), sres(2));
+    assert_eq!(signed_results.iter().sum::<NumOpResult<SignedAmount>>(), sres(2));
 }
 
 #[test]
@@ -1583,7 +1605,7 @@ fn signed_amount_div_nonzero() {
     let divisor = NonZeroI64::new(4).unwrap();
     let result = signed / divisor;
     assert_eq!(result, ssat(-25));
-    //checking also for &T/U, T/&Uvariant
+    //checking also for &T/U, T/&U variant
     assert_eq!(&signed / divisor, ssat(-25));
     assert_eq!(signed / &divisor, ssat(-25));
 }

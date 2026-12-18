@@ -14,9 +14,6 @@ use crate::prelude::{Borrow, BorrowMut, Box, Vec};
 
 /// The Merkle proof for inclusion of a tree in a Taproot tree hash.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
-#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-#[cfg_attr(feature = "serde", serde(into = "Vec<TapNodeHash>"))]
-#[cfg_attr(feature = "serde", serde(try_from = "Vec<TapNodeHash>"))]
 pub struct TaprootMerkleBranchBuf(Vec<TapNodeHash>);
 
 impl TaprootMerkleBranchBuf {
@@ -157,6 +154,21 @@ impl_from_array!(
 impl From<TaprootMerkleBranchBuf> for Vec<TapNodeHash> {
     #[inline]
     fn from(branch: TaprootMerkleBranchBuf) -> Self { branch.0 }
+}
+
+#[cfg(feature = "serde")]
+impl serde::Serialize for TaprootMerkleBranchBuf {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serde::Serialize::serialize(&self.0, serializer)
+    }
+}
+
+#[cfg(feature = "serde")]
+impl<'de> serde::Deserialize<'de> for TaprootMerkleBranchBuf {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let hashes = Vec::<TapNodeHash>::deserialize(deserializer)?;
+        Self::try_from(hashes).map_err(serde::de::Error::custom)
+    }
 }
 
 impl IntoIterator for TaprootMerkleBranchBuf {

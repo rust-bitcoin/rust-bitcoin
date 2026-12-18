@@ -18,14 +18,19 @@ extern crate std;
 #[cfg(feature = "hex")]
 pub extern crate hex;
 
+#[cfg(feature = "arbitrary")]
+pub extern crate arbitrary;
 pub extern crate base58;
-
+pub extern crate hashes;
 pub extern crate network;
-
 pub extern crate secp256k1;
+#[cfg(feature = "serde")]
+pub extern crate serde;
 
 pub mod ecdsa;
 pub mod key;
+#[cfg(feature = "serde")]
+mod serde_util;
 pub mod sighash;
 pub mod taproot;
 

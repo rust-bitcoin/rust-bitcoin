@@ -8,9 +8,10 @@
 use bitcoin_units::absolute::{LockTime, LockTimeDecoder};
 use bitcoin_units::amount::AmountDecoder;
 use bitcoin_units::block::BlockHeightDecoder;
+use bitcoin_units::pow::CompactTargetDecoder;
 use bitcoin_units::sequence::SequenceDecoder;
 use bitcoin_units::time::BlockTimeDecoder;
-use bitcoin_units::{Amount, BlockHeight, BlockTime, Sequence};
+use bitcoin_units::{Amount, BlockHeight, BlockTime, CompactTarget, Sequence};
 use encoding::{encode_to_vec, Decode as _, Decoder as _};
 
 /// Tests round-trip encoding/decoding for a list of values.
@@ -343,4 +344,43 @@ test_round_trip!(
     LockTime::from_height(499_999_999).unwrap(),
     LockTime::from_mtp(500_000_000).unwrap(),
     LockTime::from_mtp(u32::MAX).unwrap(),
+);
+
+#[test]
+fn compact_target_hardcoded_encoding() {
+    let bits = CompactTarget::from_consensus(0x1d00_ffff);
+    let encoded = encode_to_vec(&bits);
+    assert_eq!(encoded, [0xff, 0xff, 0x00, 0x1d]);
+}
+
+test_hardcoded_decoding!(
+    compact_target_hardcoded_decoding,
+    CompactTargetDecoder,
+    4,
+    ([0x00, 0x00, 0x00, 0x00], CompactTarget::from_consensus(0)),
+    ([0xff, 0xff, 0x00, 0x1d], CompactTarget::from_consensus(0x1d00_ffff)),
+    ([0xff, 0xff, 0x7f, 0x20], CompactTarget::from_consensus(0x207f_ffff)),
+    ([0xff, 0xff, 0xff, 0xff], CompactTarget::from_consensus(u32::MAX)),
+);
+
+test_decoder_default!(compact_target_decoder_default, CompactTarget, CompactTargetDecoder, 4);
+
+test_round_trip!(
+    compact_target_round_trip,
+    CompactTargetDecoder,
+    4,
+    CompactTarget::from_consensus(0),
+    CompactTarget::from_consensus(0x1d00_ffff),
+    CompactTarget::from_consensus(0x207f_ffff),
+    CompactTarget::from_consensus(u32::MAX),
+);
+
+test_incremental_decoding!(
+    compact_target_incremental_decoding,
+    CompactTargetDecoder,
+    4,
+    ([0x00, 0x00, 0x00, 0x00], CompactTarget::from_consensus(0)),
+    ([0xff, 0xff, 0x00, 0x1d], CompactTarget::from_consensus(0x1d00_ffff)),
+    ([0xff, 0xff, 0x7f, 0x20], CompactTarget::from_consensus(0x207f_ffff)),
+    ([0xff, 0xff, 0xff, 0xff], CompactTarget::from_consensus(u32::MAX)),
 );

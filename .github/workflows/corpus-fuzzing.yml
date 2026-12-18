@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   setup:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       contents: read
     outputs:
@@ -48,7 +48,7 @@ jobs:
 
   fuzz:
     needs: setup
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       contents: read
     strategy:
@@ -118,7 +118,7 @@ jobs:
   merge:
     needs: [setup, fuzz]
     if: ${{ always() && needs.setup.result == 'success' && needs.fuzz.result != 'cancelled' }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       contents: read
     steps:
@@ -161,7 +161,7 @@ jobs:
   replay-crash-store:
     needs: [setup, merge]
     if: ${{ always() && needs.merge.result == 'success' }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       contents: read
     steps:

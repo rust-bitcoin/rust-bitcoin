@@ -20,6 +20,7 @@
 //! See [issue #2225](https://github.com/rust-bitcoin/rust-bitcoin/issues/2225) for more discussion.
 
 #![no_std]
+#![cfg_attr(docsrs, feature(doc_cfg, cfg_version))]
 // Coding conventions.
 #![warn(missing_docs)]
 #![warn(deprecated_in_future)]
@@ -28,6 +29,8 @@
 #[cfg(feature = "std")]
 extern crate std;
 
+#[cfg(feature = "arbitrary")]
+pub extern crate arbitrary;
 #[cfg(feature = "serde")]
 pub extern crate serde;
 
@@ -214,7 +217,8 @@ impl<'de> Deserialize<'de> for Network {
             where
                 E: serde::de::Error,
             {
-                Network::from_str(value).map_err(E::custom)
+                Network::from_str(value)
+                    .map_err(|_| E::invalid_value(serde::de::Unexpected::Str(value), &self))
             }
         }
 
@@ -320,11 +324,12 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for ParseNetworkError {
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-            let Self(_) = self;
-            None
+    internals::impl_std_error! {
+        impl error::Error for ParseNetworkError {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+                let Self(_) = self;
+                None
+            }
         }
     }
 }

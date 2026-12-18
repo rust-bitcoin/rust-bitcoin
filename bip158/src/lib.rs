@@ -56,6 +56,14 @@ extern crate alloc;
 #[cfg(feature = "std")]
 extern crate std;
 
+pub extern crate encoding;
+pub extern crate hashes;
+pub extern crate primitives;
+#[cfg(feature = "hex")]
+pub use hashes::hex;
+#[cfg(feature = "serde")]
+pub use hashes::serde;
+
 mod filter;
 mod hash_types;
 

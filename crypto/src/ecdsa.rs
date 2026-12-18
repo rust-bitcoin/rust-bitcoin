@@ -22,8 +22,6 @@ use core::str::FromStr;
 use arbitrary::{Arbitrary, Unstructured};
 #[cfg(feature = "hex")]
 use hex::DisplayHex;
-#[cfg(feature = "serde")]
-use serde::{Deserialize, Serialize};
 
 #[cfg(feature = "hex")]
 #[cfg(feature = "alloc")]
@@ -41,13 +39,15 @@ const MAX_SIG_LEN: usize = 73;
 
 /// An ECDSA signature with the corresponding hash type.
 #[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
-#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct Signature {
     /// The underlying ECDSA Signature.
     pub signature: secp256k1::ecdsa::Signature,
     /// The corresponding hash type.
     pub sighash_type: EcdsaSighashType,
 }
+
+#[cfg(feature = "serde")]
+crate::serde_util::impl_signature_serde!(Signature, MAX_SIG_LEN);
 
 impl Signature {
     /// Constructs a new ECDSA Bitcoin signature for [`EcdsaSighashType::All`].

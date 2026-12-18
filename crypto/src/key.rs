@@ -96,12 +96,8 @@ mod x_only_public_key {
 }
 
 mod keypair {
-    #[cfg(feature = "serde")]
-    use serde::{Deserialize, Serialize};
-
     /// A Bitcoin secret and public key pair.
     #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
-    #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
     pub struct Keypair(secp256k1::Keypair);
 
     impl Keypair {
@@ -253,9 +249,6 @@ mod tweaked_public_key {
 }
 
 mod tweaked_keypair {
-    #[cfg(feature = "serde")]
-    use serde::Serialize;
-
     use super::Keypair;
 
     /// Tweaked BIP-0340 key pair.
@@ -275,8 +268,6 @@ mod tweaked_keypair {
     /// # }
     /// ```
     #[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
-    #[cfg_attr(feature = "serde", derive(Serialize))]
-    #[cfg_attr(feature = "serde", serde(transparent))]
     pub struct TweakedKeypair(Keypair);
 
     impl TweakedKeypair {
@@ -368,6 +359,24 @@ impl AsRef<[u8]> for SerializedLegacyPublicKey {
 impl Borrow<[u8]> for SerializedLegacyPublicKey {
     #[inline]
     fn borrow(&self) -> &[u8] { self }
+}
+
+#[cfg(feature = "hex")]
+impl fmt::Display for SerializedLegacyPublicKey {
+    #[inline]
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result { fmt::LowerHex::fmt(self, f) }
+}
+
+#[cfg(feature = "hex")]
+impl fmt::LowerHex for SerializedLegacyPublicKey {
+    #[inline]
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result { fmt::LowerHex::fmt(&self.as_hex(), f) }
+}
+
+#[cfg(feature = "hex")]
+impl fmt::UpperHex for SerializedLegacyPublicKey {
+    #[inline]
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result { fmt::UpperHex::fmt(&self.as_hex(), f) }
 }
 
 impl XOnlyPublicKey {
@@ -638,7 +647,30 @@ impl LegacyPublicKey {
         Self::from_secp_uncompressed(key)
     }
 
-    /// Serializes the public key to bytes.
+    /// Serializes the public key in its compressed or uncompressed form.
+    ///
+    /// The returned [`SerializedLegacyPublicKey`] can be used as a sort key to order public keys
+    /// lexicographically by their serialized bytes, as Bitcoin Core does for `sortedmulti()`.
+    /// When all keys are compressed, this gives [BIP-0067] ordering.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// # #[cfg(feature = "hex")] {
+    /// use bitcoin_crypto::key::LegacyPublicKey;
+    ///
+    /// let pk = |s: &str| s.parse::<LegacyPublicKey>().unwrap();
+    /// let even = pk("028bde91b10013e08949a318018fedbd896534a549a278e220169ee2a36517c7aa");
+    /// let odd = pk("038f47dcd43ba6d97fc9ed2e3bba09b175a45fac55f0683e8cf771e8ced4572354");
+    /// let uncompressed = pk("04c4b0bbb339aa236bff38dbe6a451e111972a7909a126bc424013cba2ec33bc38e98ac269ffe028345c31ac8d0a365f29c8f7e7cfccac72f84e1acd02bc554f35");
+    ///
+    /// let mut keys = [uncompressed, odd, even];
+    /// keys.sort_unstable_by_key(|key| key.serialize());
+    /// assert_eq!(keys, [even, odd, uncompressed]);
+    /// # }
+    /// ```
+    ///
+    /// [BIP-0067]: <https://github.com/bitcoin/bips/blob/master/bip-0067.mediawiki>
     #[inline]
     pub fn serialize(self) -> SerializedLegacyPublicKey {
         if self.compressed() {
@@ -758,6 +790,8 @@ impl LegacyPublicKey {
     /// assert_eq!(unsorted, sorted);
     /// # }
     /// ```
+    #[deprecated(since = "TBD", note = "use `LegacyPublicKey::serialize` instead")]
+    #[allow(deprecated_in_future)]
     #[inline]
     pub fn to_sort_key(self) -> SortKey {
         let buf = ArrayVec::from_slice(&self.serialize());
@@ -859,10 +893,11 @@ impl From<FullPublicKey> for LegacyPublicKey {
 #[cfg(feature = "hex")]
 impl fmt::Display for LegacyPublicKey {
     #[inline]
-    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result { self.serialize().as_hex().fmt(f) }
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result { self.serialize().fmt(f) }
 }
 
 /// An opaque return type for [`LegacyPublicKey::to_sort_key`].
+#[deprecated(since = "TBD", note = "use `SerializedLegacyPublicKey` instead")]
 #[derive(Debug, Hash, PartialEq, Eq, PartialOrd, Ord, Clone, Copy)]
 pub struct SortKey(ArrayVec<u8, 65>);
 
@@ -925,7 +960,6 @@ impl FullPublicKey {
     /// As the type name suggests, the key is serialized in compressed format.
     ///
     /// Note that this can be used as a sort key to get BIP-0067-compliant sorting.
-    /// That's why this type doesn't have the `to_sort_key` method - it would duplicate this one.
     #[inline]
     pub fn to_bytes(self) -> [u8; 33] { self.to_inner().serialize() }
 
@@ -1251,6 +1285,30 @@ impl FromStr for WifKey {
 }
 
 #[cfg(feature = "serde")]
+impl serde::Serialize for Keypair {
+    #[inline]
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        self.as_inner().serialize(s)
+    }
+}
+
+#[cfg(feature = "serde")]
+impl<'de> serde::Deserialize<'de> for Keypair {
+    #[inline]
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        secp256k1::Keypair::deserialize(d).map(Self::from_secp)
+    }
+}
+
+#[cfg(feature = "serde")]
+impl serde::Serialize for TweakedKeypair {
+    #[inline]
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        self.as_keypair().serialize(s)
+    }
+}
+
+#[cfg(feature = "serde")]
 #[cfg(feature = "alloc")]
 impl serde::Serialize for WifKey {
     #[inline]
@@ -1280,7 +1338,7 @@ impl<'de> serde::Deserialize<'de> for WifKey {
                 E: serde::de::Error,
             {
                 if let Ok(s) = core::str::from_utf8(v) {
-                    s.parse::<WifKey>().map_err(E::custom)
+                    self.visit_str(s)
                 } else {
                     Err(E::invalid_value(::serde::de::Unexpected::Bytes(v), &self))
                 }
@@ -1535,7 +1593,10 @@ impl<'de> serde::Deserialize<'de> for LegacyPublicKey {
         if d.is_human_readable() {
             d.deserialize_str(HexVisitor::<Self>::default())
         } else {
-            d.deserialize_bytes(BytesVisitor::new("a bytestring", Self::from_slice))
+            d.deserialize_bytes(BytesVisitor::new(
+                "a 33-byte or 65-byte public key bytestring",
+                Self::from_slice,
+            ))
         }
     }
 }
@@ -1563,8 +1624,13 @@ impl<'de> serde::Deserialize<'de> for FullPublicKey {
         if d.is_human_readable() {
             d.deserialize_str(HexVisitor::<Self>::new("a 66 digits long ASCII hex string"))
         } else {
-            d.deserialize_bytes(ByteArrayVisitor::default())
-                .and_then(|bytes| Self::from_bytes(bytes).map_err(serde::de::Error::custom))
+            let bytes = d.deserialize_bytes(ByteArrayVisitor::default())?;
+            Self::from_bytes(bytes).map_err(|_| {
+                serde::de::Error::invalid_value(
+                    serde::de::Unexpected::Bytes(&bytes),
+                    &"a valid compressed public key",
+                )
+            })
         }
     }
 }
@@ -1649,8 +1715,28 @@ impl From<&Self> for SerializedXOnlyPublicKey {
 #[cfg(feature = "hex")]
 impl fmt::Debug for SerializedXOnlyPublicKey {
     #[inline]
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        self.as_byte_array().as_hex().fmt(f)
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result { fmt::Display::fmt(self, f) }
+}
+
+#[cfg(feature = "hex")]
+impl fmt::Display for SerializedXOnlyPublicKey {
+    #[inline]
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result { fmt::LowerHex::fmt(self, f) }
+}
+
+#[cfg(feature = "hex")]
+impl fmt::LowerHex for SerializedXOnlyPublicKey {
+    #[inline]
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        fmt::LowerHex::fmt(&self.as_byte_array().as_hex(), f)
+    }
+}
+
+#[cfg(feature = "hex")]
+impl fmt::UpperHex for SerializedXOnlyPublicKey {
+    #[inline]
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        fmt::UpperHex::fmt(&self.as_byte_array().as_hex(), f)
     }
 }
 
@@ -2217,24 +2303,20 @@ mod tests {
 
     #[test]
     #[cfg(feature = "hex")]
-    fn pubkey_to_sort_key() {
+    fn pubkey_serialize() {
         let key1 = "02ff12471208c14bd580709cb2358d98975247d8765f92bc25eab3b2763ed605f8"
             .parse::<LegacyPublicKey>()
             .unwrap();
         let key2 = key1.with_compressedness(false);
-        let arrayvec1 = ArrayVec::from_slice(
-            &hex::decode_to_array::<33>(
-                "02ff12471208c14bd580709cb2358d98975247d8765f92bc25eab3b2763ed605f8",
-            )
-            .unwrap(),
-        );
-        let expected1 = SortKey(arrayvec1);
-        let arrayvec2 = ArrayVec::from_slice(&hex::decode_to_array::<65>(
+        let expected1 = hex::decode_to_array::<33>(
+            "02ff12471208c14bd580709cb2358d98975247d8765f92bc25eab3b2763ed605f8",
+        )
+        .unwrap();
+        let expected2 = hex::decode_to_array::<65>(
             "04ff12471208c14bd580709cb2358d98975247d8765f92bc25eab3b2763ed605f81794e7f3d5e420641a3bc690067df5541470c966cbca8c694bf39aa16d836918",
-        ).unwrap());
-        let expected2 = SortKey(arrayvec2);
-        assert_eq!(key1.to_sort_key(), expected1);
-        assert_eq!(key2.to_sort_key(), expected2);
+        ).unwrap();
+        assert_eq!(&*key1.serialize(), &expected1);
+        assert_eq!(&*key2.serialize(), &expected2);
     }
 
     #[test]
@@ -2344,7 +2426,7 @@ mod tests {
             },
         ];
         for mut vector in vectors {
-            vector.input.sort_by_cached_key(|k| LegacyPublicKey::to_sort_key(*k));
+            vector.input.sort_by_cached_key(|key| key.serialize());
             assert_eq!(vector.input, vector.expect);
         }
     }

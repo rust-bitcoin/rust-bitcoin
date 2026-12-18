@@ -109,7 +109,12 @@ pub mod error {
 
     impl fmt::Display for SendCmpctDecoderError {
         fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-            write_err!(f, "sendcmpct error"; self)
+            match self.0 {
+                SendCmpctDecoderErrorInner::InvalidMode =>
+                    write!(f, "sendcmpct error: invalid mode"),
+                SendCmpctDecoderErrorInner::UnexpectedEof(ref e) =>
+                    write_err!(f, "sendcmpct error"; e),
+            }
         }
     }
 

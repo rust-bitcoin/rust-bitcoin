@@ -129,8 +129,8 @@ impl Sequence {
     ///
     /// # Errors
     ///
-    /// If the input string is not a valid hex representation of a locktime or it does not include
-    /// the `0x` prefix.
+    /// If the input string is not a valid hex representation of a sequence number or it does not
+    /// include the `0x` prefix.
     #[inline]
     pub fn from_hex(s: &str) -> Result<Self, PrefixedHexError> {
         let lock_time = parse_int::hex_u32_prefixed(s)?;
@@ -141,8 +141,8 @@ impl Sequence {
     ///
     /// # Errors
     ///
-    /// If the input string is not a valid hex representation of a locktime or if it includes the
-    /// `0x` prefix.
+    /// If the input string is not a valid hex representation of a sequence number or if it
+    /// includes the `0x` prefix.
     #[inline]
     pub fn from_unprefixed_hex(s: &str) -> Result<Self, UnprefixedHexError> {
         let lock_time = parse_int::hex_u32_unprefixed(s)?;
@@ -190,11 +190,11 @@ impl Sequence {
         Ok(Self::from_512_second_intervals(intervals.to_512_second_intervals()))
     }
 
-    /// Constructs a new sequence from a u32 value.
+    /// Constructs a new sequence from a `u32` value.
     #[inline]
     pub fn from_consensus(n: u32) -> Self { Self(n) }
 
-    /// Returns the inner 32-bit integer value of Sequence.
+    /// Returns the inner 32-bit integer value of [`Sequence`].
     #[inline]
     pub const fn to_consensus_u32(self) -> u32 { self.0 }
 
@@ -214,6 +214,12 @@ impl Sequence {
         } else {
             Some(LockTime::from(NumberOfBlocks::from_count(lock_value)))
         }
+    }
+
+    /// Creates a [`Sequence`] from a [`relative::LockTime`].
+    #[inline]
+    pub fn from_relative_lock_time(lock_time: relative::LockTime) -> Self {
+        lock_time.to_sequence()
     }
 
     /// Returns the low 16 bits from sequence number.
@@ -238,7 +244,7 @@ impl fmt::Display for Sequence {
 impl fmt::Debug for Sequence {
     #[inline]
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        // 10 because its 8 digits + 2 for the '0x'
+        // 10 because it's 8 digits + 2 for the '0x'
         write!(f, "Sequence({:#010x})", self.0)
     }
 }
@@ -409,6 +415,18 @@ mod tests {
     use super::*;
 
     const MAXIMUM_ENCODABLE_SECONDS: u32 = u16::MAX as u32 * 512;
+
+    #[test]
+    fn sequence_from_relative_lock_time_roundtrip() {
+        let blocks = relative::LockTime::from_block_count(144);
+        let seq = Sequence::from_relative_lock_time(blocks);
+        assert_eq!(seq.to_relative_lock_time(), Some(blocks));
+
+        let time = relative::LockTime::from_512_second_intervals(168);
+        let seq = Sequence::from_relative_lock_time(time);
+        assert!(seq.is_time_locked());
+        assert_eq!(seq.to_relative_lock_time(), Some(time));
+    }
 
     #[test]
     fn from_seconds_floor_success() {
