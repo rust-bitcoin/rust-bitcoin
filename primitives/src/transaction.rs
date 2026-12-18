@@ -75,7 +75,6 @@ use hashes::sha256d;
 use internals::array::ArrayExt as _;
 #[cfg(feature = "serde")]
 use serde::{de, Deserialize, Deserializer, Serialize, Serializer};
-#[cfg(feature = "alloc")]
 #[cfg(feature = "hex")]
 use units::parse_int;
 
@@ -101,7 +100,6 @@ use crate::{absolute, Amount, ScriptPubKeyBuf, ScriptSigBuf, Sequence, Weight, W
 
 #[rustfmt::skip]            // Keep public re-exports separate.
 #[cfg(feature = "hex")]
-#[cfg(feature = "alloc")]
 #[doc(no_inline)]
 pub use self::error::ParseOutPointError;
 #[doc(no_inline)]
@@ -1058,7 +1056,6 @@ impl fmt::Display for OutPoint {
     }
 }
 
-#[cfg(feature = "alloc")]
 #[cfg(feature = "hex")]
 impl core::str::FromStr for OutPoint {
     type Err = ParseOutPointError;
@@ -1086,7 +1083,6 @@ impl core::str::FromStr for OutPoint {
 /// Parses a string-encoded transaction index (vout).
 ///
 /// Does not permit leading zeroes or non-digit characters.
-#[cfg(feature = "alloc")]
 #[cfg(feature = "hex")]
 fn parse_vout(s: &str) -> Result<u32, ParseOutPointError> {
     if s.len() > 1 {
@@ -1431,7 +1427,6 @@ pub mod error {
     use internals::write_err;
 
     #[cfg(feature = "hex")]
-    #[cfg(feature = "alloc")]
     use super::parse_int;
     #[cfg(feature = "alloc")]
     use super::OutPoint;
@@ -1633,7 +1628,6 @@ pub mod error {
     /// An error in parsing an [`OutPoint`].
     #[derive(Debug, Clone, PartialEq, Eq)]
     #[non_exhaustive]
-    #[cfg(feature = "alloc")]
     #[cfg(feature = "hex")]
     pub enum ParseOutPointError {
         /// Error in TXID part.
@@ -1649,14 +1643,12 @@ pub mod error {
         VoutNotCanonical,
     }
 
-    #[cfg(feature = "alloc")]
     #[cfg(feature = "hex")]
     impl From<Infallible> for ParseOutPointError {
         #[inline]
         fn from(never: Infallible) -> Self { match never {} }
     }
 
-    #[cfg(feature = "alloc")]
     #[cfg(feature = "hex")]
     impl fmt::Display for ParseOutPointError {
         #[inline]
