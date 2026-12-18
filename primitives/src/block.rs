@@ -761,8 +761,8 @@ impl Header {
     /// assert_ne!(header.block_hash(), block_hash);
     /// ```
     #[inline]
-    pub fn block_hash(&self) -> BlockHash {
-        let hash = hashes::encode_to_hash::<_, sha256d::HashEngine>(self);
+    pub fn block_hash(self) -> BlockHash {
+        let hash = hashes::encode_to_hash::<_, sha256d::HashEngine>(&self);
         BlockHash::from_byte_array(hash.to_byte_array())
     }
 }
