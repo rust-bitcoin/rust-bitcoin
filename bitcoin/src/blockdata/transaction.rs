@@ -466,11 +466,11 @@ impl Sequence {
     /// Will return an error if the input cannot be encoded in 16 bits.
     #[inline]
     pub fn from_seconds_ceil(seconds: u32) -> Result<Self, TimeOverflowError> {
-        if let Ok(interval) = u16::try_from((seconds + 511) / 512) {
-            Ok(Sequence::from_512_second_intervals(interval))
-        } else {
-            Err(TimeOverflowError::new(seconds))
+        if seconds > u16::MAX as u32 * 512 {
+            return Err(TimeOverflowError::new(seconds));
         }
+        let interval = (seconds + 511) / 512;
+        Ok(Sequence::from_512_second_intervals(interval as u16))
     }
 
     /// Creates a sequence from a u32 value.
