@@ -4,6 +4,7 @@
 
 use bitcoin_units::amount::Denomination;
 use bitcoin_units::locktime::{absolute, relative};
+use bitcoin_units::result::MathOp;
 use bitcoin_units::{
     Amount, BlockHeight, BlockHeightInterval, BlockMtp, BlockMtpInterval, BlockTime, CompactTarget,
     Sequence, SignedAmount, Target, Weight, Work,
@@ -92,4 +93,45 @@ check! {
     work_zero, Work, Work::ZERO, "0";
     work_one, Work, Work::from_be_bytes(ONE_BE), "1";
     work_all_ones, Work, Work::from_be_bytes([0xff; 32]), "115792089237316195423570985008687907853269984665640564039457584007913129639935";
+}
+
+#[test]
+fn denomination_display_options() {
+    assert_eq!(format!("{:>6}", Denomination::Bitcoin), "   BTC");
+    assert_eq!(format!("{:·^7.3}", Denomination::Satoshi), "··sat··");
+}
+
+#[test]
+fn math_op_display_options() {
+    assert_eq!(format!("{:*<6}", MathOp::Add), "add***");
+    assert_eq!(format!("{:.2}", MathOp::Div), "di");
+}
+
+#[test]
+fn weight_display_options() {
+    let weight = Weight::from_wu(4_000);
+    assert_eq!(format!("{weight:010}"), "0000004000");
+    assert_eq!(format!("{weight:>#10}"), "   4000 wu");
+    assert_eq!(format!("{weight:*^#8.4}"), "**4000**");
+    assert_eq!(format!("{:#24}", Weight::MAX), "18446744073709551615 wu ");
+}
+
+#[test]
+fn absolute_lock_time_display_options() {
+    let height = absolute::LockTime::from_height(99).unwrap();
+    let time = absolute::LockTime::from(absolute::MedianTimePast::MAX);
+
+    assert_eq!(format!("{height:04}"), "0099");
+    assert_eq!(format!("{height:*^#19}"), "**block-height 99**");
+    assert_eq!(format!("{time:>#44}"), " block-time 4294967295 (seconds since epoch)");
+}
+
+#[test]
+fn relative_lock_time_display_options() {
+    let blocks = relative::LockTime::from_block_count(10);
+    let time = relative::LockTime::from(relative::NumberOf512Seconds::MAX);
+
+    assert_eq!(format!("{blocks:04}"), "0010");
+    assert_eq!(format!("{blocks:*>#17}"), "***block-count 10");
+    assert_eq!(format!("{time:*<#41}"), "block-time 65535 (512 second intervals)**");
 }

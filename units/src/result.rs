@@ -449,15 +449,16 @@ impl MathOp {
 impl fmt::Display for MathOp {
     #[inline]
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        match *self {
-            Self::Add => write!(f, "add"),
-            Self::Sub => write!(f, "sub"),
-            Self::Mul => write!(f, "mul"),
-            Self::Div => write!(f, "div"),
-            Self::Rem => write!(f, "rem"),
-            Self::Neg => write!(f, "neg"),
+        let name = match *self {
+            Self::Add => "add",
+            Self::Sub => "sub",
+            Self::Mul => "mul",
+            Self::Div => "div",
+            Self::Rem => "rem",
+            Self::Neg => "neg",
             Self::_DoNotUse(infallible) => match infallible {},
-        }
+        };
+        f.pad(name)
     }
 }
 

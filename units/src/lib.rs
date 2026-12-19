@@ -93,6 +93,10 @@ pub mod sequence;
 pub mod time;
 pub mod weight;
 
+use core::{fmt, str};
+
+use internals::array_vec::ArrayVec;
+
 #[doc(inline)]
 #[rustfmt::skip]
 pub use self::{
@@ -110,3 +114,26 @@ pub use self::{
 // The `decoder_newtype!` macro.
 #[cfg(feature = "encoding")]
 include!("../include/decoder_newtype.rs");
+
+fn pad_alternate(f: &mut fmt::Formatter, args: fmt::Arguments) -> fmt::Result {
+    const MAX_LEN: usize = "block-time 4294967295 (seconds since epoch)".len();
+
+    // Holds valid UTF-8 and fits the longest alternate weight or lock time.
+    struct Buffer(ArrayVec<u8, MAX_LEN>);
+
+    impl fmt::Write for Buffer {
+        fn write_str(&mut self, s: &str) -> fmt::Result {
+            self.0.extend_from_slice(s.as_bytes());
+            Ok(())
+        }
+    }
+
+    if f.width().is_none() && f.precision().is_none() {
+        return f.write_fmt(args);
+    }
+
+    // f.write_fmt(args)
+    let mut buffer = Buffer(ArrayVec::new());
+    fmt::write(&mut buffer, args)?;
+    f.pad(str::from_utf8(&buffer.0).expect("formatting writes valid UTF-8"))
+}
