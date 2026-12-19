@@ -30,7 +30,7 @@ jobs:
         run: |
           rustup default $(cargo metadata --format-version 1 | jq -r '.metadata.rbmt.toolchains.stable')
       - name: "Install cargo-binstall"
-        uses: cargo-bins/cargo-binstall@c06f6a0003f7c6165a00c89d1697731c9e8a5c72 # v1.25.2
+        uses: cargo-bins/cargo-binstall@3be4ad2b146f3302f92e5956c54fedbb6ae8cccc # v1.25.3
       - name: "Binstall pinned cargo-semver-checks"
         run: cargo binstall cargo-semver-checks@$(cat ./.github/workflows/cargo-semver-checks-version) --no-confirm
       - name: "Run semver checks"
