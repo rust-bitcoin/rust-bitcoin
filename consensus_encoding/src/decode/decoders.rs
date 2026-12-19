@@ -261,7 +261,7 @@ impl<D: Decoder + Default> Decoder for ExactVecDecoderWith<D> {
                 let items_left_to_decode = self.length - self.buffer.len();
                 // This could be inaccurate but it is the best we can do without decoding.
                 let limit_per_decoder = D::default().read_limit();
-                items_left_to_decode * limit_per_decoder
+                items_left_to_decode.saturating_mul(limit_per_decoder)
             }
         }
     }
@@ -1181,4 +1181,11 @@ mod tests {
         assert_eq!(result.len(), total_len);
         assert_eq!(result[total_len - 1], Inner(0xDD));
     }
+    #[test]
+    #[cfg(feature = "alloc")]
+    fn exact_vec_decoder_read_limit_saturates_on_overflow() {
+        let decoder = ExactVecDecoderWith::<ArrayDecoder<4>>::new(usize::MAX / 2 + 1);
+        assert_eq!(decoder.read_limit(), usize::MAX);
+    }
+
 }
