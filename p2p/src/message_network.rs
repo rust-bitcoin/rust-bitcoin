@@ -880,18 +880,19 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for VersionMessageDecoderError {
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-            use VersionMessageDecoderErrorInner as E;
-            match &self.0 {
-                E::Mandatory(e) => Some(e),
-                E::AddrFrom(e) => Some(e),
-                E::Nonce(e) => Some(e),
-                E::UserAgent(e) => Some(e),
-                E::StartHeight(e) => Some(e),
-                E::Relay(e) => Some(e),
-                E::UnexpectedEnd => None,
+    internals::impl_std_error! {
+        impl error::Error for VersionMessageDecoderError {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+                 use VersionMessageDecoderErrorInner as E;
+                match &self.0 {
+                    E::Mandatory(e) => Some(e),
+                    E::AddrFrom(e) => Some(e),
+                    E::Nonce(e) => Some(e),
+                    E::UserAgent(e) => Some(e),
+                    E::StartHeight(e) => Some(e),
+                    E::Relay(e) => Some(e),
+                    E::UnexpectedEnd => None,
+                }
             }
         }
     }
@@ -920,12 +921,13 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for UserAgentDecoderError {
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-            match self {
-                Self::Decoder(d) => Some(d),
-                Self::InvalidUtf8 => None,
+    internals::impl_std_error! {
+        impl error::Error for UserAgentDecoderError {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+                match self {
+                    Self::Decoder(d) => Some(d),
+                    Self::InvalidUtf8 => None,
+                }
             }
         }
     }
@@ -954,12 +956,13 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for RejectReasonDecoderError {
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-            match self {
-                Self::Decoder(e) => Some(e),
-                Self::UnknownRejectCode(_) => None,
+    internals::impl_std_error! {
+        impl error::Error for RejectReasonDecoderError {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+                match self {
+                    Self::Decoder(e) => Some(e),
+                    Self::UnknownRejectCode(_) => None,
+                }
             }
         }
     }
@@ -988,12 +991,13 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for RejectDecoderError {
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-            match self {
-                Self::Decoder(d) => Some(d),
-                Self::InvalidUtf8 => None,
+    internals::impl_std_error! {
+        impl error::Error for RejectDecoderError {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+                match self {
+                    Self::Decoder(d) => Some(d),
+                    Self::InvalidUtf8 => None,
+                }
             }
         }
     }
@@ -1014,9 +1018,10 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for AlertDecoderError {
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> { Some(&self.0) }
+    internals::impl_std_error! {
+        impl error::Error for AlertDecoderError {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> { Some(&self.0) }
+        }
     }
 }
 
