@@ -1921,10 +1921,12 @@ pub mod error {
         }
     }
 
-    impl std::error::Error for CommandStringError {
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-            let Self(_) = self;
-            None
+    internals::impl_std_error! {
+        impl error::Error for CommandStringError {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+                let Self(_) = self;
+                None
+            }
         }
     }
 
@@ -1942,9 +1944,10 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for V1MessageHeaderDecoderError {
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> { Some(&self.0) }
+    internals::impl_std_error! {
+        impl error::Error for V1MessageHeaderDecoderError {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> { Some(&self.0) }
+        }
     }
 
     /// An error decoding a [`InventoryPayload`].
@@ -1965,9 +1968,10 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for InventoryPayloadDecoderError {
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> { Some(&self.0) }
+    internals::impl_std_error! {
+        impl error::Error for InventoryPayloadDecoderError {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> { Some(&self.0) }
+        }
     }
 
     /// An error decoding a [`AddrPayload`].
@@ -1988,9 +1992,10 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for AddrPayloadDecoderError {
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> { Some(&self.0) }
+    internals::impl_std_error! {
+        impl error::Error for AddrPayloadDecoderError {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> { Some(&self.0) }
+        }
     }
 
     /// An error decoding a [`AddrV2Payload`].
@@ -2011,9 +2016,10 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for AddrV2PayloadDecoderError {
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> { Some(&self.0) }
+    internals::impl_std_error! {
+        impl error::Error for AddrV2PayloadDecoderError {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> { Some(&self.0) }
+        }
     }
 
     /// An error consensus decoding a [`Ping`].
@@ -2090,12 +2096,13 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for FeeFilterDecoderError {
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-            match self {
-                Self::UnexpectedEof(e) => Some(e),
-                Self::InvalidFeeRate(_) => None,
+    internals::impl_std_error! {
+        impl error::Error for FeeFilterDecoderError {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+                match self {
+                    Self::UnexpectedEof(e) => Some(e),
+                    Self::InvalidFeeRate(_) => None,
+                }
             }
         }
     }
@@ -2182,42 +2189,43 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for NetworkMessageDecoderError {
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-            match self.0 {
-                NetworkMessageDecoderErrorInner::Version(ref e) => Some(e),
-                NetworkMessageDecoderErrorInner::Addr(ref e) => Some(e),
-                NetworkMessageDecoderErrorInner::Inv(ref e) => Some(e),
-                NetworkMessageDecoderErrorInner::GetData(ref e) => Some(e),
-                NetworkMessageDecoderErrorInner::NotFound(ref e) => Some(e),
-                NetworkMessageDecoderErrorInner::GetBlocks(ref e) => Some(e),
-                NetworkMessageDecoderErrorInner::GetHeaders(ref e) => Some(e),
-                NetworkMessageDecoderErrorInner::Tx(ref e) => Some(e),
-                NetworkMessageDecoderErrorInner::Block(ref e) => Some(e),
-                NetworkMessageDecoderErrorInner::Headers(ref e) => Some(e),
-                NetworkMessageDecoderErrorInner::Ping(ref e) => Some(e),
-                NetworkMessageDecoderErrorInner::Pong(ref e) => Some(e),
-                NetworkMessageDecoderErrorInner::MerkleBlock(ref e) => Some(e),
-                NetworkMessageDecoderErrorInner::FilterLoad(ref e) => Some(e),
-                NetworkMessageDecoderErrorInner::FilterAdd(ref e) => Some(e),
-                NetworkMessageDecoderErrorInner::GetCFilters(ref e) => Some(e),
-                NetworkMessageDecoderErrorInner::CFilter(ref e) => Some(e),
-                NetworkMessageDecoderErrorInner::GetCFHeaders(ref e) => Some(e),
-                NetworkMessageDecoderErrorInner::CFHeaders(ref e) => Some(e),
-                NetworkMessageDecoderErrorInner::GetCFCheckpt(ref e) => Some(e),
-                NetworkMessageDecoderErrorInner::CFCheckpt(ref e) => Some(e),
-                NetworkMessageDecoderErrorInner::SendCmpct(ref e) => Some(e),
-                NetworkMessageDecoderErrorInner::CmpctBlock(ref e) => Some(e),
-                NetworkMessageDecoderErrorInner::GetBlockTxn(ref e) => Some(e),
-                NetworkMessageDecoderErrorInner::BlockTxn(ref e) => Some(e),
-                NetworkMessageDecoderErrorInner::Alert(ref e) => Some(e),
-                NetworkMessageDecoderErrorInner::Reject(ref e) => Some(e),
-                NetworkMessageDecoderErrorInner::FeeFilter(ref e) => Some(e),
-                NetworkMessageDecoderErrorInner::AddrV2(ref e) => Some(e),
-                NetworkMessageDecoderErrorInner::SendTxRcnCl(ref e) => Some(e),
-                NetworkMessageDecoderErrorInner::Feature(ref e) => Some(e),
-                NetworkMessageDecoderErrorInner::UnknownTooLarge => None,
+    internals::impl_std_error! {
+        impl error::Error for NetworkMessageDecoderError {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+                match self.0 {
+                    NetworkMessageDecoderErrorInner::Version(ref e) => Some(e),
+                    NetworkMessageDecoderErrorInner::Addr(ref e) => Some(e),
+                    NetworkMessageDecoderErrorInner::Inv(ref e) => Some(e),
+                    NetworkMessageDecoderErrorInner::GetData(ref e) => Some(e),
+                    NetworkMessageDecoderErrorInner::NotFound(ref e) => Some(e),
+                    NetworkMessageDecoderErrorInner::GetBlocks(ref e) => Some(e),
+                    NetworkMessageDecoderErrorInner::GetHeaders(ref e) => Some(e),
+                    NetworkMessageDecoderErrorInner::Tx(ref e) => Some(e),
+                    NetworkMessageDecoderErrorInner::Block(ref e) => Some(e),
+                    NetworkMessageDecoderErrorInner::Headers(ref e) => Some(e),
+                    NetworkMessageDecoderErrorInner::Ping(ref e) => Some(e),
+                    NetworkMessageDecoderErrorInner::Pong(ref e) => Some(e),
+                    NetworkMessageDecoderErrorInner::MerkleBlock(ref e) => Some(e),
+                    NetworkMessageDecoderErrorInner::FilterLoad(ref e) => Some(e),
+                    NetworkMessageDecoderErrorInner::FilterAdd(ref e) => Some(e),
+                    NetworkMessageDecoderErrorInner::GetCFilters(ref e) => Some(e),
+                    NetworkMessageDecoderErrorInner::CFilter(ref e) => Some(e),
+                    NetworkMessageDecoderErrorInner::GetCFHeaders(ref e) => Some(e),
+                    NetworkMessageDecoderErrorInner::CFHeaders(ref e) => Some(e),
+                    NetworkMessageDecoderErrorInner::GetCFCheckpt(ref e) => Some(e),
+                    NetworkMessageDecoderErrorInner::CFCheckpt(ref e) => Some(e),
+                    NetworkMessageDecoderErrorInner::SendCmpct(ref e) => Some(e),
+                    NetworkMessageDecoderErrorInner::CmpctBlock(ref e) => Some(e),
+                    NetworkMessageDecoderErrorInner::GetBlockTxn(ref e) => Some(e),
+                    NetworkMessageDecoderErrorInner::BlockTxn(ref e) => Some(e),
+                    NetworkMessageDecoderErrorInner::Alert(ref e) => Some(e),
+                    NetworkMessageDecoderErrorInner::Reject(ref e) => Some(e),
+                    NetworkMessageDecoderErrorInner::FeeFilter(ref e) => Some(e),
+                    NetworkMessageDecoderErrorInner::AddrV2(ref e) => Some(e),
+                    NetworkMessageDecoderErrorInner::SendTxRcnCl(ref e) => Some(e),
+                    NetworkMessageDecoderErrorInner::Feature(ref e) => Some(e),
+                    NetworkMessageDecoderErrorInner::UnknownTooLarge => None,
+                }
             }
         }
     }
@@ -2263,16 +2271,17 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for V1NetworkMessageDecoderError {
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-            match self.0 {
-                V1NetworkMessageDecoderErrorInner::Header(ref e) => Some(e),
-                V1NetworkMessageDecoderErrorInner::PayloadTooLarge => None,
-                V1NetworkMessageDecoderErrorInner::Payload(ref e) => Some(e),
-                V1NetworkMessageDecoderErrorInner::InvalidChecksum { expected: _, actual: _ } =>
-                    None,
-                V1NetworkMessageDecoderErrorInner::PayloadLengthMismatch { .. } => None,
+    internals::impl_std_error! {
+        impl error::Error for V1NetworkMessageDecoderError {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+                match self.0 {
+                    V1NetworkMessageDecoderErrorInner::Header(ref e) => Some(e),
+                    V1NetworkMessageDecoderErrorInner::PayloadTooLarge => None,
+                    V1NetworkMessageDecoderErrorInner::Payload(ref e) => Some(e),
+                    V1NetworkMessageDecoderErrorInner::InvalidChecksum { expected: _, actual: _ } =>
+                        None,
+                    V1NetworkMessageDecoderErrorInner::PayloadLengthMismatch { .. } => None,
+                }
             }
         }
     }
@@ -2309,14 +2318,15 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for V2NetworkMessageDecoderError {
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-            match self {
-                Self::ShortId => None,
-                Self::Command(e) => Some(e),
-                Self::Payload(e) => Some(e),
-                Self::UnknownShortId(_) => None,
+    internals::impl_std_error! {
+        impl error::Error for V2NetworkMessageDecoderError {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+                match self {
+                    Self::ShortId => None,
+                    Self::Command(e) => Some(e),
+                    Self::Payload(e) => Some(e),
+                    Self::UnknownShortId(_) => None,
+                }
             }
         }
     }
@@ -2339,9 +2349,10 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for NetworkHeaderDecoderError {
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> { Some(&self.0) }
+    internals::impl_std_error! {
+        impl error::Error for NetworkHeaderDecoderError {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> { Some(&self.0) }
+        }
     }
 
     /// An error decoding a [`HeadersMessage`] message.
@@ -2362,9 +2373,10 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for HeadersMessageDecoderError {
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> { Some(&self.0) }
+    internals::impl_std_error! {
+        impl error::Error for HeadersMessageDecoderError {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> { Some(&self.0) }
+        }
     }
 }
 
