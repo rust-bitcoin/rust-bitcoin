@@ -19,7 +19,7 @@ jobs:
           persist-credentials: false
 
       - name: Install the latest version of uv
-        uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v5
+        uses: astral-sh/setup-uv@18d369b23da25a81e9458561248e1aafff6a70fa # v5
 
       - name: Run zizmor 🌈
         run: uvx zizmor@1.22.0 .
