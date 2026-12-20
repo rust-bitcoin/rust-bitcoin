@@ -15,6 +15,9 @@
   and `to_parts` for raw-key access.
 - BIP-0380: Support `xpub` and `tpub` in `PublicKeyExpression`, with an optional origin, fixed
   derivation steps, and an optional wildcard.
+- BIP-0380: Add `SecretKeyExpression` for WIF, `xprv`, and `tprv` keys. Secret export is explicit
+  via `display_secret()` and debug output is redacted. Conversion to `PublicKeyExpression` derives
+  through the last fixed hardened step and preserves the remaining suffix and wildcard.
 
 ## [0.1.0] - 2026-05-28
 

@@ -14,6 +14,8 @@
   construction, and `to_parts` for raw-key access (or `to_public_key` for the public-key wrapper).
 - BIP-0380: Support `xpub` and `tpub` in `key_expression::PublicKeyExpression`, including derivation
   steps and an optional wildcard.
+- BIP-0380: Add `key_expression::SecretKeyExpression` for WIF, `xprv`, and `tprv` keys, with
+  explicit secret export, redacted debug output, and conversion to `key_expression::PublicKeyExpression`.
 
 ## [0.33.0-beta] - 2026-02-17
 

@@ -138,26 +138,11 @@ impl FromStr for PublicKeyExpression {
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         use ParsePublicKeyExpressionError as Error;
 
-        let (origin, key) = match s.strip_prefix('[') {
-            Some(s) => {
-                let (origin, key) = s.split_once(']').ok_or(Error::InvalidOrigin)?;
-                if origin.contains('[') || key.contains(['[', ']']) {
-                    return Err(Error::InvalidOrigin);
-                }
-                let (fingerprint, path) = match origin.split_once('/') {
-                    Some((fingerprint, path)) => (fingerprint, Some(path)),
-                    None => (origin, None),
-                };
-                let fingerprint = fingerprint.parse().map_err(|_| Error::InvalidFingerprint)?;
-                let path = match path {
-                    Some(path) => parse_path(path.split('/')).ok_or(Error::InvalidOriginPath)?,
-                    None => RelativeDerivationPath::default(),
-                };
-                (Some(KeyOrigin { fingerprint, path }), key)
-            }
-            None if s.contains(['[', ']']) => return Err(Error::InvalidOrigin),
-            None => (None, s),
-        };
+        let (origin, key) = parse_origin(s).map_err(|e| match e {
+            ParseOriginError::Brackets => Error::InvalidOrigin,
+            ParseOriginError::Fingerprint => Error::InvalidFingerprint,
+            ParseOriginError::Path => Error::InvalidOriginPath,
+        })?;
 
         if key.starts_with("xpub") || key.starts_with("tpub") {
             let mut steps = key.split('/');
@@ -166,13 +151,8 @@ impl FromStr for PublicKeyExpression {
                 .unwrap_or_default()
                 .parse()
                 .map_err(|_| Error::InvalidExtendedPublicKey)?;
-            let (wildcard, last_step) = match steps.next_back() {
-                Some("*") => (KeyExpressionWildcard::Unhardened, None),
-                Some("*'" | "*h") => (KeyExpressionWildcard::Hardened, None),
-                last => (KeyExpressionWildcard::None, last),
-            };
-            let derivation_path =
-                parse_path(steps.chain(last_step)).ok_or(Error::InvalidDerivationPath)?;
+            let (derivation_path, wildcard) =
+                parse_suffix(steps).ok_or(Error::InvalidDerivationPath)?;
             return Ok(Self::Xpub { key, origin, derivation_path, wildcard });
         }
 
@@ -191,34 +171,88 @@ impl FromStr for PublicKeyExpression {
     }
 }
 
+pub(super) enum ParseOriginError {
+    Brackets,
+    Fingerprint,
+    Path,
+}
+
+pub(super) fn parse_origin(s: &str) -> Result<(Option<KeyOrigin>, &str), ParseOriginError> {
+    let Some(s) = s.strip_prefix('[') else {
+        return if s.contains(['[', ']']) {
+            Err(ParseOriginError::Brackets)
+        } else {
+            Ok((None, s))
+        };
+    };
+    let (origin, key) = s.split_once(']').ok_or(ParseOriginError::Brackets)?;
+    if origin.contains('[') || key.contains(['[', ']']) {
+        return Err(ParseOriginError::Brackets);
+    }
+    let (fingerprint, path) = match origin.split_once('/') {
+        Some((fingerprint, path)) => (fingerprint, Some(path)),
+        None => (origin, None),
+    };
+    let fingerprint = fingerprint.parse().map_err(|_| ParseOriginError::Fingerprint)?;
+    let path = match path {
+        Some(path) => parse_path(path.split('/')).ok_or(ParseOriginError::Path)?,
+        None => RelativeDerivationPath::default(),
+    };
+    Ok((Some(KeyOrigin { fingerprint, path }), key))
+}
+
+pub(super) fn parse_suffix(
+    mut steps: core::str::Split<'_, char>,
+) -> Option<(RelativeDerivationPath, KeyExpressionWildcard)> {
+    let (wildcard, last_step) = match steps.next_back() {
+        Some("*") => (KeyExpressionWildcard::Unhardened, None),
+        Some("*'" | "*h") => (KeyExpressionWildcard::Hardened, None),
+        last => (KeyExpressionWildcard::None, last),
+    };
+    Some((parse_path(steps.chain(last_step))?, wildcard))
+}
+
 fn parse_path<'a>(steps: impl Iterator<Item = &'a str>) -> Option<RelativeDerivationPath> {
     steps
         .map(|step| if step.starts_with('+') { None } else { step.parse::<ChildNumber>().ok() })
         .collect()
 }
 
+pub(super) fn fmt_origin(origin: Option<&KeyOrigin>, f: &mut fmt::Formatter) -> fmt::Result {
+    if let Some(origin) = origin {
+        write!(f, "[{}", origin.fingerprint)?;
+        if !origin.path.is_empty() {
+            write!(f, "/{}", origin.path)?;
+        }
+        f.write_str("]")?;
+    }
+    Ok(())
+}
+
+pub(super) fn fmt_suffix(
+    derivation_path: &RelativeDerivationPath,
+    wildcard: KeyExpressionWildcard,
+    f: &mut fmt::Formatter,
+) -> fmt::Result {
+    if !derivation_path.is_empty() {
+        write!(f, "/{derivation_path}")?;
+    }
+    f.write_str(match wildcard {
+        KeyExpressionWildcard::None => "",
+        KeyExpressionWildcard::Unhardened => "/*",
+        KeyExpressionWildcard::Hardened => "/*'",
+    })
+}
+
 impl fmt::Display for PublicKeyExpression {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        if let Some(origin) = self.origin() {
-            write!(f, "[{}", origin.fingerprint)?;
-            if !origin.path.is_empty() {
-                write!(f, "/{}", origin.path)?;
-            }
-            f.write_str("]")?;
-        }
+        fmt_origin(self.origin(), f)?;
         match self {
             Self::Full { key, .. } => fmt::Display::fmt(key, f),
             Self::XOnly { key, .. } => fmt::Display::fmt(key, f),
             Self::Xpub { key, derivation_path, wildcard, .. } => {
                 write!(f, "{key}")?;
-                if !derivation_path.is_empty() {
-                    write!(f, "/{derivation_path}")?;
-                }
-                f.write_str(match wildcard {
-                    KeyExpressionWildcard::None => "",
-                    KeyExpressionWildcard::Unhardened => "/*",
-                    KeyExpressionWildcard::Hardened => "/*'",
-                })
+                fmt_suffix(derivation_path, *wildcard, f)
             }
         }
     }

@@ -43,9 +43,16 @@ include!("../include/newtype.rs");
 pub mod bip32;
 #[cfg(feature = "alloc")]
 mod key_expression;
+#[cfg(feature = "alloc")]
+mod secret_key_expression;
 
 #[cfg(feature = "alloc")]
 #[doc(inline)]
 pub use self::key_expression::{
     KeyExpressionWildcard, ParsePublicKeyExpressionError, PublicKeyExpression,
+};
+#[cfg(feature = "alloc")]
+#[doc(inline)]
+pub use self::secret_key_expression::{
+    ParseSecretKeyExpressionError, SecretKeyExpression, ToPublicKeyExpressionError,
 };
