@@ -620,11 +620,12 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for Error {
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-            match self {
-                Self::UnknownVersion | Self::InvalidPrefill => None,
+    internals::impl_std_error! {
+        impl error::Error for Error {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+                match self {
+                    Self::UnknownVersion | Self::InvalidPrefill => None,
+                }
             }
         }
     }
@@ -681,9 +682,10 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for ShortIdDecoderError {
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> { Some(&self.0) }
+    internals::impl_std_error! {
+        impl error::Error for ShortIdDecoderError {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> { Some(&self.0) }
+        }
     }
 
     /// Errors occurring when decoding a [`HeaderAndShortIds`] message.
@@ -759,11 +761,12 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for TxIndexOutOfRangeError {
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-            let Self(_) = self;
-            None
+    internals::impl_std_error! {
+        impl error::Error for TxIndexOutOfRangeError {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+                let Self(_) = self;
+                None
+            }
         }
     }
 
