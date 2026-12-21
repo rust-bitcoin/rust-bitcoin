@@ -18,6 +18,9 @@ use bitcoin_primitives::{
 use hex::hex;
 use serde::de::DeserializeOwned;
 use serde::Serialize;
+use serde_test::{
+    assert_de_tokens, assert_de_tokens_error, Compact, Configure as _, Readable, Token,
+};
 
 #[track_caller]
 fn check_round_trip<T>(value: &T, expected_json: &str, expected_bytes: &[u8])
@@ -37,6 +40,7 @@ where
 fn serde_regression_script() {
     let script = ScriptSigBuf::from(vec![0u8, 1u8, 2u8]);
     check_round_trip(&script, r#""000102""#, include_bytes!("data/serde/script_bincode"));
+    assert_de_tokens(&script.compact(), &[Token::Bytes(&[0, 1, 2])]);
 }
 
 #[test]
@@ -48,6 +52,22 @@ fn serde_borrowed_script_round_trip() {
 }
 
 #[test]
+fn serde_scripts_report_type_mismatches() {
+    assert_de_tokens_error::<Compact<&ScriptSig>>(
+        &[Token::Bytes(&[0, 1, 2])],
+        "invalid type: byte array, expected borrowed bytes",
+    );
+    assert_de_tokens_error::<Compact<ScriptSigBuf>>(
+        &[Token::Unit],
+        "invalid type: unit value, expected a script Vec<u8>",
+    );
+    assert_de_tokens_error::<Readable<ScriptSigBuf>>(
+        &[Token::Unit],
+        "invalid type: unit value, expected a script hex",
+    );
+}
+
+#[test]
 fn serde_regression_out_point() {
     let txid = "e567952fb6cc33857f392efa3a46c995a28f69cca4bb1b37e0204dab1ec7a389";
     let out_point = OutPoint { txid: txid.parse().unwrap(), vout: 1 };
@@ -55,6 +75,31 @@ fn serde_regression_out_point() {
         &out_point,
         &format!(r#""{txid}:1""#),
         include_bytes!("data/serde/out_point_bincode"),
+    );
+    let txid_bytes = &[0x42; 32];
+    let out_point = OutPoint { txid: Txid::from_byte_array(*txid_bytes), vout: 7 };
+    assert_de_tokens(
+        &out_point.compact(),
+        &[
+            Token::Map { len: Some(2) },
+            Token::U64(0),
+            Token::Bytes(txid_bytes),
+            Token::U64(1),
+            Token::U32(7),
+            Token::MapEnd,
+        ],
+    );
+}
+
+#[test]
+fn serde_out_point_reports_invalid_structure() {
+    assert_de_tokens_error::<Compact<OutPoint>>(
+        &[Token::Seq { len: Some(0) }, Token::SeqEnd],
+        "invalid length 0, expected OutPoint struct with fields",
+    );
+    assert_de_tokens_error::<Compact<OutPoint>>(
+        &[Token::Map { len: Some(1) }, Token::Unit],
+        "invalid type: unit value, expected field identifier",
     );
 }
 
@@ -69,6 +114,23 @@ fn serde_regression_witness() {
         &witness,
         &format!(r#"["{w0}","{w1}"]"#),
         include_bytes!("data/serde/witness_bincode"),
+    );
+
+    let mut elements = vec![vec![0u8; 2_000_000], vec![0u8; 2_000_000]];
+    let bytes = serialize(&elements).unwrap();
+    let witness: Witness = deserialize(&bytes).unwrap();
+    assert_eq!(witness.to_vec(), elements);
+
+    elements[1].push(0);
+    let bytes = serialize(&elements).unwrap();
+    assert!(deserialize::<Witness>(&bytes).is_err());
+}
+
+#[test]
+fn serde_witness_reports_non_sequence_input() {
+    assert_de_tokens_error::<Readable<Witness>>(
+        &[Token::Unit],
+        "invalid type: unit value, expected a sequence of hex arrays",
     );
 }
 
