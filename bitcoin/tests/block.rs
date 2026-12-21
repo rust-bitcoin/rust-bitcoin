@@ -35,8 +35,7 @@ fn segwit_block() {
     assert!(decode.is_ok());
 
     let block = decode.unwrap();
-    let (witness_commitment_matches, witness_root) = block.check_witness_commitment();
-    assert!(witness_commitment_matches);
+    let witness_root = block.check_witness_commitment().unwrap();
 
     let (header, transactions) = block.into_parts();
     let real_decode =
