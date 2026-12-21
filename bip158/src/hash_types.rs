@@ -116,9 +116,10 @@ mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for FilterHashDecoderError {
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> { Some(&self.0) }
+    internals::impl_std_error! {
+        impl error::Error for FilterHashDecoderError {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> { Some(&self.0) }
+        }
     }
 
     /// An error consensus decoding a [`FilterHeader`](super::FilterHeader).
@@ -135,8 +136,9 @@ mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for FilterHeaderDecoderError {
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> { Some(&self.0) }
+    internals::impl_std_error! {
+        impl error::Error for FilterHeaderDecoderError {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> { Some(&self.0) }
+        }
     }
 }
