@@ -251,13 +251,14 @@ impl fmt::Display for Base58Error {
     }
 }
 
-#[cfg(feature = "std")]
-impl std::error::Error for Base58Error {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        match self {
-            Self::ParseBase58(ref e) => Some(e),
-            Self::LegacyAddressTooLong(ref e) => Some(e),
-            Self::InvalidLegacyPrefix(ref e) => Some(e),
+internals::impl_std_error! {
+    impl error::Error for Base58Error {
+        fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+            match self {
+                Self::ParseBase58(ref e) => Some(e),
+                Self::LegacyAddressTooLong(ref e) => Some(e),
+                Self::InvalidLegacyPrefix(ref e) => Some(e),
+            }
         }
     }
 }
