@@ -235,6 +235,11 @@ impl Transaction {
     /// witness fields themselves). For non-SegWit transactions which do not have any SegWit data,
     /// this will be equal to [`Transaction::compute_txid()`], except for zero-input transactions,
     /// which always use the SegWit serialization.
+    ///
+    /// A coinbase transaction is hashed like any other, but the witness Merkle root of a block uses
+    /// [`Wtxid::COINBASE`] in its place. Use [`compute_witness_root`] to compute the root.
+    ///
+    /// [`compute_witness_root`]: crate::block::compute_witness_root
     #[doc(alias = "wtxid")]
     #[inline]
     pub fn compute_wtxid(&self) -> Wtxid {
