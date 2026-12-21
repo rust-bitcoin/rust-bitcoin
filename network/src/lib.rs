@@ -91,9 +91,7 @@ impl FromStr for NetworkKind {
 }
 
 impl fmt::Display for NetworkKind {
-    fn fmt(&self, f: &mut core::fmt::Formatter) -> core::fmt::Result {
-        f.write_str(self.as_str())
-    }
+    fn fmt(&self, f: &mut core::fmt::Formatter) -> core::fmt::Result { f.write_str(self.as_str()) }
 }
 
 #[cfg(feature = "serde")]
