@@ -1181,4 +1181,20 @@ mod tests {
         assert_eq!(result.len(), total_len);
         assert_eq!(result[total_len - 1], Inner(0xDD));
     }
+
+    #[test]
+    #[cfg(feature = "alloc")]
+    fn exact_vec_decoder_read_limit_saturates_on_overflow() {
+        let decoder = ExactVecDecoderWith::<ArrayDecoder<4>>::new(usize::MAX / 2 + 1);
+        assert_eq!(decoder.read_limit(), usize::MAX);
+    }
+
+    #[test]
+    #[cfg(feature = "alloc")]
+    fn decoder2_read_limit_saturates_on_overflow() {
+        let first = ExactVecDecoderWith::<ArrayDecoder<4>>::new(usize::MAX / 2 + 1);
+        let second = ArrayDecoder::<4>::new();
+        let decoder = Decoder2::new(first, second);
+        assert_eq!(decoder.read_limit(), usize::MAX);
+    }
 }
