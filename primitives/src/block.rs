@@ -1173,6 +1173,11 @@ pub mod error {
         /// The witness commitment in the coinbase transaction does not match the calculated
         /// witness root.
         InvalidWitnessCommitment,
+        /// The block contains witness data without a witness commitment in the coinbase.
+        MissingWitnessCommitment,
+        /// A witness commitment is present and the coinbase witness has the wrong item count or
+        /// length.
+        InvalidCoinbaseWitness,
         /// Block has no transactions (missing coinbase).
         NoTransactions,
         /// The first transaction is not a valid coinbase transaction.
@@ -1200,6 +1205,10 @@ pub mod error {
                     f,
                     "the witness commitment in the coinbase transaction does not match the calculated witness root"
                 ),
+                Self::MissingWitnessCommitment =>
+                    write!(f, "block has witness data without a coinbase witness commitment"),
+                Self::InvalidCoinbaseWitness =>
+                    write!(f, "coinbase witness must contain exactly one 32-byte item"),
                 Self::NoTransactions => write!(f, "block has no transactions (missing coinbase)"),
                 Self::InvalidCoinbase =>
                     write!(f, "the first transaction is not a valid coinbase transaction"),
@@ -1216,6 +1225,8 @@ pub mod error {
                 match self {
                     Self::InvalidMerkleRoot => None,
                     Self::InvalidWitnessCommitment => None,
+                    Self::MissingWitnessCommitment => None,
+                    Self::InvalidCoinbaseWitness => None,
                     Self::NoTransactions => None,
                     Self::InvalidCoinbase => None,
                     Self::_DoNotUse(infallible) => match *infallible {},
@@ -2600,6 +2611,8 @@ mod tests {
         let variants = [
             InvalidBlockError::InvalidMerkleRoot,
             InvalidBlockError::InvalidWitnessCommitment,
+            InvalidBlockError::MissingWitnessCommitment,
+            InvalidBlockError::InvalidCoinbaseWitness,
             InvalidBlockError::NoTransactions,
             InvalidBlockError::InvalidCoinbase,
         ];
