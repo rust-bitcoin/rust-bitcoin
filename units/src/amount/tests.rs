@@ -160,6 +160,32 @@ fn hex_parse_errors_do_not_retain_unbounded_input() {
 
 #[test]
 #[cfg(feature = "alloc")]
+fn from_btc_errors() {
+    let out_of_range = |e| matches!(e, ParseAmountError(ParseAmountErrorInner::OutOfRange(_)));
+    let too_precise =
+        |position| amt_err(ParseAmountErrorInner::TooPrecise(TooPreciseError { position }));
+
+    let f = |btc| Amount::from_btc(btc).unwrap_err();
+    assert!(out_of_range(f(21_000_001.0)));
+    assert!(out_of_range(f(-1.0)));
+    assert_eq!(f(0.000_000_001), too_precise(10));
+
+    let sf = |btc| SignedAmount::from_btc(btc).unwrap_err();
+    assert!(out_of_range(sf(21_000_001.0)));
+    assert!(out_of_range(sf(-21_000_001.0)));
+    assert_eq!(sf(-0.000_000_001), too_precise(11));
+}
+
+#[test]
+fn signed_amount_from_sat_hex_above_i64_max() {
+    let out_of_range = |e| matches!(e, ParseAmountError(ParseAmountErrorInner::OutOfRange(_)));
+
+    assert!(out_of_range(SignedAmount::from_sat_hex("0x8000000000000000").unwrap_err()));
+    assert!(out_of_range(SignedAmount::from_sat_unprefixed_hex("ffffffffffffffff").unwrap_err()));
+}
+
+#[test]
+#[cfg(feature = "alloc")]
 fn display_display_struct() {
     let display_fixed_btc = Display {
         sats_abs: 100_000_000,

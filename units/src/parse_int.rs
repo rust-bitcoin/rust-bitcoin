@@ -824,6 +824,14 @@ mod tests {
     }
 
     #[test]
+    fn parse_u32_from_hex_errors() {
+        assert!(hex_u32("0xgg").is_err());
+        assert!(hex_u32("gg").is_err());
+        assert!(hex_u32("0x1234abcd1").is_err());
+        assert!(hex_u32("1234abcd1").is_err());
+    }
+
+    #[test]
     fn parse_hex_u32_prefixed() {
         let want = 171; // 0xab
         assert_eq!(hex_u32_prefixed("0xab").unwrap(), want);
@@ -863,6 +871,14 @@ mod tests {
         let want = 3_735_928_559;
         let got = hex_u128("deadbeef").expect("failed to parse non-prefixed hex");
         assert_eq!(got, want);
+    }
+
+    #[test]
+    fn parse_u128_from_hex_errors() {
+        assert!(hex_u128("0xgg").is_err());
+        assert!(hex_u128("gg").is_err());
+        assert!(hex_u128("0xdeadbeefabcdffffdeadbeefabcdffff1").is_err());
+        assert!(hex_u128("deadbeefabcdffffdeadbeefabcdffff1").is_err());
     }
 
     #[test]
