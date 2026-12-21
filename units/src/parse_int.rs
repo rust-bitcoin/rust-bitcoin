@@ -744,6 +744,18 @@ mod tests {
     }
 
     #[test]
+    #[cfg(feature = "alloc")]
+    fn parse_int_from_box() {
+        assert_eq!(int_from_box::<u8>("42".into()), Ok(42));
+        assert_eq!(int_from_box::<i8>("-42".into()), Ok(-42));
+
+        let long = "f".repeat(error::ERROR_STRING_LEN_LIMIT + 100);
+        let err = int_from_box::<u32>(long.clone().into_boxed_str()).unwrap_err();
+        assert!(!err.truncated);
+        assert!(format!("{err:?}").contains(&long));
+    }
+
+    #[test]
     #[cfg(feature = "std")]
     fn parse_int_panic_when_populating_bits() {
         // Fields in the test type are never used

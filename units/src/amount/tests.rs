@@ -254,6 +254,56 @@ fn from_sat_at_range_limits() {
 }
 
 #[test]
+fn signed_from_sat_i32() {
+    assert_eq!(SignedAmount::from_sat_i32(0), ssat(0));
+    assert_eq!(SignedAmount::from_sat_i32(1), ssat(1));
+    assert_eq!(SignedAmount::from_sat_i32(-1), ssat(-1));
+    assert_eq!(SignedAmount::from_sat_i32(i32::MAX), ssat(2_147_483_647));
+    assert_eq!(SignedAmount::from_sat_i32(i32::MIN), ssat(-2_147_483_648));
+}
+
+#[test]
+fn to_msat() {
+    assert_eq!(Amount::ZERO.to_msat(), 0);
+    assert_eq!(Amount::ONE_SAT.to_msat(), 1_000);
+    assert_eq!(Amount::ONE_BTC.to_msat(), 100_000_000_000);
+    assert_eq!(Amount::MAX.to_msat(), 21_000_000 * 100_000_000 * 1_000);
+
+    assert_eq!(SignedAmount::ZERO.to_msat(), 0);
+    assert_eq!(SignedAmount::ONE_SAT.to_msat(), 1_000);
+    assert_eq!(ssat(-1).to_msat(), -1_000);
+    assert_eq!(SignedAmount::MAX.to_msat(), 21_000_000 * 100_000_000 * 1_000);
+    assert_eq!(SignedAmount::MIN.to_msat(), -21_000_000 * 100_000_000 * 1_000);
+}
+
+#[test]
+fn from_str_with_denomination() {
+    assert_eq!(Amount::from_str_with_denomination("0.1 BTC"), Ok(sat(10_000_000)));
+    assert_eq!(Amount::from_str_with_denomination("42 sat"), Ok(sat(42)));
+    assert_eq!(Amount::from_str_with_denomination("42sat"), Ok(sat(42)));
+    assert_eq!(
+        Amount::from_str_with_denomination("42"),
+        Err(ParseError(ParseErrorInner::MissingDenomination(MissingDenominationError)))
+    );
+    assert_eq!(
+        Amount::from_str_with_denomination("0"),
+        Err(ParseError(ParseErrorInner::MissingDenomination(MissingDenominationError)))
+    );
+
+    assert_eq!(SignedAmount::from_str_with_denomination("0.1 BTC"), Ok(ssat(10_000_000)));
+    assert_eq!(SignedAmount::from_str_with_denomination("-42 sat"), Ok(ssat(-42)));
+    assert_eq!(SignedAmount::from_str_with_denomination("-42sat"), Ok(ssat(-42)));
+    assert_eq!(
+        SignedAmount::from_str_with_denomination("-42"),
+        Err(ParseError(ParseErrorInner::MissingDenomination(MissingDenominationError)))
+    );
+    assert_eq!(
+        SignedAmount::from_str_with_denomination("0"),
+        Err(ParseError(ParseErrorInner::MissingDenomination(MissingDenominationError)))
+    );
+}
+
+#[test]
 fn mul_div() {
     assert_eq!(sat(14) * 3, res(42));
     assert_eq!(sat(14) / 2, res(7));

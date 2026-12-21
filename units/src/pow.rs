@@ -770,6 +770,31 @@ mod tests {
     fn work_overflowing_subtraction_panics() { let _ = Work(U256::ZERO) - Work(U256::ONE); }
 
     #[test]
+    fn target_and_work_byte_array_conversions() {
+        let be: [u8; 32] = [
+            0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e,
+            0x0f, 0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1a, 0x1b, 0x1c,
+            0x1d, 0x1e, 0x1f, 0x20,
+        ];
+        let mut le = be;
+        le.reverse();
+        let value = U256::new(
+            0x0102_0304_0506_0708_090a_0b0c_0d0e_0f10,
+            0x1112_1314_1516_1718_191a_1b1c_1d1e_1f20,
+        );
+
+        assert_eq!(Target::from_be_bytes(be), Target(value));
+        assert_eq!(Target::from_le_bytes(le), Target(value));
+        assert_eq!(Target(value).to_be_bytes(), be);
+        assert_eq!(Target(value).to_le_bytes(), le);
+
+        assert_eq!(Work::from_be_bytes(be), Work(value));
+        assert_eq!(Work::from_le_bytes(le), Work(value));
+        assert_eq!(Work(value).to_be_bytes(), be);
+        assert_eq!(Work(value).to_le_bytes(), le);
+    }
+
+    #[test]
     fn target_one_carries_half_max_work() {
         // nBits 0x0101_0000 is the compact encoding of target = 1.
         let target = Target::from_compact(CompactTarget::from_consensus(0x0101_0000)).unwrap();
