@@ -261,7 +261,7 @@ impl<D: Decoder + Default> Decoder for ExactVecDecoderWith<D> {
                 let items_left_to_decode = self.length - self.buffer.len();
                 // This could be inaccurate but it is the best we can do without decoding.
                 let limit_per_decoder = D::default().read_limit();
-                items_left_to_decode * limit_per_decoder
+                items_left_to_decode.saturating_mul(limit_per_decoder)
             }
         }
     }
@@ -606,7 +606,7 @@ where
     fn read_limit(&self) -> usize {
         match &self.state {
             Decoder2State::First(first_decoder, second_decoder) =>
-                first_decoder.read_limit() + second_decoder.read_limit(),
+                first_decoder.read_limit().saturating_add(second_decoder.read_limit()),
             Decoder2State::Second(_, second_decoder) => second_decoder.read_limit(),
             Decoder2State::Errored => 0,
         }
@@ -1212,5 +1212,21 @@ mod tests {
         let Test(result) = decoder.end().unwrap();
         assert_eq!(result.len(), total_len);
         assert_eq!(result[total_len - 1], Inner(0xDD));
+    }
+
+    #[test]
+    #[cfg(feature = "alloc")]
+    fn exact_vec_decoder_read_limit_saturates_on_overflow() {
+        let decoder = ExactVecDecoderWith::<ArrayDecoder<4>>::new(usize::MAX / 2 + 1);
+        assert_eq!(decoder.read_limit(), usize::MAX);
+    }
+
+    #[test]
+    #[cfg(feature = "alloc")]
+    fn decoder2_read_limit_saturates_on_overflow() {
+        let first = ExactVecDecoderWith::<ArrayDecoder<4>>::new(usize::MAX / 2 + 1);
+        let second = ArrayDecoder::<4>::new();
+        let decoder = Decoder2::new(first, second);
+        assert_eq!(decoder.read_limit(), usize::MAX);
     }
 }
