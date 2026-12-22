@@ -304,6 +304,54 @@ impl Psbt {
         C: Signing + Verification,
         K: GetKey,
     {
+        self.sign_internal(k, secp, |msg, key_pair| {
+            #[cfg(feature = "rand-std")]
+            let signature = secp.sign_schnorr(msg, key_pair);
+            #[cfg(not(feature = "rand-std"))]
+            let signature = secp.sign_schnorr_no_aux_rand(msg, key_pair);
+            Ok(signature)
+        })
+    }
+
+    /// Signs like [`Self::sign`], drawing 32 bytes of auxiliary randomness from `rng` for each
+    /// new Schnorr signature. ECDSA signing and existing Taproot signatures do not use `rng`.
+    ///
+    /// Available with the `rand` feature (including in `no_std` builds) or `rand-std`.
+    ///
+    /// If the RNG fails, signing stops with [`SignError::RandomnessUnavailable`]. Signatures
+    /// already added to earlier inputs are retained. The failing input is left unchanged.
+    #[cfg(any(feature = "rand", feature = "rand-std"))]
+    pub fn sign_with_rng<C, K, R>(
+        &mut self,
+        k: &K,
+        secp: &Secp256k1<C>,
+        rng: &mut R,
+    ) -> Result<SigningKeysMap, (SigningKeysMap, SigningErrors)>
+    where
+        C: Signing + Verification,
+        K: GetKey,
+        R: secp256k1::rand::RngCore + secp256k1::rand::CryptoRng + ?Sized,
+    {
+        self.sign_internal(k, secp, |msg, key_pair| {
+            let mut aux = [0u8; 32];
+            rng.try_fill_bytes(&mut aux).map_err(|_| SignError::RandomnessUnavailable)?;
+            Ok(secp.sign_schnorr_with_aux_rand(msg, key_pair, &aux))
+        })
+    }
+
+    fn sign_internal<C, K>(
+        &mut self,
+        k: &K,
+        secp: &Secp256k1<C>,
+        mut sign_schnorr: impl FnMut(
+            &Message,
+            &Keypair,
+        ) -> Result<secp256k1::schnorr::Signature, SignError>,
+    ) -> Result<SigningKeysMap, (SigningKeysMap, SigningErrors)>
+    where
+        C: Signing + Verification,
+        K: GetKey,
+    {
         let tx = self.unsigned_tx.clone(); // clone because we need to mutably borrow when signing.
         let mut cache = SighashCache::new(&tx);
 
@@ -322,9 +370,13 @@ impl Psbt {
                         }
                     },
                 Ok(SigningAlgorithm::Schnorr) => {
-                    match self.bip32_sign_schnorr(k, i, &mut cache, secp) {
+                    match self.bip32_sign_schnorr(k, i, &mut cache, secp, &mut sign_schnorr) {
                         Ok(v) => {
                             used.insert(i, SigningKeys::Schnorr(v));
+                        }
+                        Err(e @ SignError::RandomnessUnavailable) => {
+                            errors.insert(i, e);
+                            return Err((used, errors));
                         }
                         Err(e) => {
                             errors.insert(i, e);
@@ -404,13 +456,17 @@ impl Psbt {
     ///
     /// - Ok: A list of the xonly public keys used in signing. When signing a key path spend we
     ///   return the internal key.
-    /// - Err: Error encountered trying to calculate the sighash AND we had the signing key.
+    /// - Err: Failed to calculate the sighash or sign with an available key.
     fn bip32_sign_schnorr<C, K, T>(
         &mut self,
         k: &K,
         input_index: usize,
         cache: &mut SighashCache<T>,
         secp: &Secp256k1<C>,
+        sign_schnorr: &mut impl FnMut(
+            &Message,
+            &Keypair,
+        ) -> Result<secp256k1::schnorr::Signature, SignError>,
     ) -> Result<Vec<XOnlyPublicKey>, SignError>
     where
         C: Signing + Verification,
@@ -449,10 +505,7 @@ impl Psbt {
                         .tap_tweak(secp, input.tap_merkle_root)
                         .to_keypair();
 
-                    #[cfg(feature = "rand-std")]
-                    let signature = secp.sign_schnorr(&msg, &key_pair);
-                    #[cfg(not(feature = "rand-std"))]
-                    let signature = secp.sign_schnorr_no_aux_rand(&msg, &key_pair);
+                    let signature = sign_schnorr(&msg, &key_pair)?;
 
                     let signature = taproot::Signature { signature, sighash_type };
                     input.tap_key_sig = Some(signature);
@@ -476,10 +529,7 @@ impl Psbt {
                         let (msg, sighash_type) =
                             self.sighash_taproot(input_index, cache, Some(lh))?;
 
-                        #[cfg(feature = "rand-std")]
-                        let signature = secp.sign_schnorr(&msg, &key_pair);
-                        #[cfg(not(feature = "rand-std"))]
-                        let signature = secp.sign_schnorr_no_aux_rand(&msg, &key_pair);
+                        let signature = sign_schnorr(&msg, &key_pair)?;
 
                         let signature = taproot::Signature { signature, sighash_type };
                         input.tap_script_sigs.insert((xonly, lh), signature);
@@ -992,7 +1042,7 @@ pub enum SigningAlgorithm {
     Schnorr,
 }
 
-/// Errors encountered while calculating the sighash message.
+/// Errors encountered while calculating the sighash message or signing an input.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum SignError {
@@ -1026,6 +1076,10 @@ pub enum SignError {
     KeyNotFound,
     /// Attempt to sign an input with the wrong signing algorithm.
     WrongSigningAlgorithm,
+    /// The supplied RNG failed to generate auxiliary randomness for a Schnorr signature.
+    ///
+    /// The underlying error is discarded to keep this type independent of the `rand` feature.
+    RandomnessUnavailable,
     /// Signing request currently unsupported.
     Unsupported,
 }
@@ -1055,6 +1109,7 @@ impl fmt::Display for SignError {
             KeyNotFound => write!(f, "unable to find key"),
             WrongSigningAlgorithm =>
                 write!(f, "attempt to sign an input with the wrong signing algorithm"),
+            RandomnessUnavailable => write!(f, "Schnorr auxiliary randomness unavailable"),
             Unsupported => write!(f, "signing request currently unsupported"),
         }
     }
@@ -1081,6 +1136,7 @@ impl std::error::Error for SignError {
             | UnknownOutputType
             | KeyNotFound
             | WrongSigningAlgorithm
+            | RandomnessUnavailable
             | Unsupported => None,
         }
     }
