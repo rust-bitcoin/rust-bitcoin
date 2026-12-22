@@ -341,6 +341,7 @@ struct Errors {
     v: transaction::VersionDecoderError,
     w: witness::UnexpectedEofError,
     x: witness::WitnessDecoderError,
+    xa: witness::WitnessSizeError,
     y: witness_version::InvalidWitnessVersionError,
     z: witness_version::ParseWitnessVersionError,
 }
@@ -489,6 +490,7 @@ fn c_good_err_display() {
     assert_display::<transaction::VersionDecoderError>();
     assert_display::<witness::UnexpectedEofError>();
     assert_display::<witness::WitnessDecoderError>();
+    assert_display::<witness::WitnessSizeError>();
     assert_display::<witness_version::InvalidWitnessVersionError>();
     assert_display::<witness_version::ParseWitnessVersionError>();
 }
@@ -763,9 +765,12 @@ fn p_consistent_exports_transaction() {
 /// P-CONSISTENT-EXPORTS: Tests that all types can be imported from the `witness` module.
 #[test]
 fn p_consistent_exports_witness() {
-    use bitcoin_primitives::witness::error::{UnexpectedEofError as _, WitnessDecoderError as _};
+    use bitcoin_primitives::witness::error::{
+        UnexpectedEofError as _, WitnessDecoderError as _, WitnessSizeError as _,
+    };
     use bitcoin_primitives::witness::{
         Iter, UnexpectedEofError, Witness, WitnessDecoder, WitnessDecoderError, WitnessEncoder,
+        WitnessSizeError,
     };
 }
 

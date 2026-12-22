@@ -67,7 +67,7 @@ use crate::MAX_COMPACT_SIZE;
 
 #[rustfmt::skip]                // Keep public re-exports separate.
 #[doc(no_inline)]
-pub use self::error::{UnexpectedEofError, WitnessDecoderError};
+pub use self::error::{UnexpectedEofError, WitnessDecoderError, WitnessSizeError};
 
 use self::error::WitnessDecoderErrorInner;
 
@@ -261,6 +261,35 @@ impl Witness {
             "witness larger than MAX_SIZE"
         );
         self.push_slice(new_element);
+    }
+
+    /// Pushes a new element on the witness if the result stays within the size limit.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error, leaving the witness unchanged, if the serialized witness would be larger
+    /// than `0x0200_0000` bytes after the push, the largest compact size Bitcoin Core accepts.
+    ///
+    /// # Examples
+    ///
+    /// ```rust
+    /// use bitcoin_primitives::witness::Witness;
+    ///
+    /// let mut witness = Witness::new();
+    /// witness.try_push([0xab; 72])?;
+    ///
+    /// assert_eq!(witness.last(), Some([0xab; 72].as_slice()));
+    /// # Ok::<_, bitcoin_primitives::witness::WitnessSizeError>(())
+    /// ```
+    #[inline]
+    pub fn try_push<T: AsRef<[u8]>>(&mut self, new_element: T) -> Result<(), WitnessSizeError> {
+        let new_element = new_element.as_ref();
+        let size = self.size_after_push(new_element.len());
+        if size > MAX_COMPACT_SIZE {
+            return Err(WitnessSizeError { size });
+        }
+        self.push_slice(new_element);
+        Ok(())
     }
 
     /// Returns the serialized size of the witness after pushing an element of `len` bytes.
@@ -1276,6 +1305,45 @@ pub mod error {
             None
         }
     }
+
+    /// The serialized witness would be larger than the largest compact size Bitcoin Core accepts.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct WitnessSizeError {
+        /// Serialized size the witness would have had.
+        pub(super) size: usize,
+    }
+
+    impl WitnessSizeError {
+        /// Returns the serialized size the witness would have had.
+        #[inline]
+        pub fn invalid_size(&self) -> usize { self.size }
+    }
+
+    impl From<Infallible> for WitnessSizeError {
+        #[inline]
+        fn from(never: Infallible) -> Self { match never {} }
+    }
+
+    impl fmt::Display for WitnessSizeError {
+        #[inline]
+        fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+            write!(
+                f,
+                "serialized witness size of {} bytes exceeds the maximum of {}",
+                self.size,
+                crate::MAX_COMPACT_SIZE
+            )
+        }
+    }
+
+    #[cfg(feature = "std")]
+    impl std::error::Error for WitnessSizeError {
+        #[inline]
+        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+            let Self { size: _ } = self;
+            None
+        }
+    }
 }
 
 #[cfg(test)]
@@ -1796,6 +1864,19 @@ mod tests {
         let mut witness = witness_before_count_prefix_growth(MAX_COMPACT_SIZE - 259);
         assert_eq!(witness.size(), MAX_COMPACT_SIZE - 2);
         witness.push([]);
+    }
+
+    #[test]
+    #[cfg_attr(miri, ignore)]
+    fn try_push_past_max_compact_size_errors() {
+        let mut witness = Witness::from_slice(&[vec![0u8; MAX_COMPACT_SIZE - 7]]);
+        witness.try_push([]).unwrap();
+        assert_eq!(witness.size(), MAX_COMPACT_SIZE);
+        let before = witness.clone();
+
+        let err = witness.try_push([]).unwrap_err();
+        assert_eq!(err.invalid_size(), MAX_COMPACT_SIZE + 1);
+        assert_eq!(witness, before);
     }
 
     #[test]
