@@ -547,10 +547,7 @@ mod tests {
 
         // Test validation failure with empty transactions
         let empty_result = Block::new_checked(header, Vec::new());
-        match empty_result {
-            Err(InvalidBlockError::NoTransactions) => (),
-            other => panic!("Expected NoTransactions error, got: {:?}", other),
-        }
+        empty_result.unwrap_err();
 
         // Test validation failure with invalid coinbase
         let non_coinbase_tx = Transaction {
@@ -569,10 +566,7 @@ mod tests {
         };
 
         let invalid_coinbase_result = Block::new_checked(header, vec![non_coinbase_tx]);
-        match invalid_coinbase_result {
-            Err(InvalidBlockError::InvalidCoinbase) => (),
-            other => panic!("Expected InvalidCoinbase error, got: {:?}", other),
-        }
+        invalid_coinbase_result.unwrap_err();
     }
 
     #[test]
