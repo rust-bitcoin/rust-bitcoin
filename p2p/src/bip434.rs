@@ -95,22 +95,24 @@ impl encoding::Encode for FeatureId {
 
 type FeatureIdInnerDecoder = ByteVecDecoder;
 
-/// The decoder type for a [`FeatureId`].
-#[derive(Debug, Clone)]
-pub struct FeatureIdDecoder(FeatureIdInnerDecoder);
+crate::decoder_newtype! {
+    /// The decoder type for a [`FeatureId`].
+    #[derive(Debug, Clone)]
+    pub struct FeatureIdDecoder(FeatureIdInnerDecoder);
 
-impl encoding::Decoder for FeatureIdDecoder {
-    type Output = FeatureId;
-    type Error = FeatureIdDecoderError;
+    /// Constructs a default decoder for a [`FeatureId`].
+    pub fn new() -> Self { FeatureId::decoder() }
 
-    fn read_limit(&self) -> usize { self.0.read_limit() }
-
-    fn push_bytes(&mut self, bytes: &mut &[u8]) -> Result<encoding::DecoderStatus, Self::Error> {
-        self.0.push_bytes(bytes).map_err(FeatureIdDecoderError::Decoder)
+    fn map_push_bytes_err(
+        err: <FeatureIdInnerDecoder as encoding::Decoder>::Error
+    ) -> FeatureIdDecoderError {
+        FeatureIdDecoderError::Decoder(err)
     }
 
-    fn end(self) -> Result<FeatureId, FeatureIdDecoderError> {
-        let feature_id = self.0.end().map_err(FeatureIdDecoderError::Decoder)?;
+    fn end(
+        result: Result<Vec<u8>, <FeatureIdInnerDecoder as encoding::Decoder>::Error>
+    ) -> Result<FeatureId, FeatureIdDecoderError> {
+        let feature_id = result.map_err(FeatureIdDecoderError::Decoder)?;
         // BIP-0434 only recommends printable ASCII, so accept any identifier of a valid length.
         FeatureId::new(feature_id).map_err(FeatureIdDecoderError::Malformed)
     }
@@ -120,10 +122,6 @@ impl encoding::Decode for FeatureId {
     type Decoder = FeatureIdDecoder;
 
     fn decoder() -> Self::Decoder { FeatureIdDecoder(ByteVecDecoder::new_with_limit(80)) }
-}
-
-impl Default for FeatureIdDecoder {
-    fn default() -> Self { FeatureId::decoder() }
 }
 
 /// `featuredata` field of feature negotiation.
@@ -173,22 +171,24 @@ impl encoding::Encode for FeatureData {
 
 type FeatureDataInnerDecoder = ByteVecDecoder;
 
-/// The decoder type for a [`FeatureData`].
-#[derive(Debug, Clone)]
-pub struct FeatureDataDecoder(FeatureDataInnerDecoder);
+crate::decoder_newtype! {
+    /// The decoder type for a [`FeatureData`].
+    #[derive(Debug, Clone)]
+    pub struct FeatureDataDecoder(FeatureDataInnerDecoder);
 
-impl encoding::Decoder for FeatureDataDecoder {
-    type Output = FeatureData;
-    type Error = FeatureDataDecoderError;
+    /// Constructs a default decoder for [`FeatureData`].
+    pub fn new() -> Self { FeatureData::decoder() }
 
-    fn read_limit(&self) -> usize { self.0.read_limit() }
-
-    fn push_bytes(&mut self, bytes: &mut &[u8]) -> Result<encoding::DecoderStatus, Self::Error> {
-        self.0.push_bytes(bytes).map_err(FeatureDataDecoderError::Decoder)
+    fn map_push_bytes_err(
+        err: <FeatureDataInnerDecoder as encoding::Decoder>::Error
+    ) -> FeatureDataDecoderError {
+        FeatureDataDecoderError::Decoder(err)
     }
 
-    fn end(self) -> Result<FeatureData, FeatureDataDecoderError> {
-        let data = self.0.end().map_err(FeatureDataDecoderError::Decoder)?;
+    fn end(
+        result: Result<Vec<u8>, <FeatureDataInnerDecoder as encoding::Decoder>::Error>
+    ) -> Result<FeatureData, FeatureDataDecoderError> {
+        let data = result.map_err(FeatureDataDecoderError::Decoder)?;
         Ok(FeatureData { data })
     }
 }
@@ -197,10 +197,6 @@ impl encoding::Decode for FeatureData {
     type Decoder = FeatureDataDecoder;
 
     fn decoder() -> Self::Decoder { FeatureDataDecoder(ByteVecDecoder::new_with_limit(512)) }
-}
-
-impl Default for FeatureDataDecoder {
-    fn default() -> Self { FeatureData::decoder() }
 }
 
 /// A feature that may be advertised over the peer-to-peer protocol.
