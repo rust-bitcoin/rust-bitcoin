@@ -3,6 +3,7 @@
 
 use bitcoin::blockdata::witness::WitnessExt;
 use bitcoin::encoding::{decode_from_slice, encode_to_vec};
+use bitcoin::script::PushBytes;
 use bitcoin::Witness;
 use libfuzzer_sys::fuzz_target;
 
@@ -21,7 +22,9 @@ fn do_test(data: (Witness, Vec<u8>)) {
     let deserialized: Result<Witness, _> = decode_from_slice(serialized.as_slice());
     assert_eq!(deserialized.unwrap(), witness);
 
-    witness.push(element_bytes.as_slice());
+    if let Ok(element) = <&PushBytes>::try_from(element_bytes.as_slice()) {
+        witness.push(element);
+    }
 }
 
 fuzz_target!(|data: (Witness, Vec<u8>)| {
