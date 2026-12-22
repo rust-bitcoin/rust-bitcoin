@@ -184,11 +184,6 @@ impl encoding::Encode for CommandString {
     }
 }
 
-impl CommandStringDecoder {
-    /// Constructs a new [`CommandString`] decoder.
-    pub fn new() -> Self { Self(encoding::ArrayDecoder::new()) }
-}
-
 /// A v1 message header used to describe the incoming payload.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct V1MessageHeader {

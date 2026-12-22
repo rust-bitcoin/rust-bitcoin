@@ -16,7 +16,8 @@
 ///
 /// * `fn new` - a custom constructor. If provided, this macro also generates a [`Default`]
 ///   impl that calls through to `new()`. You may specify any visibility and/or make the function
-///   const. If omitted, the resulting type will not have a new function or a [`Default`] impl.
+///   const. When omitted, a struct that explicitly derives [`Default`] gets a `new()` that
+///   calls `default()` and has the same visibility as the struct.
 /// * `fn map_push_bytes_err` - a custom error mapping function to transform any error from the inner
 ///   decoder's `push_bytes` to the wrapper decoder's error type. If omitted, the macro assumes
 ///   the error type is a single value newtype that directly wraps the inner error.
@@ -93,6 +94,9 @@ macro_rules! decoder_newtype {
 
         fn end($result_name:ident: $result_ty:ty) -> Result<$output:ty, $err:ident> $end_impl:block
     ) => {
+        crate::_decoder_newtype_derive_default! {
+            [$vis $name] $(#[$($struct_attr)*])*
+        }
         crate::_decoder_newtype_internal! {
             $(#[$($struct_attr)*])*
             $vis struct $name($decoder);
@@ -130,6 +134,9 @@ macro_rules! decoder_newtype {
         fn map_push_bytes_err($err_var:ident: $inner_err:ty) -> $err_name:ident $on_err_impl:block
         fn end($result_name:ident: $result_ty:ty) -> Result<$output:ty, $err:ident> $end_impl:block
     ) => {
+        crate::_decoder_newtype_derive_default! {
+            [$vis $name] $(#[$($struct_attr)*])*
+        }
         crate::_decoder_newtype_internal! {
             $(#[$($struct_attr)*])*
             $vis struct $name($decoder);
@@ -162,6 +169,34 @@ macro_rules! decoder_newtype {
     };
 }
 pub(crate) use decoder_newtype;
+
+macro_rules! _decoder_newtype_derive_default {
+    ($decoder:tt #[derive($($derives:tt)*)] $($attrs:tt)*) => {
+        crate::_decoder_newtype_derive_default!(@find_default $decoder [$($attrs)*] $($derives)*);
+    };
+    ($decoder:tt #[$($attr:tt)*] $($attrs:tt)*) => {
+        crate::_decoder_newtype_derive_default!($decoder $($attrs)*);
+    };
+    ($decoder:tt) => {};
+
+    (@find_default [$vis:vis $name:ident] $attrs:tt Default $(, $($rest:tt)*)?) => {
+        impl $name {
+            /// Constructs a new decoder.
+            #[allow(dead_code)]
+            #[inline]
+            $vis fn new() -> Self { <Self as ::core::default::Default>::default() }
+        }
+    };
+    (@find_default $decoder:tt $attrs:tt $other:path, $($rest:tt)*) => {
+        crate::_decoder_newtype_derive_default!(@find_default $decoder $attrs $($rest)*);
+    };
+    (@find_default $decoder:tt [$($attrs:tt)*] $($last:path)?) => {
+        crate::_decoder_newtype_derive_default!($decoder $($attrs)*);
+    };
+}
+// Some crates supply custom constructors for every decoder.
+#[allow(unused_imports)]
+pub(crate) use _decoder_newtype_derive_default;
 
 // Due to macro ambiguity, the new needs to go at the end.
 macro_rules! _decoder_newtype_internal {
