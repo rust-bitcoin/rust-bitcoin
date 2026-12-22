@@ -1057,7 +1057,25 @@ impl OutPoint {
 impl fmt::Display for OutPoint {
     #[inline]
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        write!(f, "{}:{}", self.txid, self.vout)
+        use core::fmt::Write as _;
+
+        use internals::array_vec::ArrayVec;
+
+        // The longest outpoint is 64 hex digits, a colon, and 10 decimal digits.
+        struct OutPointText(ArrayVec<u8, 75>);
+
+        impl fmt::Write for OutPointText {
+            fn write_str(&mut self, s: &str) -> fmt::Result {
+                self.0.extend_from_slice(s.as_bytes());
+                Ok(())
+            }
+        }
+
+        let mut text = OutPointText(ArrayVec::new());
+        write!(text, "{}:{}", self.txid, self.vout)?;
+        let display_str = core::str::from_utf8(text.0.as_slice())
+            .expect("buffer only filled with UTF8 string bytes");
+        f.pad(display_str)
     }
 }
 
@@ -2178,6 +2196,9 @@ mod tests {
 
         let display = "0000000000000000000000000000000000000000000000000000000000000000:4294967295";
         assert_eq!(display, format!("{}", outpoint));
+        assert_eq!(format!("{outpoint:*>8.4}"), "****0000");
+        assert_eq!(format!("{outpoint:*>77}"), format!("**{display}"));
+        assert_eq!(format!("{outpoint:.66}"), &display[..66]);
 
         let pretty_debug = "OutPoint {
     txid: Txid(

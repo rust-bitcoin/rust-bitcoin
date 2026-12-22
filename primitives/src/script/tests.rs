@@ -655,6 +655,17 @@ fn script_buf_display() {
 }
 
 #[test]
+fn script_display_padding_and_precision() {
+    let script = ScriptBuf::from(vec![0x51, 0x52]);
+    let builder = Builder::<ScriptSigTag>::from(vec![0x51, 0x52]);
+
+    assert_eq!(format!("{:*>8.6}", script.as_script()), "**OP_1 O");
+    assert_eq!(format!("{script:*<8.3}"), "OP_*****");
+    assert_eq!(format!("{builder:*^8.5}"), "*OP_1 **");
+    assert_eq!(format!("{:*^3}", ScriptBuf::new()), "***");
+}
+
+#[test]
 fn script_pubkey_buf_display_and_debug() {
     let script_buf = ScriptPubKeyBuf::from(vec![0x00, 0xa1, 0xb2]);
 
