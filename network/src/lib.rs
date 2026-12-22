@@ -18,6 +18,17 @@
 //! directly.
 //!
 //! See [issue #2225](https://github.com/rust-bitcoin/rust-bitcoin/issues/2225) for more discussion.
+//!
+//! # Serde
+//!
+//! These types do not appear in the Bitcoin P2P protocol wire format and
+//! therefore have no consensus encoding. As a result, the implementations use
+//! the string representation for both human-readable formats (e.g. JSON) and
+//! binary formats. The string form is self-describing and unambiguous in all
+//! contexts.
+//!
+//! For serialization using Bitcoin Core's `-chain` argument format see the
+//! [`as_core_arg`] module.
 
 #![no_std]
 #![cfg_attr(docsrs, feature(doc_cfg, cfg_version))]
