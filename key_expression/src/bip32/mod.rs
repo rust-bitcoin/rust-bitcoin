@@ -717,6 +717,9 @@ impl Iterator for RelativeDerivationPathIterator<'_> {
 
 #[cfg(feature = "alloc")]
 impl RelativeDerivationPath {
+    /// Constructs a new, empty [`RelativeDerivationPath`] (i.e., the master path).
+    pub fn new() -> Self { Self(Vec::new()) }
+
     /// Returns length of the derivation path
     pub fn len(&self) -> usize { self.0.len() }
 
