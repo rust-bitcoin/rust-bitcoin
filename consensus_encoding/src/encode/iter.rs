@@ -178,3 +178,26 @@ where
         }
     }
 }
+
+#[cfg(test)]
+#[cfg(feature = "alloc")]
+mod tests {
+    use alloc::format;
+
+    use super::*;
+    use crate::ArrayEncoder;
+
+    #[test]
+    fn encoders_debug_nonempty() {
+        struct Item;
+
+        impl Encode for Item {
+            type Encoder<'e> = ArrayEncoder<1>;
+
+            fn encoder(&self) -> Self::Encoder<'_> { ArrayEncoder::without_length_prefix([42]) }
+        }
+
+        let encoders = Encoders::new(&[Item]);
+        assert!(!format!("{encoders:?}").is_empty());
+    }
+}

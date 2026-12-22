@@ -492,17 +492,7 @@ impl Default for FormatOptions {
     }
 }
 
-fn dec_width(mut num: u64) -> usize {
-    let mut width = 1;
-    loop {
-        num /= 10;
-        if num == 0 {
-            break;
-        }
-        width += 1;
-    }
-    width
-}
+fn dec_width(num: u64) -> usize { num.checked_ilog10().unwrap_or(0) as usize + 1 }
 
 fn repeat_char(f: &mut fmt::Formatter, c: char, count: usize) -> fmt::Result {
     for _ in 0..count {
