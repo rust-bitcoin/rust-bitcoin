@@ -1648,6 +1648,21 @@ mod tests {
 
     #[test]
     #[cfg(feature = "serde")]
+    fn serde_rejects_witness_over_limit_due_to_prefix_overhead() {
+        // Payload is within `MAX_WITNESS_SIZE` but the count and length prefixes push the
+        // serialized size over it.
+        let elements = vec![vec![0u8; MAX_WITNESS_SIZE - 6], vec![]];
+        let ser = bincode::serialize(&elements).unwrap();
+        assert!(bincode::deserialize::<Witness>(&ser).is_err());
+
+        let elements = vec![vec![0u8; MAX_WITNESS_SIZE - 7], vec![]];
+        let ser = bincode::serialize(&elements).unwrap();
+        let witness = bincode::deserialize::<Witness>(&ser).unwrap();
+        assert_eq!(witness.size(), MAX_WITNESS_SIZE);
+    }
+
+    #[test]
+    #[cfg(feature = "serde")]
     fn serde_bincode_roundtrips() {
         let original = arbitrary_witness();
         let ser = bincode::serialize(&original).unwrap();
