@@ -893,11 +893,15 @@ impl<'de> serde::Deserialize<'de> for Witness {
         } else {
             serde::Deserialize::deserialize(deserializer)
         }?;
-        let total_length = vec.iter().fold(0usize, |total, elem| total.saturating_add(elem.len()));
-        if total_length > 4_000_000 {
+        let size = vec.iter().fold(CompactSizeEncoder::encoded_size(vec.len()), |total, elem| {
+            total
+                .saturating_add(CompactSizeEncoder::encoded_size(elem.len()))
+                .saturating_add(elem.len())
+        });
+        if size > MAX_WITNESS_SIZE {
             Err(serde::de::Error::invalid_length(
-                total_length,
-                &"a sequence of witness elements less than u32::MAX bytes in total length",
+                size,
+                &"a witness no larger than 4,000,000 bytes when serialized",
             ))
         } else {
             Ok(Self::from_slice(&vec))
