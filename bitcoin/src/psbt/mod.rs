@@ -1404,7 +1404,117 @@ mod tests {
                 }),
                 ..Default::default()
             }],
-            outputs: vec![],
+            outputs: vec![Output::default()],
+        }
+    }
+
+    #[cfg(any(feature = "rand", feature = "rand-std"))]
+    mod sign_with_rng {
+        use secp256k1::rand::{CryptoRng, Error, RngCore};
+
+        use super::*;
+        use crate::taproot::TapNodeHash;
+
+        // Returns distinct 32-byte blocks until the supply is exhausted.
+        struct TestRng(u8);
+
+        impl CryptoRng for TestRng {}
+
+        impl RngCore for TestRng {
+            fn next_u32(&mut self) -> u32 { unreachable!() }
+            fn next_u64(&mut self) -> u64 { unreachable!() }
+            fn fill_bytes(&mut self, _: &mut [u8]) { unreachable!() }
+
+            fn try_fill_bytes(&mut self, dest: &mut [u8]) -> Result<(), Error> {
+                assert_eq!(dest.len(), 32);
+                if self.0 == 0 {
+                    return Err(core::num::NonZeroU32::new(Error::CUSTOM_START).unwrap().into());
+                }
+                dest.fill(self.0);
+                self.0 -= 1;
+                Ok(())
+            }
+        }
+
+        #[test]
+        fn taproot_key_and_script_paths() {
+            let secp = Secp256k1::new();
+            let sk = PrivateKey::from_slice(&[1; 32], NetworkKind::Main).unwrap();
+            let keypair = Keypair::from_secret_key(&secp, &sk.inner);
+            let internal = keypair.x_only_public_key().0;
+            let mut keys = BTreeMap::new();
+            keys.insert(internal, sk);
+
+            let mut psbt = psbt_with_values(10, 9);
+            let input = &mut psbt.inputs[0];
+            input.witness_utxo.as_mut().unwrap().script_pubkey =
+                ScriptBuf::new_p2tr(&secp, internal, None);
+            input.tap_internal_key = Some(internal);
+            input.tap_key_origins.insert(internal, (vec![], Default::default()));
+
+            let leaves = [TapLeafHash::hash(&[1]), TapLeafHash::hash(&[2])];
+            let root = TapNodeHash::from_node_hashes(leaves[0].into(), leaves[1].into());
+            let mut script_input = input.clone();
+            script_input.witness_utxo.as_mut().unwrap().script_pubkey =
+                ScriptBuf::new_p2tr(&secp, internal, Some(root));
+            script_input.tap_merkle_root = Some(root);
+            script_input.tap_key_origins.insert(internal, (leaves.to_vec(), Default::default()));
+            psbt.inputs.push(script_input);
+            psbt.inputs.push(psbt.inputs[0].clone());
+            for vout in 1..=2 {
+                let mut txin = psbt.unsigned_tx.input[0].clone();
+                txin.previous_output.vout = vout;
+                psbt.unsigned_tx.input.push(txin);
+            }
+
+            // Failure on the second leaf must leave this input and the next one untouched.
+            let unsigned = psbt.clone();
+            let (used, errors) = psbt.sign_with_rng(&keys, &secp, &mut TestRng(2)).unwrap_err();
+            assert_eq!(used.len(), 1);
+            assert_eq!(used[&0], SigningKeys::Schnorr(vec![internal]));
+            assert_eq!(errors.len(), 1);
+            assert_eq!(errors[&1], SignError::RandomnessUnavailable);
+            assert_eq!(psbt.inputs[1..], unsigned.inputs[1..]);
+
+            let mut cache = SighashCache::new(&psbt.unsigned_tx);
+            let (msg, _) = psbt.sighash_taproot(0, &mut cache, None).unwrap();
+            let tweaked = keypair.tap_tweak(&secp, None).to_keypair();
+            let expected = secp.sign_schnorr_with_aux_rand(&msg, &tweaked, &[2; 32]);
+            assert_eq!(psbt.inputs[0].tap_key_sig.unwrap().signature, expected);
+
+            // Retry the two leaves and the last key-path input, skipping the first input.
+            psbt.sign_with_rng(&keys, &secp, &mut TestRng(3)).unwrap();
+            assert_eq!(psbt.inputs[0].tap_key_sig.unwrap().signature, expected);
+            assert!(psbt.inputs[2].tap_key_sig.is_some());
+            for (leaf, byte) in [(leaves[0], 3), (leaves[1], 2)] {
+                let mut cache = SighashCache::new(&psbt.unsigned_tx);
+                let (msg, _) = psbt.sighash_taproot(1, &mut cache, Some(leaf)).unwrap();
+                let expected = secp.sign_schnorr_with_aux_rand(&msg, &keypair, &[byte; 32]);
+                assert_eq!(psbt.inputs[1].tap_script_sigs[&(internal, leaf)].signature, expected);
+            }
+            let signed = psbt.clone();
+            psbt.sign_with_rng(&keys, &secp, &mut TestRng(0)).unwrap();
+            assert_eq!(psbt, signed);
+        }
+
+        #[test]
+        fn ecdsa_does_not_use_rng() {
+            let secp = Secp256k1::new();
+            let sk = PrivateKey::from_slice(&[1; 32], NetworkKind::Main).unwrap();
+            let pk = sk.public_key(&secp);
+            let mut keys = BTreeMap::new();
+            keys.insert(pk, sk);
+            let mut psbt = psbt_with_values(10, 9);
+            let input = &mut psbt.inputs[0];
+            input.witness_utxo.as_mut().unwrap().script_pubkey =
+                ScriptBuf::new_p2wpkh(&pk.wpubkey_hash().unwrap());
+            input.bip32_derivation.insert(pk.inner, Default::default());
+
+            let mut expected = psbt.clone();
+            expected.sign(&keys, &secp).unwrap();
+            psbt.sign_with_rng(&keys, &secp, &mut TestRng(0)).unwrap();
+            assert_eq!(psbt.inputs[0].partial_sigs.len(), 1);
+            assert_eq!(psbt, expected);
         }
     }
 
