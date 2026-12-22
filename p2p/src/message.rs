@@ -1307,6 +1307,11 @@ pub struct V1NetworkMessageDecoder {
     state: V1NetworkMessageDecoderState,
 }
 
+impl V1NetworkMessageDecoder {
+    /// Creates a new [`V1NetworkMessage`] decoder.
+    pub fn new() -> Self { Self::default() }
+}
+
 impl encoding::Decoder for V1NetworkMessageDecoder {
     type Output = V1NetworkMessage;
     type Error = V1NetworkMessageDecoderError;
@@ -1682,6 +1687,9 @@ pub struct V2NetworkMessageDecoder {
 }
 
 impl V2NetworkMessageDecoder {
+    /// Creates a new [`V2NetworkMessage`] decoder.
+    pub fn new() -> Self { Self::default() }
+
     /// Creates a payload decoder from a short ID (1-28).
     fn payload_decoder_from_short_id(
         short_id: u8,
