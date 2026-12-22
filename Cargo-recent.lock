@@ -232,7 +232,7 @@ dependencies = [
 
 [[package]]
 name = "bitcoin-network-kind"
-version = "1.0.0"
+version = "2.0.0"
 dependencies = [
  "arbitrary",
  "bitcoin-internals 0.8.3",

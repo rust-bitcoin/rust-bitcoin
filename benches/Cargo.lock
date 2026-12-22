@@ -168,7 +168,7 @@ dependencies = [
 
 [[package]]
 name = "bitcoin-network-kind"
-version = "1.0.0"
+version = "2.0.0"
 dependencies = [
  "bitcoin-internals",
  "serde",
