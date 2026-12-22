@@ -33,8 +33,6 @@ exclude_re = [
 
     # primitives
     "primitives/.* <impl PushBytesErrorReport for core::convert::Infallible>::input_len", # Uninhabited type, cannot be called
-    "primitives/.* Script<T>::to_hex", # Deprecated
-    "primitives/.* ScriptBuf<T>::to_hex", # Deprecated
 
     # consensus_encoding - most of these are for mutations in the logic used to determine when to stop encoding or decoding.
     "consensus_encoding/.* <impl Decoder for .*>::push_bytes", # Mutations cause an infinite loop
