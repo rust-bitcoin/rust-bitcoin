@@ -15,7 +15,7 @@ type BorrowedControlBlock<'a> = ControlBlock<&'a TaprootMerkleBranch, &'a Serial
 #[doc(inline)]
 pub use primitives::witness::{error, Iter, Witness, WitnessDecoder, WitnessEncoder};
 #[doc(no_inline)]
-pub use primitives::witness::{UnexpectedEofError, WitnessDecoderError};
+pub use primitives::witness::{UnexpectedEofError, WitnessDecoderError, WitnessSizeError};
 
 internal_macros::define_extension_trait! {
     /// Extension functionality for the [`Witness`] type.
