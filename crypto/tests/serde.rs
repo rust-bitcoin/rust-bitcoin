@@ -2,6 +2,7 @@
 
 #![cfg(feature = "serde")]
 
+use bincode::serialize;
 #[cfg(feature = "hex")]
 use bitcoin_crypto::hex;
 #[cfg(feature = "alloc")]
@@ -170,4 +171,57 @@ fn signatures_reject_invalid_hex() {
         let d = StrDeserializer::<Error>::new(hex);
         assert_eq!(ecdsa::Signature::deserialize(d).unwrap_err().to_string(), error);
     }
+}
+
+#[test]
+fn serde_regression_ecdsa_sig() {
+    let s = include_str!("data/serde/ecdsa_sig_hex");
+    let sig = ecdsa::Signature {
+        signature: s.trim().parse::<secp256k1::ecdsa::Signature>().unwrap(),
+        sighash_type: EcdsaSighashType::All,
+    };
+
+    let got = serialize(&sig).unwrap();
+    let want = include_bytes!("data/serde/ecdsa_sig_bincode") as &[_];
+    assert_eq!(got, want);
+    assert_eq!(bincode::deserialize::<ecdsa::Signature>(want).unwrap(), sig);
+}
+
+#[test]
+#[cfg(feature = "alloc")]
+fn serde_regression_private_key() {
+    let sk = WifKey::from_wif("cVt4o7BGAig1UXywgGSmARhxMdzP5qvQsxKkSsc1XEkw3tDTQFpy").unwrap();
+
+    let got = serialize(&sk).unwrap();
+    let want = include_bytes!("data/serde/private_key_bincode") as &[_];
+    assert_eq!(got, want);
+}
+
+#[test]
+#[cfg(feature = "hex")]
+fn serde_regression_public_key() {
+    let s = include_str!("data/serde/public_key_hex");
+    let pk = s.trim().parse::<LegacyPublicKey>().unwrap();
+
+    let got = serialize(&pk).unwrap();
+    let want = include_bytes!("data/serde/public_key_bincode") as &[_];
+    assert_eq!(got, want);
+}
+
+#[test]
+fn serde_regression_taproot_sig() {
+    let s = include_str!("data/serde/taproot_sig_hex");
+    let sig = taproot::Signature {
+        signature: s.trim().parse::<secp256k1::schnorr::Signature>().unwrap(),
+        sighash_type: TapSighashType::All,
+    };
+
+    let got = serialize(&sig).unwrap();
+    let want = include_bytes!("data/serde/taproot_sig_bincode") as &[_];
+    assert_eq!(got, want);
+    assert_eq!(bincode::deserialize::<taproot::Signature>(want).unwrap(), sig);
+
+    let json = format!("\"{}01\"", s.trim());
+    assert_eq!(serde_json::from_str::<taproot::Signature>(&json).unwrap(), sig);
+    assert_eq!(serde_json::to_string(&sig).unwrap(), json.to_ascii_lowercase());
 }

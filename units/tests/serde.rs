@@ -892,6 +892,43 @@ fn serde_as_locktime_from_time() {
     assert_eq!(t, serde_json::from_value(value).unwrap());
 }
 
+#[test]
+fn serde_regression_absolute_lock_time_height() {
+    let t = AbsoluteLockTime::from_height(741_521).expect("valid height");
+
+    let got = serialize(&t).unwrap();
+    let want = include_bytes!("data/absolute_lock_time_blocks_bincode") as &[_];
+    assert_eq!(got, want);
+}
+
+#[test]
+fn serde_regression_absolute_lock_time_time() {
+    let seconds: u32 = 1_653_195_600; // May 22nd, 5am UTC.
+    let t = AbsoluteLockTime::from_mtp(seconds).expect("valid time");
+
+    let got = serialize(&t).unwrap();
+    let want = include_bytes!("data/absolute_lock_time_seconds_bincode") as &[_];
+    assert_eq!(got, want);
+}
+
+#[test]
+fn serde_regression_relative_lock_time_height() {
+    let t = RelativeLockTime::from(NumberOfBlocks::from_count(0xCAFE));
+
+    let got = serialize(&t).unwrap();
+    let want = include_bytes!("data/relative_lock_time_blocks_bincode") as &[_];
+    assert_eq!(got, want);
+}
+
+#[test]
+fn serde_regression_relative_lock_time_time() {
+    let t = RelativeLockTime::from(NumberOf512Seconds::from_512_second_intervals(0xFACE_u16));
+
+    let got = serialize(&t).unwrap();
+    let want = include_bytes!("data/relative_lock_time_seconds_bincode") as &[_];
+    assert_eq!(got, want);
+}
+
 #[track_caller]
 fn check_json_round_trip<T>(value: &T, json: &str)
 where
