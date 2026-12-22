@@ -113,7 +113,7 @@ impl Engines {
             d: sha1::HashEngine::new(),
             e: sha256::HashEngine::new(),
             f: sha256d::HashEngine::new(),
-            g: sha256t::Hash::<Tag>::engine(),
+            g: sha256t::HashEngine::<Tag>::new(),
             h: sha384::HashEngine::new(),
             i: sha512::HashEngine::new(),
             j: sha512_256::HashEngine::new(),

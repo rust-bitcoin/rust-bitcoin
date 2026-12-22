@@ -132,11 +132,16 @@ crate::internal_macros::hash_trait_impls!(256, false, T: Tag);
 #[derive(Debug)]
 pub struct HashEngine<T>(sha256::HashEngine, PhantomData<T>);
 
-impl<T: Tag> Default for HashEngine<T> {
-    fn default() -> Self {
+impl<T: Tag> HashEngine<T> {
+    /// Constructs a new `SHA256t` hash engine.
+    pub fn new() -> Self {
         let tagged = T::MIDSTATE.to_engine();
         Self(tagged, PhantomData)
     }
+}
+
+impl<T: Tag> Default for HashEngine<T> {
+    fn default() -> Self { Self::new() }
 }
 
 impl<T: Tag> Clone for HashEngine<T> {
