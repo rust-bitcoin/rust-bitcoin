@@ -16,7 +16,7 @@
 //!
 //! - Constructing addresses: [`Address::p2pkh`], [`Address::p2sh_from_hash`], [`Address::p2wpkh`],
 //!   [`Address::p2wsh_from_hash`], [`Address::p2tr`], [`Address::p2tr_tweaked`], [`Address::p2a`],
-//!   and [`Address::from_witness_program`].
+//!   [`Address::p2shwpkh`], [`Address::p2shwsh`], and [`Address::from_witness_program`].
 //! - Parsing legacy (base58) addresses with [`Address::from_base58_str`].
 //! - Formatting addresses using `Display` and `Debug`. Both legacy and SegWit addresses can be
 //!   displayed.
@@ -27,8 +27,7 @@
 //!
 //! - Parsing bech32 (SegWit) addresses i.e., `Address::from_bech32_str`. Importantly, this also
 //!   means `FromStr`/`str::parse` and `serde` deserialization require `alloc`.
-//! - Anything that builds a script e.g., `Address::script_pubkey`, `Address::p2shwpkh`,
-//!   `Address::p2shwsh`, and `ScriptPubKeyBufExt`.
+//! - Building an owned script with `Address::script_pubkey` or `ScriptPubKeyBufExt`.
 //!
 //! # Examples
 //!
@@ -794,11 +793,12 @@ impl Address {
     ///
     /// This is a SegWit address type that looks familiar (as p2sh) to legacy clients.
     #[allow(clippy::missing_panics_doc)] // script cannot cause hash failure due to size
-    #[cfg(feature = "alloc")]
     pub fn p2shwpkh(pk: FullPublicKey, params: impl Into<AddressParams>) -> Self {
-        let builder =
-            ScriptPubKey::builder().push_opcode(OP_PUSHBYTES_0).push_slice(pk.wpubkey_hash());
-        let script_hash = builder.as_script().script_hash().expect("script is less than 520 bytes");
+        let mut redeem = [0; 22];
+        redeem[1] = 20;
+        redeem[2..].copy_from_slice(pk.wpubkey_hash().as_byte_array());
+        let script_hash =
+            RedeemScript::from_bytes(&redeem).script_hash().expect("script is less than 520 bytes");
         Self::p2sh_from_hash(script_hash, params)
     }
 
@@ -830,14 +830,16 @@ impl Address {
     ///
     /// Returns an error if the script exceeds 10,000 bytes.
     #[allow(clippy::missing_panics_doc)] // script cannot cause hash failure due to size
-    #[cfg(feature = "alloc")]
     pub fn p2shwsh(
         witness_script: &WitnessScript,
         params: impl Into<AddressParams>,
     ) -> Result<Self, WitnessScriptSizeError> {
         let hash = witness_script.wscript_hash()?;
-        let builder = ScriptPubKey::builder().push_opcode(OP_PUSHBYTES_0).push_slice(hash);
-        let script_hash = builder.as_script().script_hash().expect("script is less than 520 bytes");
+        let mut redeem = [0; 34];
+        redeem[1] = 32;
+        redeem[2..].copy_from_slice(hash.as_byte_array());
+        let script_hash =
+            RedeemScript::from_bytes(&redeem).script_hash().expect("script is less than 520 bytes");
         Ok(Self::p2sh_from_hash(script_hash, params))
     }
 
