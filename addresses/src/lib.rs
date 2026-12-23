@@ -16,8 +16,9 @@
 //!
 //! - Constructing addresses: [`Address::p2pkh`], [`Address::p2sh_from_hash`], [`Address::p2wpkh`],
 //!   [`Address::p2wsh_from_hash`], [`Address::p2tr`], [`Address::p2tr_tweaked`], [`Address::p2a`],
-//!   and [`Address::from_witness_program`].
-//! - Parsing legacy (base58) addresses with [`Address::from_base58_str`].
+//!   [`Address::p2shwpkh`], [`Address::p2shwsh`], and [`Address::from_witness_program`].
+//! - Parsing legacy and SegWit addresses with [`Address::from_base58_str`],
+//!   [`Address::from_bech32_str`], or [`str::parse`].
 //! - Formatting addresses using `Display` and `Debug`. Both legacy and SegWit addresses can be
 //!   displayed.
 //! - Inspecting addresses e.g., [`Address::address_type`], [`Address::to_address_data`],
@@ -25,10 +26,7 @@
 //!
 //! Requires `alloc`:
 //!
-//! - Parsing bech32 (SegWit) addresses i.e., `Address::from_bech32_str`. Importantly, this also
-//!   means `FromStr`/`str::parse` and `serde` deserialization require `alloc`.
-//! - Anything that builds a script e.g., `Address::script_pubkey`, `Address::p2sh`,
-//!   `Address::p2wsh`, `Address::p2shwpkh`, `Address::p2shwsh`, and `ScriptPubKeyBufExt`.
+//! - Building an owned script with `Address::script_pubkey` or `ScriptPubKeyBufExt`.
 //!
 //! # Examples
 //!
@@ -55,7 +53,6 @@
 //!
 //! ```rust
 //! # #[cfg(feature = "serde")]
-//! # #[cfg(feature = "alloc")]
 //! # {
 //! # use serde::{self, Deserialize, Serialize};
 //! use bitcoin_addresses::{Address, NetworkValidation, NetworkValidationUnchecked};
@@ -100,15 +97,9 @@ pub mod witness_program;
 #[rustfmt::skip]                // Keep public re-exports separate.
 #[doc(no_inline)]
 pub use self::error::{
-    Base58Error, FromScriptError, InvalidLegacyPrefixError,
-    LegacyAddressTooLongError, UnknownAddressTypeError, UnknownHrpError
-};
-#[cfg(feature = "alloc")]
-#[rustfmt::skip]                // Keep public re-exports separate.
-#[doc(no_inline)]
-pub use self::error::{
-    Bech32Error, NetworkValidationError,
-    ParseError, ParseBech32Error,
+    Base58Error, Bech32Error, FromScriptError, InvalidLegacyPrefixError,
+    LegacyAddressTooLongError, NetworkValidationError, ParseError, ParseBech32Error,
+    UnknownAddressTypeError, UnknownHrpError,
 };
 
 #[cfg(feature = "alloc")]
@@ -119,6 +110,7 @@ use core::fmt;
 use core::marker::PhantomData;
 use core::str::FromStr;
 
+use bech32::primitives::decode::SegwitHrpstring;
 use bech32::{Fe32, Hrp};
 use crypto::key::{
     FullPublicKey, LegacyPublicKey, PubkeyHash, TweakedPublicKey, UntweakedPublicKey,
@@ -130,22 +122,16 @@ use network::NetworkKind;
 #[cfg(feature = "alloc")]
 use primitives::opcodes::all::{OP_CHECKSIG, OP_DUP, OP_EQUALVERIFY, OP_HASH160};
 #[cfg(feature = "alloc")]
-use primitives::opcodes::Opcode;
-#[cfg(feature = "alloc")]
+use primitives::script::{Builder, PushBytes, ScriptBuf, ScriptPubKeyBuf};
 use primitives::script::{
-    Builder, PushBytes, RedeemScriptError, Script, ScriptBuf, ScriptHashableTag, ScriptPubKey,
-    ScriptPubKeyBuf, WitnessScript, WitnessScriptSizeError,
+    RedeemScript, RedeemScriptError, Script, ScriptHash, ScriptHashableTag, ScriptPubKey,
+    WScriptHash, WitnessScript, WitnessScriptSizeError,
 };
-use primitives::script::{ScriptHash, WScriptHash};
-#[cfg(feature = "alloc")]
 use primitives::witness_version::WitnessVersion;
 use taproot_primitives::TapNodeHash;
 #[cfg(feature = "alloc")]
 use taproot_primitives::TapTweak as _;
 use witness_program::WitnessProgram;
-
-#[cfg(feature = "alloc")]
-const OP_PUSHBYTES_0: Opcode = Opcode::from_u8(0x00);
 
 /// Bitcoin Mainnet pubkey address prefix.
 pub const PUBKEY_ADDRESS_PREFIX_MAIN: u8 = 0; // 0x00
@@ -413,7 +399,6 @@ pub enum KnownHrp {
 
 impl KnownHrp {
     /// Constructs a new [`KnownHrp`] from a [`bech32::Hrp`].
-    #[cfg(feature = "alloc")]
     fn from_hrp(hrp: Hrp) -> Result<Self, UnknownHrpError> {
         if hrp == bech32::hrp::BC {
             Ok(Self::Mainnet)
@@ -623,7 +608,6 @@ impl<N: NetworkValidation> fmt::Display for DisplayUnchecked<'_, N> {
     }
 }
 
-#[cfg(feature = "alloc")]
 #[cfg(feature = "serde")]
 impl<'de, U: NetworkValidationUnchecked> serde::Deserialize<'de> for Address<U> {
     fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
@@ -760,7 +744,6 @@ impl Address {
     ///
     /// Returns an error if the script exceeds 520 bytes or is a SegWit version 1+ witness program.
     #[inline]
-    #[cfg(feature = "alloc")]
     pub fn p2sh<T: ScriptHashableTag>(
         redeem_script: &Script<T>,
         params: impl Into<AddressParams>,
@@ -795,11 +778,12 @@ impl Address {
     ///
     /// This is a SegWit address type that looks familiar (as p2sh) to legacy clients.
     #[allow(clippy::missing_panics_doc)] // script cannot cause hash failure due to size
-    #[cfg(feature = "alloc")]
     pub fn p2shwpkh(pk: FullPublicKey, params: impl Into<AddressParams>) -> Self {
-        let builder =
-            ScriptPubKey::builder().push_opcode(OP_PUSHBYTES_0).push_slice(pk.wpubkey_hash());
-        let script_hash = builder.as_script().script_hash().expect("script is less than 520 bytes");
+        let mut redeem = [0; 22];
+        redeem[1] = 20;
+        redeem[2..].copy_from_slice(pk.wpubkey_hash().as_byte_array());
+        let script_hash =
+            RedeemScript::from_bytes(&redeem).script_hash().expect("script is less than 520 bytes");
         Self::p2sh_from_hash(script_hash, params)
     }
 
@@ -808,7 +792,6 @@ impl Address {
     /// # Errors
     ///
     /// Returns an error if the script exceeds 10,000 bytes.
-    #[cfg(feature = "alloc")]
     pub fn p2wsh(
         witness_script: &WitnessScript,
         params: impl Into<AddressParams>,
@@ -832,14 +815,16 @@ impl Address {
     ///
     /// Returns an error if the script exceeds 10,000 bytes.
     #[allow(clippy::missing_panics_doc)] // script cannot cause hash failure due to size
-    #[cfg(feature = "alloc")]
     pub fn p2shwsh(
         witness_script: &WitnessScript,
         params: impl Into<AddressParams>,
     ) -> Result<Self, WitnessScriptSizeError> {
         let hash = witness_script.wscript_hash()?;
-        let builder = ScriptPubKey::builder().push_opcode(OP_PUSHBYTES_0).push_slice(hash);
-        let script_hash = builder.as_script().script_hash().expect("script is less than 520 bytes");
+        let mut redeem = [0; 34];
+        redeem[1] = 32;
+        redeem[2..].copy_from_slice(hash.as_byte_array());
+        let script_hash =
+            RedeemScript::from_bytes(&redeem).script_hash().expect("script is less than 520 bytes");
         Ok(Self::p2sh_from_hash(script_hash, params))
     }
 
@@ -954,7 +939,6 @@ impl Address {
     ///   SegWit program.
     /// - [`FromScriptError::WitnessProgram`] if the given script has a valid SegWit version, but
     ///   is not a valid witness program. See [`WitnessProgram::new`] for more details.
-    #[cfg(feature = "alloc")]
     #[allow(clippy::missing_panics_doc)] // Slices have known lengths before array casts
     pub fn from_script(
         script: &ScriptPubKey,
@@ -1049,7 +1033,6 @@ impl Address {
 
     /// Returns `true` if the address creates a particular script
     /// This function doesn't make any allocations.
-    #[cfg(feature = "alloc")]
     pub fn matches_script_pubkey(&self, script: &ScriptPubKey) -> bool {
         use AddressInner::{P2pkh, P2sh, Segwit};
 
@@ -1096,8 +1079,6 @@ impl Address<NetworkUnchecked> {
     /// network a simple comparison is not enough anymore. Instead this function can be used.
     ///
     /// ```rust
-    /// # #[cfg(feature = "alloc")] {
-    /// use network::{TestnetVersion};
     /// use bitcoin_addresses::{Address, AddressParams, NetworkUnchecked};
     ///
     /// let address: Address<NetworkUnchecked> = "2N83imGV3gPwBzKJQvWJ7cRUY2SpUyU6A5e".parse().unwrap();
@@ -1110,7 +1091,6 @@ impl Address<NetworkUnchecked> {
     /// let address: Address<NetworkUnchecked> = "32iVBEu4dxkUQk9dJbZUiBiQdmypcEyJRf".parse().unwrap();
     /// assert!(address.is_valid_for_network(AddressParams::MAINNET));
     /// assert_eq!(address.is_valid_for_network(AddressParams::TESTNET4), false);
-    /// # }
     /// ```
     pub fn is_valid_for_network(&self, params: impl Into<AddressParams>) -> bool {
         let params = params.into();
@@ -1163,7 +1143,6 @@ impl Address<NetworkUnchecked> {
     /// let _ = parse_and_validate_address_show_types(params).unwrap();
     /// ```
     #[inline]
-    #[cfg(feature = "alloc")]
     pub fn require_network(
         self,
         required: impl Into<AddressParams>,
@@ -1196,17 +1175,21 @@ impl Address<NetworkUnchecked> {
     /// - [`Bech32Error::UnknownHrp`] if the human-readable part is not one of the known Bitcoin
     ///   HRPs (`bc`, `tb`, or `bcrt`).
     #[allow(clippy::missing_panics_doc)]
-    #[cfg(feature = "alloc")]
     pub fn from_bech32_str(s: &str) -> Result<Self, Bech32Error> {
-        let (hrp, witness_version, data) = bech32::segwit::decode(s)
-            .map_err(ParseBech32Error)
-            .map_err(Bech32Error::ParseBech32)?;
-        let version = WitnessVersion::try_from(witness_version.to_u8())
+        let parsed =
+            SegwitHrpstring::new(s).map_err(ParseBech32Error).map_err(Bech32Error::ParseBech32)?;
+        let version = WitnessVersion::try_from(parsed.witness_version().to_u8())
             .map_err(Bech32Error::WitnessVersion)?;
-        let program = WitnessProgram::new(version, &data)
+        let mut data = [0; witness_program::MAX_SIZE];
+        let program_bytes = parsed.byte_iter();
+        let data = &mut data[..program_bytes.len()];
+        for (output, byte) in data.iter_mut().zip(program_bytes) {
+            *output = byte;
+        }
+        let program = WitnessProgram::new(version, data)
             .expect("bech32 guarantees valid program length for witness");
 
-        let hrp = KnownHrp::from_hrp(hrp).map_err(Bech32Error::UnknownHrp)?;
+        let hrp = KnownHrp::from_hrp(parsed.hrp()).map_err(Bech32Error::UnknownHrp)?;
         let inner = AddressInner::Segwit { program, hrp };
         Ok(Self::from_inner(inner))
     }
@@ -1296,12 +1279,13 @@ impl<V: NetworkValidation> fmt::Debug for Address<V> {
 ///
 /// - [`UnknownHrpError`] if the address does not begin with one of the above SegWit or
 ///   legacy prefixes.
-#[cfg(feature = "alloc")]
 impl<U: NetworkValidationUnchecked> FromStr for Address<U> {
     type Err = ParseError;
 
     fn from_str(s: &str) -> Result<Self, ParseError> {
-        if ["bc1", "bcrt1", "tb1"].iter().any(|&prefix| s.to_lowercase().starts_with(prefix)) {
+        if ["bc1", "bcrt1", "tb1"].iter().any(|&prefix| {
+            s.get(..prefix.len()).is_some_and(|head| head.eq_ignore_ascii_case(prefix))
+        }) {
             let address = Address::from_bech32_str(s).map_err(ParseError::Bech32)?;
             // We know that `U` is only ever `NetworkUnchecked` but the compiler does not.
             Ok(Self::from_inner(address.to_inner()))

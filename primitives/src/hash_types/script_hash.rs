@@ -2,9 +2,7 @@
 
 //! The [`ScriptHash`] type.
 
-#[cfg(feature = "alloc")]
 use core::convert::Infallible;
-#[cfg(any(feature = "alloc", feature = "hex"))]
 use core::fmt;
 #[cfg(feature = "hex")]
 use core::str;
@@ -12,12 +10,11 @@ use core::str;
 #[cfg(feature = "arbitrary")]
 use arbitrary::{Arbitrary, Unstructured};
 use hashes::hash160;
-#[cfg(feature = "alloc")]
 use internals::write_err;
 
 #[cfg(feature = "alloc")]
-use crate::script::{PushBytes, PushBytesBuf, Script, ScriptHashableTag, MAX_REDEEM_SCRIPT_SIZE};
-#[cfg(feature = "alloc")]
+use crate::script::PushBytesBuf;
+use crate::script::{PushBytes, Script, ScriptHashableTag, MAX_REDEEM_SCRIPT_SIZE};
 use crate::witness_version::WitnessVersion;
 
 /// A 160-bit hash of Bitcoin Script bytecode.
@@ -29,10 +26,8 @@ use crate::witness_version::WitnessVersion;
 pub struct ScriptHash(hash160::Hash);
 
 super::impl_debug!(ScriptHash);
-#[cfg(feature = "alloc")]
 crate::impl_asref_push_bytes!(ScriptHash);
 
-#[cfg(feature = "alloc")]
 impl ScriptHash {
     /// Constructs a new [`ScriptHash`] after first checking the script is safe to P2SH-wrap.
     ///
@@ -60,6 +55,8 @@ impl ScriptHash {
     /// # Examples
     ///
     /// ```rust
+    /// # #[cfg(feature = "alloc")]
+    /// # fn example() -> Result<(), bitcoin_primitives::script::RedeemScriptError> {
     /// use bitcoin_primitives::script::{
     ///     RedeemScriptBuf, RedeemScriptError, ScriptHash, ScriptPubKeyBuf,
     /// };
@@ -72,7 +69,10 @@ impl ScriptHash {
     ///     RedeemScriptError::Size(e) => assert_eq!(e.invalid_size(), 521),
     ///     _ => unreachable!(),
     /// }
-    /// # Ok::<_, RedeemScriptError>(())
+    /// # Ok(())
+    /// # }
+    /// # #[cfg(feature = "alloc")]
+    /// # example().unwrap();
     /// ```
     #[inline]
     pub fn from_script<T>(redeem_script: &Script<T>) -> Result<Self, RedeemScriptError>
@@ -108,7 +108,6 @@ impl ScriptHash {
 }
 
 /// Error while hashing a redeem script.
-#[cfg(feature = "alloc")]
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum RedeemScriptError {
@@ -118,13 +117,11 @@ pub enum RedeemScriptError {
     WitnessVersion(WitnessVersion),
 }
 
-#[cfg(feature = "alloc")]
 impl From<Infallible> for RedeemScriptError {
     #[inline]
     fn from(never: Infallible) -> Self { match never {} }
 }
 
-#[cfg(feature = "alloc")]
 impl fmt::Display for RedeemScriptError {
     #[inline]
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
@@ -148,27 +145,23 @@ impl std::error::Error for RedeemScriptError {
 }
 
 /// Error while hashing a redeem script that exceeds 520 bytes.
-#[cfg(feature = "alloc")]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RedeemScriptSizeError {
     /// Invalid redeem script size (cannot exceed 520 bytes).
     size: usize,
 }
 
-#[cfg(feature = "alloc")]
 impl RedeemScriptSizeError {
     /// Returns the invalid redeem script size.
     #[inline]
     pub fn invalid_size(&self) -> usize { self.size }
 }
 
-#[cfg(feature = "alloc")]
 impl From<Infallible> for RedeemScriptSizeError {
     #[inline]
     fn from(never: Infallible) -> Self { match never {} }
 }
 
-#[cfg(feature = "alloc")]
 impl fmt::Display for RedeemScriptSizeError {
     #[inline]
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {

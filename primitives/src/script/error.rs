@@ -2,10 +2,14 @@
 
 //! Error types for Bitcoin scripts.
 
+#[cfg(feature = "alloc")]
 use core::convert::Infallible;
+#[cfg(feature = "alloc")]
 use core::fmt;
 
+#[cfg(feature = "alloc")]
 use encoding::ByteVecDecoderError;
+#[cfg(feature = "alloc")]
 use internals::write_err;
 
 #[rustfmt::skip]                // Keep public re-exports separate.
@@ -15,14 +19,17 @@ pub use crate::hash_types::{RedeemScriptError, RedeemScriptSizeError, WitnessScr
 pub use super::push_bytes::PushBytesError;
 
 /// An error consensus decoding a `ScriptBuf<T>`.
+#[cfg(feature = "alloc")]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ScriptBufDecoderError(pub(super) ByteVecDecoderError);
 
+#[cfg(feature = "alloc")]
 impl From<Infallible> for ScriptBufDecoderError {
     #[inline]
     fn from(never: Infallible) -> Self { match never {} }
 }
 
+#[cfg(feature = "alloc")]
 impl fmt::Display for ScriptBufDecoderError {
     #[inline]
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {

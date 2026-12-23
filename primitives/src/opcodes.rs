@@ -7,7 +7,6 @@
 
 #![allow(non_camel_case_types)]
 
-#[cfg(feature = "alloc")]
 use core::fmt;
 
 #[cfg(feature = "arbitrary")]
@@ -170,36 +169,29 @@ all_opcodes! {
 
 /// Reads the following byte as a length, and reads the following
 /// bytes as a push of that length.
-#[cfg(feature = "alloc")]
 pub(crate) const OP_PUSHDATA1: u8 = 0x4c;
 
 /// Reads the following 2 bytes as a little-endian length, and reads the following
 /// bytes as a push of that length.
-#[cfg(feature = "alloc")]
 pub(crate) const OP_PUSHDATA2: u8 = 0x4d;
 
 /// Reads the following 4 bytes as a little-endian length, and reads the following
 /// bytes as a push of that length.
-#[cfg(any(feature = "alloc", test))]
 pub(crate) const OP_PUSHDATA4: u8 = 0x4e;
 
 /// Pushes an empty array onto the stack.
 pub(crate) const OP_PUSHBYTES_0: Opcode = Opcode::from_u8(0x00);
 
 /// Pushes the next 2 bytes as an array onto the stack.
-#[cfg(feature = "alloc")]
 pub(crate) const OP_PUSHBYTES_2: Opcode = Opcode::from_u8(0x02);
 
 /// Pushes the next 20 bytes as an array onto the stack.
-#[cfg(feature = "alloc")]
 pub(crate) const OP_PUSHBYTES_20: Opcode = Opcode::from_u8(0x14);
 
 /// Pushes the next 32 bytes as an array onto the stack.
-#[cfg(feature = "alloc")]
 pub(crate) const OP_PUSHBYTES_32: Opcode = Opcode::from_u8(0x20);
 
 /// Formats a byte as a script opcode.
-#[cfg(feature = "alloc")]
 pub(crate) fn fmt_opcode(op: u8, f: &mut fmt::Formatter) -> fmt::Result {
     match op {
         0x00 => f.write_str("OP_0"),

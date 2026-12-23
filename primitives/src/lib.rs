@@ -81,7 +81,6 @@ mod hash_types;
 pub mod block;
 pub mod merkle_tree;
 pub mod opcodes;
-#[cfg(feature = "alloc")]
 pub mod script;
 pub mod transaction;
 #[cfg(feature = "alloc")]
@@ -112,9 +111,8 @@ pub use self::{
         Block, Checked as BlockChecked, Unchecked as BlockUnchecked, Validation as BlockValidation,
     },
     script::{
-        RedeemScript, RedeemScriptBuf, ScriptCode, ScriptPubKey, ScriptPubKeyBuf, ScriptSig,
-        ScriptSigBuf, SignetBlockScript, SignetBlockScriptBuf, TapScript, TapScriptBuf,
-        WitnessScript, WitnessScriptBuf,
+        RedeemScriptBuf, ScriptPubKeyBuf, ScriptSigBuf, SignetBlockScriptBuf, TapScriptBuf,
+        WitnessScriptBuf,
     },
     transaction::{Transaction, TxIn, TxOut},
     witness::Witness,
@@ -122,6 +120,10 @@ pub use self::{
 #[doc(inline)]
 pub use self::{
     block::{BlockHash, Header as BlockHeader, Version as BlockVersion, WitnessCommitment},
+    script::{
+        RedeemScript, ScriptCode, ScriptPubKey, ScriptSig, SignetBlockScript, TapScript,
+        WitnessScript,
+    },
     transaction::{OutPoint, Txid, Version as TransactionVersion, Wtxid},
 };
 
@@ -139,16 +141,6 @@ mod prelude {
     pub use alloc::sync;
 }
 
-// If alloc is disabled we still want to re-export the script hashes so
-// no-alloc users can get at them from the same path as alloc users.
-#[cfg(not(feature = "alloc"))]
-pub mod script {
-    //! Bitcoin scripts.
-
-    #[doc(inline)]
-    pub use crate::hash_types::{ScriptHash, WScriptHash};
-}
-
 #[cfg(feature = "alloc")]
 use encoding::Encoder;
 #[cfg(feature = "alloc")]
@@ -162,8 +154,6 @@ pub(crate) fn compact_size_encode(value: usize) -> ArrayVec<u8, 9> {
     ArrayVec::from_slice(encoder.current_chunk())
 }
 
-#[cfg(feature = "alloc")]
 include!("../include/newtype.rs"); // Explained in `REPO_DIR/docs/README.md`.
 include!("../include/decoder_newtype.rs"); // decoder_newtype! macro
-#[cfg(feature = "alloc")]
 include!("../include/asref_push_bytes.rs"); // impl_asref_push_bytes! macro
