@@ -3,14 +3,12 @@
 use core::convert::Infallible;
 use core::fmt;
 
+use bech32::primitives::decode::SegwitHrpstringError;
 use internals::error::InputString;
 use internals::write_err;
-#[cfg(feature = "alloc")]
 use primitives::witness_version;
 
-use crate::witness_program;
-#[cfg(feature = "alloc")]
-use crate::{Address, AddressParams, NetworkUnchecked};
+use crate::{witness_program, Address, AddressParams, NetworkUnchecked};
 
 /// Error while generating address from script.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -68,7 +66,6 @@ internals::impl_std_error! {
 }
 
 /// Address parsing error.
-#[cfg(feature = "alloc")]
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum ParseError {
@@ -80,12 +77,10 @@ pub enum ParseError {
     NetworkValidation(NetworkValidationError),
 }
 
-#[cfg(feature = "alloc")]
 impl From<Infallible> for ParseError {
     fn from(never: Infallible) -> Self { match never {} }
 }
 
-#[cfg(feature = "alloc")]
 impl fmt::Display for ParseError {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         match self {
@@ -129,7 +124,6 @@ internals::impl_std_error! {
 }
 
 /// Address's network differs from required one.
-#[cfg(feature = "alloc")]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct NetworkValidationError {
     /// Address parameters that were required.
@@ -138,7 +132,6 @@ pub struct NetworkValidationError {
     pub(crate) address: Address<NetworkUnchecked>,
 }
 
-#[cfg(feature = "alloc")]
 impl fmt::Display for NetworkValidationError {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         write!(f, "address ")?;
@@ -147,7 +140,6 @@ impl fmt::Display for NetworkValidationError {
     }
 }
 
-#[cfg(feature = "alloc")]
 internals::impl_std_error! {
     impl error::Error for NetworkValidationError {
         fn source(&self) -> Option<&(dyn error::Error + 'static)> {
@@ -158,7 +150,6 @@ internals::impl_std_error! {
 }
 
 /// Bech32 related error.
-#[cfg(feature = "alloc")]
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum Bech32Error {
@@ -172,12 +163,10 @@ pub enum Bech32Error {
     UnknownHrp(UnknownHrpError),
 }
 
-#[cfg(feature = "alloc")]
 impl From<Infallible> for Bech32Error {
     fn from(never: Infallible) -> Self { match never {} }
 }
 
-#[cfg(feature = "alloc")]
 impl fmt::Display for Bech32Error {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         match self {
@@ -204,16 +193,13 @@ impl std::error::Error for Bech32Error {
 
 /// Bech32 parsing related error.
 // This wrapper exists because we do not want to expose the `bech32` crate in our public API.
-#[cfg(feature = "alloc")]
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ParseBech32Error(pub(crate) bech32::segwit::DecodeError);
+pub struct ParseBech32Error(pub(crate) SegwitHrpstringError);
 
-#[cfg(feature = "alloc")]
 impl From<Infallible> for ParseBech32Error {
     fn from(never: Infallible) -> Self { match never {} }
 }
 
-#[cfg(feature = "alloc")]
 impl fmt::Display for ParseBech32Error {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         write_err!(f, "bech32 parsing error"; self.0)
