@@ -6,22 +6,29 @@
 use alloc::borrow::ToOwned as _;
 #[cfg(feature = "alloc")]
 use alloc::boxed::Box;
+#[cfg(feature = "alloc")]
 use core::borrow::{Borrow, BorrowMut};
 use core::convert::Infallible;
+#[cfg(feature = "alloc")]
 use core::ops::{Deref, DerefMut};
 
 #[cfg(feature = "arbitrary")]
 use arbitrary::{Arbitrary, Unstructured};
 
 #[rustfmt::skip]                // Keep public re-exports separate.
+#[cfg(feature = "alloc")]
 #[doc(inline)]
 // This is not the usual re-export, `primitive` here is a code audit thing.
-pub use self::primitive::{PushBytes, PushBytesBuf};
+pub use self::primitive::PushBytesBuf;
+#[doc(inline)]
+pub use self::primitive::PushBytes;
 
 /// This module only contains required operations so that outside functions wouldn't accidentally
 /// break invariants. Therefore auditing this module should be sufficient.
 mod primitive {
+    #[cfg(feature = "alloc")]
     use alloc::borrow::ToOwned;
+    #[cfg(feature = "alloc")]
     use alloc::vec::Vec;
     use core::ops::{
         Bound, Index, IndexMut, Range, RangeFrom, RangeFull, RangeInclusive, RangeTo,
@@ -55,6 +62,8 @@ mod primitive {
         /// # Examples
         ///
         /// ```rust
+        /// # #[cfg(feature = "alloc")]
+        /// # fn example() -> Result<(), bitcoin_primitives::script::PushBytesError> {
         /// use bitcoin_primitives::script::{PushBytes, ScriptSigBuf};
         ///
         /// let public_key = [0xab; 33];
@@ -65,7 +74,10 @@ mod primitive {
         /// script_sig.push_slice(<&PushBytes>::try_from(signature)?);
         ///
         /// assert_eq!(script_sig.len(), (1 + 33) + (1 + 71));
-        /// # Ok::<_, bitcoin_primitives::script::PushBytesError>(())
+        /// # Ok(())
+        /// # }
+        /// # #[cfg(feature = "alloc")]
+        /// # example().unwrap();
         /// ```
         #[derive(Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
         pub struct PushBytes([u8]);
@@ -84,6 +96,7 @@ mod primitive {
             /// Converts a `Box<[u8]>` into a `Box<PushBytes>` without checking the length.
             ///
             /// The caller is responsible for checking that the length is less than 2^32.
+            #[cfg(feature = "alloc")]
             pub(super) fn from_boxed_slice_unchecked(bytes: Box<_>) -> Box<Self>;
         }
     }
@@ -205,6 +218,7 @@ mod primitive {
                     }
                 }
 
+                #[cfg(feature = "alloc")]
                 impl From<[u8; $len]> for PushBytesBuf {
                     #[inline]
                     fn from(bytes: [u8; $len]) -> Self {
@@ -212,6 +226,7 @@ mod primitive {
                     }
                 }
 
+                #[cfg(feature = "alloc")]
                 impl<'a> From<&'a [u8; $len]> for PushBytesBuf {
                     #[inline]
                     fn from(bytes: &'a [u8; $len]) -> Self {
@@ -245,9 +260,11 @@ mod primitive {
     /// assert_eq!(script_pubkey.len(), 1 + 1 + 6); // OP_RETURN, push opcode, data.
     /// # Ok::<_, bitcoin_primitives::script::PushBytesError>(())
     /// ```
+    #[cfg(feature = "alloc")]
     #[derive(Default, Debug, Clone, Eq, PartialEq, Ord, PartialOrd, Hash)]
     pub struct PushBytesBuf(Vec<u8>);
 
+    #[cfg(feature = "alloc")]
     impl PushBytesBuf {
         /// Constructs an empty [`PushBytesBuf`].
         #[inline]
@@ -329,11 +346,13 @@ mod primitive {
         pub(super) fn inner(&self) -> &Vec<u8> { &self.0 }
     }
 
+    #[cfg(feature = "alloc")]
     impl From<PushBytesBuf> for Vec<u8> {
         #[inline]
         fn from(value: PushBytesBuf) -> Self { value.0 }
     }
 
+    #[cfg(feature = "alloc")]
     impl TryFrom<Vec<u8>> for PushBytesBuf {
         type Error = PushBytesError;
 
@@ -345,6 +364,7 @@ mod primitive {
         }
     }
 
+    #[cfg(feature = "alloc")]
     impl ToOwned for PushBytes {
         type Owned = PushBytesBuf;
 
@@ -372,6 +392,7 @@ impl PushBytes {
     pub fn is_empty(&self) -> bool { self.as_bytes().is_empty() }
 }
 
+#[cfg(feature = "alloc")]
 impl PushBytesBuf {
     /// Returns the number of bytes in buffer.
     #[inline]
@@ -396,6 +417,7 @@ impl AsMut<[u8]> for PushBytes {
     fn as_mut(&mut self) -> &mut [u8] { self.as_mut_bytes() }
 }
 
+#[cfg(feature = "alloc")]
 impl Deref for PushBytesBuf {
     type Target = PushBytes;
 
@@ -403,6 +425,7 @@ impl Deref for PushBytesBuf {
     fn deref(&self) -> &Self::Target { self.as_push_bytes() }
 }
 
+#[cfg(feature = "alloc")]
 impl DerefMut for PushBytesBuf {
     #[inline]
     fn deref_mut(&mut self) -> &mut Self::Target { self.as_mut_push_bytes() }
@@ -418,21 +441,25 @@ impl AsMut<Self> for PushBytes {
     fn as_mut(&mut self) -> &mut Self { self }
 }
 
+#[cfg(feature = "alloc")]
 impl AsRef<PushBytes> for PushBytesBuf {
     #[inline]
     fn as_ref(&self) -> &PushBytes { self.as_push_bytes() }
 }
 
+#[cfg(feature = "alloc")]
 impl AsMut<PushBytes> for PushBytesBuf {
     #[inline]
     fn as_mut(&mut self) -> &mut PushBytes { self.as_mut_push_bytes() }
 }
 
+#[cfg(feature = "alloc")]
 impl Borrow<PushBytes> for PushBytesBuf {
     #[inline]
     fn borrow(&self) -> &PushBytes { self.as_push_bytes() }
 }
 
+#[cfg(feature = "alloc")]
 impl BorrowMut<PushBytes> for PushBytesBuf {
     #[inline]
     fn borrow_mut(&mut self) -> &mut PushBytes { self.as_mut_push_bytes() }
@@ -550,6 +577,7 @@ impl<'a> Arbitrary<'a> for &'a PushBytes {
     }
 }
 
+#[cfg(feature = "alloc")]
 #[cfg(feature = "arbitrary")]
 impl<'a> Arbitrary<'a> for PushBytesBuf {
     #[inline]
@@ -559,6 +587,7 @@ impl<'a> Arbitrary<'a> for PushBytesBuf {
 }
 
 #[cfg(test)]
+#[cfg(feature = "alloc")]
 mod tests {
     use alloc::vec;
 
