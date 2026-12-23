@@ -374,12 +374,12 @@ mod tests {
 
         // IsSatisfiedBy*Error
         let time_lock = LockTime::from_512_second_intervals(10);
-        let height_lock = LockTime::from_block_count(10);
+        let count_lock = LockTime::from_block_count(10);
 
         // IsSatisfiedByError - wraps InvalidHeightError or InvalidTimeError
         // Error when chain_tip < utxo_mined_at (args wrong way around)
         // blocks type
-        let e = height_lock
+        let e = count_lock
             .is_satisfied_by(
                 BlockHeight::from_u32(5),
                 BlockMtp::ZERO,
@@ -412,7 +412,7 @@ mod tests {
         #[cfg(feature = "std")]
         assert!(e.source().is_some());
         // Satisfaction type
-        let e = height_lock
+        let e = count_lock
             .is_satisfied_by_height(BlockHeight::from_u32(5), Some(BlockHeight::from_u32(10)))
             .unwrap_err();
         assert!(!e.to_string().is_empty());
@@ -421,7 +421,7 @@ mod tests {
 
         // IsSatisfiedByTimeError
         // Incompatible type
-        let e = height_lock
+        let e = count_lock
             .is_satisfied_by_time(BlockMtp::from_u32(5), Some(BlockMtp::from_u32(10)))
             .unwrap_err();
         assert!(!e.to_string().is_empty());
