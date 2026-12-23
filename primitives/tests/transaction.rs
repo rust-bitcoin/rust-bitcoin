@@ -1,6 +1,11 @@
+// SPDX-License-Identifier: CC0-1.0
+
 //! Tests for `Transaction`. Data lives in `tests/data`, which is excluded when publishing.
 
-use bitcoin::Transaction;
+#![cfg(feature = "alloc")]
+#![cfg(feature = "hex")]
+
+use bitcoin_primitives::Transaction;
 
 #[test]
 fn huge_witness() {

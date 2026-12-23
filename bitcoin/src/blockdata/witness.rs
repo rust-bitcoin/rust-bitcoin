@@ -216,15 +216,11 @@ mod sealed {
 
 #[cfg(test)]
 mod test {
-    use hex::{hex, DisplayHex};
+    use hex::hex;
 
     use super::*;
-    use crate::encoding::{
-        decode_from_slice, drain_to_vec, encode_to_vec, BytesEncoder, CompactSizeEncoder, Encoder2,
-    };
     use crate::sighash::EcdsaSighashType;
     use crate::taproot::LeafVersion;
-    use crate::Transaction;
 
     #[test]
     fn push_ecdsa_sig() {
@@ -239,41 +235,6 @@ mod test {
             "304402207c800d698f4b0298c5aac830b822f011bb02df41eb114ade9a6702f364d5e39c0220366900d2a60cab903e77ef7dd415d46509b1f78ac78906e3296f495aa1b1b54101")
             ];
         assert_eq!(witness.to_vec(), expected_witness);
-    }
-
-    #[test]
-    fn consensus_serialize() {
-        let el_0 =
-            hex!("03d2e15674941bad4a996372cb87e1856d3652606d98562fe39c5e9e7e413f2105").to_vec();
-        let el_1 = hex!("000000").to_vec();
-
-        let mut want_witness = Witness::default();
-        want_witness.push(&el_0);
-        want_witness.push(&el_1);
-
-        let vec = vec![el_0, el_1];
-
-        // Puts a CompactSize at the front as well as one at the front of each element.
-        let want_ser = {
-            let mut out = drain_to_vec(&mut CompactSizeEncoder::new(vec.len()));
-            for item in &vec {
-                out.extend_from_slice(&drain_to_vec(&mut Encoder2::new(
-                    CompactSizeEncoder::new(item.len()),
-                    BytesEncoder::without_length_prefix(item),
-                )));
-            }
-            out
-        };
-
-        // `from_slice` expects bytes slices _without_ leading `CompactSize`.
-        let got_witness = Witness::from_slice(&vec);
-        assert_eq!(got_witness, want_witness);
-
-        let got_ser = encode_to_vec(&got_witness);
-        assert_eq!(got_ser, want_ser);
-
-        let roundtrip: Witness = decode_from_slice(&got_ser).unwrap();
-        assert_eq!(roundtrip, want_witness)
     }
 
     #[test]
@@ -346,31 +307,6 @@ mod test {
     }
 
     #[test]
-    fn tx() {
-        const S: &str = "02000000000102b44f26b275b8ad7b81146ba3dbecd081f9c1ea0dc05b97516f56045cfcd3df030100000000ffffffff1cb4749ae827c0b75f3d0a31e63efc8c71b47b5e3634a4c698cd53661cab09170100000000ffffffff020b3a0500000000001976a9143ea74de92762212c96f4dd66c4d72a4deb20b75788ac630500000000000016001493a8dfd1f0b6a600ab01df52b138cda0b82bb7080248304502210084622878c94f4c356ce49c8e33a063ec90f6ee9c0208540888cfab056cd1fca9022014e8dbfdfa46d318c6887afd92dcfa54510e057565e091d64d2ee3a66488f82c0121026e181ffb98ebfe5a64c983073398ea4bcd1548e7b971b4c175346a25a1c12e950247304402203ef00489a0d549114977df2820fab02df75bebb374f5eee9e615107121658cfa02204751f2d1784f8e841bff6d3bcf2396af2f1a5537c0e4397224873fbd3bfbe9cf012102ae6aa498ce2dd204e9180e71b4fb1260fe3d1a95c8025b34e56a9adf5f278af200000000";
-        let tx_bytes = hex!(S);
-        let tx: Transaction = decode_from_slice(&tx_bytes).unwrap();
-
-        let expected_wit = ["304502210084622878c94f4c356ce49c8e33a063ec90f6ee9c0208540888cfab056cd1fca9022014e8dbfdfa46d318c6887afd92dcfa54510e057565e091d64d2ee3a66488f82c01", "026e181ffb98ebfe5a64c983073398ea4bcd1548e7b971b4c175346a25a1c12e95"];
-        for (i, wit_el) in tx.inputs[0].witness.iter().enumerate() {
-            assert_eq!(expected_wit[i], wit_el.to_lower_hex_string());
-        }
-        assert_eq!(expected_wit[1], tx.inputs[0].witness.last().unwrap().to_lower_hex_string());
-        assert_eq!(
-            expected_wit[0],
-            tx.inputs[0].witness.get_back(1).unwrap().to_lower_hex_string()
-        );
-        assert_eq!(expected_wit[0], tx.inputs[0].witness.get(0).unwrap().to_lower_hex_string());
-        assert_eq!(expected_wit[1], tx.inputs[0].witness.get(1).unwrap().to_lower_hex_string());
-        assert_eq!(None, tx.inputs[0].witness.get(2));
-        assert_eq!(expected_wit[0], tx.inputs[0].witness[0].to_lower_hex_string());
-        assert_eq!(expected_wit[1], tx.inputs[0].witness[1].to_lower_hex_string());
-
-        let tx_bytes_back = encode_to_vec(&tx);
-        assert_eq!(tx_bytes_back, tx_bytes);
-    }
-
-    #[test]
     fn p2wsh_witness() {
         let witness_script_bytes = hex!("522103e5529d8eaa3d559903adb2e881eb06c86ac2574ffa503c45f4e942e2a693b33e2102e5f10fcdcdbab211e0af6a481f5532536ec61a5fdbf7183770cf8680fe729d8152ae");
         let witness_script = WitnessScript::from_bytes(&witness_script_bytes);
@@ -386,14 +322,5 @@ mod test {
         assert_eq!(witness[1], sig1[..]);
         assert_eq!(witness[2], sig2[..]);
         assert_eq!(witness[3], *witness_script.as_bytes());
-    }
-
-    #[test]
-    fn fuzz_cases() {
-        let bytes = hex!("26ff0000000000c94ce592cf7a4cbb68eb00ce374300000057cd0000000000000026");
-        assert!(decode_from_slice::<Witness>(&bytes).is_err()); // OversizedVectorAllocation
-
-        let bytes = hex!("24000000ffffffffffffffffffffffff");
-        assert!(decode_from_slice::<Witness>(&bytes).is_err()); // OversizedVectorAllocation
     }
 }
