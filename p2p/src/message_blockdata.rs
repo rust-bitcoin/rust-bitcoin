@@ -153,7 +153,7 @@ impl BlockLocator {
         F: FnMut(u32) -> Result<BlockHash, E>,
     {
         let mut hashes = Vec::with_capacity(MAX_LOCATOR_HASHES);
-        let mut step: u32 = 1;
+        let mut step = 1;
         let mut height = tip_height;
 
         loop {
