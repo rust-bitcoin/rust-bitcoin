@@ -129,15 +129,15 @@ impl encoding::Decode for Inventory {
 
 /// A block locator.
 ///
-/// Maximum number of hashes in a block locator, matching Bitcoin Core's `MAX_LOCATOR_SZ`.
-pub const MAX_LOCATOR_HASHES: usize = 101;
-
 /// An ordered list of block hashes from newest to oldest. Used in `getblocks` and
 /// `getheaders` messages to help a peer find the most recent common block.
 #[derive(PartialEq, Eq, Clone, Debug, Default)]
 pub struct BlockLocator(Vec<BlockHash>);
 
 impl BlockLocator {
+    /// Maximum number of hashes in a block locator, matching Bitcoin Core's `MAX_LOCATOR_SZ`.
+    pub const MAX_LOCATOR_HASHES: usize = 101;
+
     /// Returns the locator hashes, ordered newest to oldest.
     pub fn hashes(&self) -> &[BlockHash] { &self.0 }
 
@@ -152,13 +152,13 @@ impl BlockLocator {
     where
         F: FnMut(u32) -> Result<BlockHash, E>,
     {
-        let mut hashes = Vec::with_capacity(MAX_LOCATOR_HASHES);
+        let mut hashes = Vec::with_capacity(Self::MAX_LOCATOR_HASHES);
         let mut step = 1;
         let mut height = tip_height;
 
         loop {
             hashes.push(get_ancestor(height)?);
-            if height == 0 || hashes.len() >= MAX_LOCATOR_HASHES {
+            if height == 0 || hashes.len() >= Self::MAX_LOCATOR_HASHES {
                 break;
             }
             height = height.saturating_sub(step);
