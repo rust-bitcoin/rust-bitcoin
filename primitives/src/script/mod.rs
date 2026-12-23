@@ -5,6 +5,8 @@
 //! # Examples
 //!
 //! ```rust
+//! # #[cfg(feature = "alloc")]
+//! # fn example() -> Result<(), bitcoin_primitives::script::WitnessScriptSizeError> {
 //! use bitcoin_primitives::script::{ScriptPubKeyBuf, WScriptHash, WitnessScriptBuf};
 //! use bitcoin_primitives::witness_version::WitnessVersion;
 //!
@@ -15,11 +17,16 @@
 //! assert!(script_pubkey.is_witness_program());
 //! assert!(script_pubkey.is_p2wsh());
 //! assert!(!script_pubkey.is_p2wpkh());
-//! # Ok::<_, bitcoin_primitives::script::WitnessScriptSizeError>(())
+//! # Ok(())
+//! # }
+//! # #[cfg(feature = "alloc")]
+//! # example().unwrap();
 //! ```
 
 mod borrowed;
+#[cfg(feature = "alloc")]
 mod builder;
+#[cfg(feature = "alloc")]
 mod owned;
 mod push_bytes;
 mod tag;
@@ -28,6 +35,7 @@ mod tests;
 
 pub mod error;
 
+#[cfg(feature = "alloc")]
 use core::cmp::Ordering;
 use core::fmt;
 #[cfg(feature = "serde")]
@@ -37,30 +45,43 @@ use core::marker::PhantomData;
 use hex::DisplayHex;
 use internals::script::{self, PushDataLenLen};
 
+#[cfg(feature = "alloc")]
 use crate::prelude::rc::Rc;
+#[cfg(feature = "alloc")]
 #[cfg(target_has_atomic = "ptr")]
 use crate::prelude::sync::Arc;
+#[cfg(feature = "alloc")]
 use crate::prelude::{Borrow, BorrowMut, Box, Cow, ToOwned, Vec};
+#[cfg(feature = "alloc")]
 use crate::witness_version::WitnessVersion;
 
 #[rustfmt::skip]                // Keep public re-exports separate.
 #[doc(inline)]
 pub use self::{
     borrowed::{Script, ScriptEncoder},
-    builder::Builder,
-    owned::{ScriptBuf, ScriptBufDecoder},
-    push_bytes::{PushBytes, PushBytesBuf, PushBytesErrorReport},
+    push_bytes::{PushBytes, PushBytesErrorReport},
     tag::{Tag, RedeemScriptTag, ScriptPubKeyTag, ScriptSigTag, SignetBlockScriptTag, TaprootLeafTag, TapScriptTag, WitnessScriptTag, ScriptCodeTag},
 };
+#[rustfmt::skip]                // Keep public re-exports separate.
+#[cfg(feature = "alloc")]
+#[doc(inline)]
+pub use self::{
+    builder::Builder,
+    owned::{ScriptBuf, ScriptBufDecoder},
+    push_bytes::PushBytesBuf,
+};
+#[cfg(feature = "alloc")]
+#[doc(no_inline)]
+pub use self::error::ScriptBufDecoderError;
 #[doc(no_inline)]
 pub use self::error::{
-    PushBytesError, RedeemScriptError, RedeemScriptSizeError, ScriptBufDecoderError,
-    WitnessScriptSizeError,
+    PushBytesError, RedeemScriptError, RedeemScriptSizeError, WitnessScriptSizeError,
 };
 #[doc(inline)]
 pub use crate::hash_types::{ScriptHash, WScriptHash};
 
 /// A P2SH redeem script.
+#[cfg(feature = "alloc")]
 pub type RedeemScriptBuf = ScriptBuf<RedeemScriptTag>;
 
 /// A reference to a P2SH redeem script.
@@ -73,36 +94,44 @@ pub type ScriptPubKey = Script<ScriptPubKeyTag>;
 pub type ScriptSig = Script<ScriptSigTag>;
 
 /// A `scriptPubKey` (locking script).
+#[cfg(feature = "alloc")]
 pub type ScriptPubKeyBuf = ScriptBuf<ScriptPubKeyTag>;
 
 /// A `scriptPubKey` decoder.
+#[cfg(feature = "alloc")]
 pub type ScriptPubKeyBufDecoder = ScriptBufDecoder<ScriptPubKeyTag>;
 
 /// A script signature (scriptSig).
+#[cfg(feature = "alloc")]
 pub type ScriptSigBuf = ScriptBuf<ScriptSigTag>;
 
 /// A `scriptSig` decoder.
+#[cfg(feature = "alloc")]
 pub type ScriptSigBufDecoder = ScriptBufDecoder<ScriptSigTag>;
 
 /// A signet block/challenge script.
+#[cfg(feature = "alloc")]
 pub type SignetBlockScriptBuf = ScriptBuf<SignetBlockScriptTag>;
 
 /// A reference to a signet block/challenge script.
 pub type SignetBlockScript = Script<SignetBlockScriptTag>;
 
 /// A Segwit v1 Taproot script.
+#[cfg(feature = "alloc")]
 pub type TaprootLeafBuf = ScriptBuf<TaprootLeafTag>;
 
 /// A reference to a Segwit v1 Taproot leaf script of any version.
 pub type TaprootLeaf = Script<TaprootLeafTag>;
 
 /// A Segwit v1 Taproot script.
+#[cfg(feature = "alloc")]
 pub type TapScriptBuf = ScriptBuf<TapScriptTag>;
 
 /// A reference to a Segwit v1 Taproot leaf script of version 0xc0, the Tapscript.
 pub type TapScript = Script<TapScriptTag>;
 
 /// A SegWit v0 witness script.
+#[cfg(feature = "alloc")]
 pub type WitnessScriptBuf = ScriptBuf<WitnessScriptTag>;
 
 /// A reference to a SegWit v0 witness script.
@@ -142,6 +171,7 @@ pub(crate) const P2A_PROGRAM: [u8; 2] = [78, 115];
 ///
 /// Convenience method used by `new_p2a`, `new_p2wpkh`, `new_p2wsh`, `new_p2tr`, and `new_p2tr_tweaked`.
 // This function is duplicated in addresses and bitcoin. If you make any changes, please update all three.
+#[cfg(feature = "alloc")]
 pub(crate) fn new_witness_program_unchecked<T: AsRef<PushBytes>, Tg>(
     version: WitnessVersion,
     program: T,
@@ -174,6 +204,7 @@ mod sealed {
     impl Sealed for super::ScriptPubKeyTag {}
 }
 
+#[cfg(feature = "alloc")]
 impl<T: ScriptHashableTag> TryFrom<ScriptBuf<T>> for ScriptHash {
     type Error = RedeemScriptError;
 
@@ -183,6 +214,7 @@ impl<T: ScriptHashableTag> TryFrom<ScriptBuf<T>> for ScriptHash {
     }
 }
 
+#[cfg(feature = "alloc")]
 impl<T: ScriptHashableTag> TryFrom<&ScriptBuf<T>> for ScriptHash {
     type Error = RedeemScriptError;
 
@@ -201,6 +233,7 @@ impl<T: ScriptHashableTag> TryFrom<&Script<T>> for ScriptHash {
     }
 }
 
+#[cfg(feature = "alloc")]
 impl TryFrom<WitnessScriptBuf> for WScriptHash {
     type Error = WitnessScriptSizeError;
 
@@ -210,6 +243,7 @@ impl TryFrom<WitnessScriptBuf> for WScriptHash {
     }
 }
 
+#[cfg(feature = "alloc")]
 impl TryFrom<&WitnessScriptBuf> for WScriptHash {
     type Error = WitnessScriptSizeError;
 
@@ -233,11 +267,13 @@ impl AsRef<TaprootLeaf> for TapScript {
     fn as_ref(&self) -> &TaprootLeaf { TaprootLeaf::from_bytes(self.as_bytes()) }
 }
 
+#[cfg(feature = "alloc")]
 impl AsRef<TaprootLeaf> for TapScriptBuf {
     #[inline]
     fn as_ref(&self) -> &TaprootLeaf { TaprootLeaf::from_bytes(self.as_bytes()) }
 }
 
+#[cfg(feature = "alloc")]
 impl From<TapScriptBuf> for TaprootLeafBuf {
     #[inline]
     fn from(value: TapScriptBuf) -> Self { Self::from_bytes(value.into_bytes()) }
@@ -249,6 +285,7 @@ impl AsRef<ScriptCode> for WitnessScript {
     fn as_ref(&self) -> &ScriptCode { ScriptCode::from_bytes(self.as_bytes()) }
 }
 
+#[cfg(feature = "alloc")]
 impl AsRef<ScriptCode> for WitnessScriptBuf {
     #[inline]
     fn as_ref(&self) -> &ScriptCode {
@@ -263,6 +300,7 @@ impl AsRef<ScriptCode> for RedeemScript {
     fn as_ref(&self) -> &ScriptCode { ScriptCode::from_bytes(self.as_bytes()) }
 }
 
+#[cfg(feature = "alloc")]
 impl AsRef<ScriptCode> for RedeemScriptBuf {
     #[inline]
     fn as_ref(&self) -> &ScriptCode {
@@ -277,6 +315,7 @@ impl AsRef<ScriptCode> for ScriptPubKey {
     fn as_ref(&self) -> &ScriptCode { ScriptCode::from_bytes(self.as_bytes()) }
 }
 
+#[cfg(feature = "alloc")]
 impl AsRef<ScriptCode> for ScriptPubKeyBuf {
     #[inline]
     fn as_ref(&self) -> &ScriptCode {
@@ -285,6 +324,7 @@ impl AsRef<ScriptCode> for ScriptPubKeyBuf {
     }
 }
 
+#[cfg(feature = "alloc")]
 impl From<WitnessScriptBuf> for SignetBlockScriptBuf {
     #[inline]
     fn from(buf: WitnessScriptBuf) -> Self { Self::from_bytes(buf.into_bytes()) }
@@ -292,16 +332,19 @@ impl From<WitnessScriptBuf> for SignetBlockScriptBuf {
 
 // We keep all the `Script` and `ScriptBuf` impls together since it's easier to see side-by-side.
 
+#[cfg(feature = "alloc")]
 impl<T> From<ScriptBuf<T>> for Box<Script<T>> {
     #[inline]
     fn from(v: ScriptBuf<T>) -> Self { v.into_boxed_script() }
 }
 
+#[cfg(feature = "alloc")]
 impl<T> From<ScriptBuf<T>> for Cow<'_, Script<T>> {
     #[inline]
     fn from(value: ScriptBuf<T>) -> Self { Cow::Owned(value) }
 }
 
+#[cfg(feature = "alloc")]
 impl<'a, T> From<Cow<'a, Script<T>>> for ScriptBuf<T> {
     #[inline]
     fn from(value: Cow<'a, Script<T>>) -> Self {
@@ -312,6 +355,7 @@ impl<'a, T> From<Cow<'a, Script<T>>> for ScriptBuf<T> {
     }
 }
 
+#[cfg(feature = "alloc")]
 impl<'a, T> From<Cow<'a, Script<T>>> for Box<Script<T>> {
     #[inline]
     fn from(value: Cow<'a, Script<T>>) -> Self {
@@ -322,37 +366,44 @@ impl<'a, T> From<Cow<'a, Script<T>>> for Box<Script<T>> {
     }
 }
 
+#[cfg(feature = "alloc")]
 impl<'a, T> From<&'a Script<T>> for Box<Script<T>> {
     #[inline]
     fn from(value: &'a Script<T>) -> Self { value.to_owned().into() }
 }
 
+#[cfg(feature = "alloc")]
 impl<'a, T> From<&'a Script<T>> for ScriptBuf<T> {
     #[inline]
     fn from(value: &'a Script<T>) -> Self { value.to_owned() }
 }
 
+#[cfg(feature = "alloc")]
 impl<'a, T> From<&'a Script<T>> for Cow<'a, Script<T>> {
     #[inline]
     fn from(value: &'a Script<T>) -> Self { Cow::Borrowed(value) }
 }
 
+#[cfg(feature = "alloc")]
 #[cfg(target_has_atomic = "ptr")]
 impl<'a, T> From<&'a Script<T>> for Arc<Script<T>> {
     #[inline]
     fn from(value: &'a Script<T>) -> Self { Script::from_arc_bytes(Arc::from(value.as_bytes())) }
 }
 
+#[cfg(feature = "alloc")]
 impl<'a, T> From<&'a Script<T>> for Rc<Script<T>> {
     #[inline]
     fn from(value: &'a Script<T>) -> Self { Script::from_rc_bytes(Rc::from(value.as_bytes())) }
 }
 
+#[cfg(feature = "alloc")]
 impl<T> From<Vec<u8>> for ScriptBuf<T> {
     #[inline]
     fn from(v: Vec<u8>) -> Self { Self::from_bytes(v) }
 }
 
+#[cfg(feature = "alloc")]
 impl<T> From<ScriptBuf<T>> for Vec<u8> {
     #[inline]
     fn from(v: ScriptBuf<T>) -> Self { v.into_bytes() }
@@ -363,6 +414,7 @@ impl<T> AsRef<Self> for Script<T> {
     fn as_ref(&self) -> &Self { self }
 }
 
+#[cfg(feature = "alloc")]
 impl<T> AsRef<Script<T>> for ScriptBuf<T> {
     #[inline]
     fn as_ref(&self) -> &Script<T> { self }
@@ -373,6 +425,7 @@ impl<T> AsRef<[u8]> for Script<T> {
     fn as_ref(&self) -> &[u8] { self.as_bytes() }
 }
 
+#[cfg(feature = "alloc")]
 impl<T> AsRef<[u8]> for ScriptBuf<T> {
     #[inline]
     fn as_ref(&self) -> &[u8] { self.as_bytes() }
@@ -383,6 +436,7 @@ impl<T> AsMut<Self> for Script<T> {
     fn as_mut(&mut self) -> &mut Self { self }
 }
 
+#[cfg(feature = "alloc")]
 impl<T> AsMut<Script<T>> for ScriptBuf<T> {
     #[inline]
     fn as_mut(&mut self) -> &mut Script<T> { self }
@@ -393,6 +447,7 @@ impl<T> AsMut<[u8]> for Script<T> {
     fn as_mut(&mut self) -> &mut [u8] { self.as_mut_bytes() }
 }
 
+#[cfg(feature = "alloc")]
 impl<T> AsMut<[u8]> for ScriptBuf<T> {
     #[inline]
     fn as_mut(&mut self) -> &mut [u8] { self.as_mut_bytes() }
@@ -406,6 +461,7 @@ impl<T> fmt::Debug for Script<T> {
     }
 }
 
+#[cfg(feature = "alloc")]
 impl<T> fmt::Debug for ScriptBuf<T> {
     #[inline]
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result { fmt::Debug::fmt(self.as_script(), f) }
@@ -484,6 +540,7 @@ impl<T> fmt::Display for Script<T> {
     }
 }
 
+#[cfg(feature = "alloc")]
 impl<T> fmt::Display for ScriptBuf<T> {
     #[inline]
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result { fmt::Display::fmt(self.as_script(), f) }
@@ -497,6 +554,7 @@ impl<T> fmt::LowerHex for Script<T> {
     }
 }
 
+#[cfg(feature = "alloc")]
 #[cfg(feature = "hex")]
 impl<T> fmt::LowerHex for ScriptBuf<T> {
     #[inline]
@@ -511,32 +569,38 @@ impl<T> fmt::UpperHex for Script<T> {
     }
 }
 
+#[cfg(feature = "alloc")]
 #[cfg(feature = "hex")]
 impl<T> fmt::UpperHex for ScriptBuf<T> {
     #[inline]
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result { fmt::UpperHex::fmt(self.as_script(), f) }
 }
 
+#[cfg(feature = "alloc")]
 impl<T> Borrow<Script<T>> for ScriptBuf<T> {
     #[inline]
     fn borrow(&self) -> &Script<T> { self }
 }
 
+#[cfg(feature = "alloc")]
 impl<T> BorrowMut<Script<T>> for ScriptBuf<T> {
     #[inline]
     fn borrow_mut(&mut self) -> &mut Script<T> { self }
 }
 
+#[cfg(feature = "alloc")]
 impl<T: PartialEq> PartialEq<ScriptBuf<T>> for Script<T> {
     #[inline]
     fn eq(&self, other: &ScriptBuf<T>) -> bool { self.eq(other.as_script()) }
 }
 
+#[cfg(feature = "alloc")]
 impl<T: PartialEq> PartialEq<Script<T>> for ScriptBuf<T> {
     #[inline]
     fn eq(&self, other: &Script<T>) -> bool { self.as_script().eq(other) }
 }
 
+#[cfg(feature = "alloc")]
 impl<T: PartialOrd> PartialOrd<Script<T>> for ScriptBuf<T> {
     #[inline]
     fn partial_cmp(&self, other: &Script<T>) -> Option<Ordering> {
@@ -544,6 +608,7 @@ impl<T: PartialOrd> PartialOrd<Script<T>> for ScriptBuf<T> {
     }
 }
 
+#[cfg(feature = "alloc")]
 impl<T: PartialOrd> PartialOrd<ScriptBuf<T>> for Script<T> {
     #[inline]
     fn partial_cmp(&self, other: &ScriptBuf<T>) -> Option<Ordering> {
@@ -601,6 +666,7 @@ impl<'de, T> serde::Deserialize<'de> for &'de Script<T> {
     }
 }
 
+#[cfg(feature = "alloc")]
 #[cfg(feature = "serde")]
 impl<T> serde::Serialize for ScriptBuf<T> {
     /// User-facing serialization for [`ScriptBuf`].
@@ -612,6 +678,7 @@ impl<T> serde::Serialize for ScriptBuf<T> {
     }
 }
 
+#[cfg(feature = "alloc")]
 #[cfg(feature = "serde")]
 impl<'de, T> serde::Deserialize<'de> for ScriptBuf<T> {
     fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>

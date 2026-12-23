@@ -19,19 +19,13 @@ mod wtxid;
 pub use self::{
     block_hash::{BlockHash, BlockHashDecoder, BlockHashDecoderError, BlockHashEncoder},
     ntxid::Ntxid,
-    script_hash::ScriptHash,
+    script_hash::{RedeemScriptError, RedeemScriptSizeError, ScriptHash},
     transaction_merkle_node::{TxMerkleNode, TxMerkleNodeEncoder, TxMerkleNodeDecoder, TxMerkleNodeDecoderError},
     txid::{Txid},
     wtxid::Wtxid,
     witness_commitment::WitnessCommitment,
     witness_merkle_node::{WitnessMerkleNode, WitnessMerkleNodeEncoder, WitnessMerkleNodeDecoder, WitnessMerkleNodeDecoderError},
-    witness_script_hash::WScriptHash,
-};
-#[cfg(feature = "alloc")]
-#[doc(inline)]
-pub use self::{
-    script_hash::{RedeemScriptError, RedeemScriptSizeError},
-    witness_script_hash::WitnessScriptSizeError,
+    witness_script_hash::{WScriptHash, WitnessScriptSizeError},
 };
 
 /// Adds trait impls to a bytelike type.

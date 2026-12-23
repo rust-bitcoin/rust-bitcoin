@@ -11,12 +11,17 @@ use core::slice::SliceIndex;
 use arbitrary::{Arbitrary, Unstructured};
 use encoding::{Encode, PrefixedBytesEncoder};
 
-use super::{ScriptBuf, P2A_PROGRAM};
+#[cfg(feature = "alloc")]
+use super::ScriptBuf;
+use super::P2A_PROGRAM;
 use crate::opcodes::all::{OP_CHECKSIG, OP_DUP, OP_EQUAL, OP_EQUALVERIFY, OP_HASH160, OP_RETURN};
 use crate::opcodes::{Opcode, OP_PUSHBYTES_2, OP_PUSHBYTES_20, OP_PUSHBYTES_32};
+#[cfg(feature = "alloc")]
 use crate::prelude::{Box, ToOwned, Vec};
+#[cfg(feature = "alloc")]
+use crate::script::Builder;
 use crate::script::{
-    Builder, RedeemScriptError, ScriptHash, ScriptHashableTag, WScriptHash, WitnessScriptSizeError,
+    RedeemScriptError, ScriptHash, ScriptHashableTag, WScriptHash, WitnessScriptSizeError,
 };
 use crate::witness_version::WitnessVersion;
 use crate::{ScriptPubKey, WitnessScript};
@@ -88,8 +93,11 @@ crate::transparent_newtype! {
         /// Treats a mutable byte slice as a [`Script`].
         pub fn from_bytes_mut(bytes: &mut _) -> &mut Self;
 
+        #[cfg(feature = "alloc")]
         pub(crate) fn from_boxed_bytes(bytes: Box<_>) -> Box<Self>;
+        #[cfg(feature = "alloc")]
         pub(crate) fn from_rc_bytes(bytes: Rc<_>) -> Rc<Self>;
+        #[cfg(feature = "alloc")]
         pub(crate) fn from_arc_bytes(bytes: Arc<_>) -> Arc<Self>;
     }
 }
@@ -99,6 +107,7 @@ impl<T: 'static> Default for &Script<T> {
     fn default() -> Self { Script::new() }
 }
 
+#[cfg(feature = "alloc")]
 impl<T> ToOwned for Script<T> {
     type Owned = ScriptBuf<T>;
 
@@ -135,6 +144,7 @@ impl<T> Script<T> {
     ///
     /// This is just the script bytes **not** consensus encoding (which includes a length prefix).
     #[inline]
+    #[cfg(feature = "alloc")]
     pub fn to_vec(&self) -> Vec<u8> { self.as_bytes().to_owned() }
 
     /// Consensus encodes the script as lower-case hex.
@@ -179,6 +189,7 @@ impl<T> Script<T> {
     /// [`Box<Script>`]: Box
     #[must_use]
     #[inline]
+    #[cfg(feature = "alloc")]
     pub fn into_script_buf(self: Box<Self>) -> ScriptBuf<T> {
         let rw = Box::into_raw(self) as *mut [u8];
         // SAFETY: copied from `std`
@@ -190,6 +201,7 @@ impl<T> Script<T> {
     }
 
     /// Constructs a new script builder.
+    #[cfg(feature = "alloc")]
     pub fn builder() -> Builder<T> { Builder::new() }
 
     /// Returns witness version of the script, if any.
