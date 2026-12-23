@@ -31,7 +31,6 @@ mod owned;
 mod push_bytes;
 mod tag;
 #[cfg(test)]
-#[cfg(feature = "alloc")]
 mod tests;
 
 pub mod error;

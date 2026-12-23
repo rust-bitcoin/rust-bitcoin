@@ -588,13 +588,14 @@ impl<'a> Arbitrary<'a> for PushBytesBuf {
 }
 
 #[cfg(test)]
-#[cfg(feature = "alloc")]
 mod tests {
+    #[cfg(feature = "alloc")]
     use alloc::vec;
 
     use super::*;
 
     #[test]
+    #[cfg(feature = "alloc")]
     fn push_bytes_empty_inits() {
         let pb = PushBytes::empty();
         assert!(pb.is_empty());
@@ -622,6 +623,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(feature = "alloc")]
     #[cfg(target_pointer_width = "64")]
     #[cfg_attr(miri, ignore)]
     fn push_bytes_check_limit_boundary() {
@@ -667,6 +669,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(feature = "alloc")]
     fn push_bytes_buf_with_capacity() {
         let buf = PushBytesBuf::with_capacity(16);
         assert!(buf.is_empty());
@@ -674,6 +677,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(feature = "alloc")]
     fn push_bytes_buf_push_and_pop() {
         let mut buf = PushBytesBuf::new();
         buf.push(0x01).unwrap();
@@ -687,6 +691,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(feature = "alloc")]
     fn push_bytes_buf_reserve() {
         let mut buf = PushBytesBuf::new();
         assert_eq!(buf.capacity(), 0);
@@ -695,6 +700,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(feature = "alloc")]
     fn push_bytes_buf_extend_from_slice() {
         let mut buf = PushBytesBuf::new();
         buf.extend_from_slice(&[0x01, 0x02, 0x03]).unwrap();
@@ -702,6 +708,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(feature = "alloc")]
     fn push_bytes_buf_clear() {
         let mut buf = PushBytesBuf::new();
         buf.extend_from_slice(&[0x01, 0x02]).unwrap();
@@ -710,6 +717,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(feature = "alloc")]
     fn push_bytes_buf_truncate() {
         let mut buf = PushBytesBuf::new();
         buf.extend_from_slice(&[0x01, 0x02, 0x03, 0x04]).unwrap();
@@ -718,6 +726,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(feature = "alloc")]
     fn push_bytes_buf_remove() {
         let mut buf = PushBytesBuf::new();
         buf.extend_from_slice(&[0x01, 0x02, 0x03]).unwrap();
@@ -727,12 +736,14 @@ mod tests {
     }
 
     #[test]
+    #[cfg(feature = "alloc")]
     fn push_bytes_buf_from_array() {
         let buf = PushBytesBuf::from([0x01, 0x02, 0x03]);
         assert_eq!(buf.as_bytes(), &[0x01, 0x02, 0x03]);
     }
 
     #[test]
+    #[cfg(feature = "alloc")]
     fn push_bytes_buf_try_from_vec() {
         let vec = vec![0x01, 0x02, 0x03];
         let buf = PushBytesBuf::try_from(vec.clone()).unwrap();
@@ -740,6 +751,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(feature = "alloc")]
     fn push_bytes_buf_into_vec() {
         let buf = PushBytesBuf::from([0x01, 0x02]);
         let vec: alloc::vec::Vec<u8> = buf.into();
@@ -747,6 +759,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(feature = "alloc")]
     fn push_bytes_buf_as_push_bytes() {
         let buf = PushBytesBuf::from([0xab, 0xcd]);
         let pb: &PushBytes = buf.as_push_bytes();
@@ -754,6 +767,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(feature = "alloc")]
     fn push_bytes_buf_deref() {
         let buf = PushBytesBuf::from([0x01, 0x02]);
         let pb: &PushBytes = &buf;
@@ -761,6 +775,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(feature = "alloc")]
     fn push_bytes_buf_to_owned() {
         use alloc::borrow::ToOwned;
         let data = [0x01, 0x02, 0x03];
