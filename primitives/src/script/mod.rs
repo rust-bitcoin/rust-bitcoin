@@ -420,12 +420,12 @@ impl<T> fmt::Display for Script<T> {
                     Ok(n) => match usize::try_from(n) {
                         Ok(n) => n,
                         Err(_) => {
-                            $formatter.write_str("<push past end>")?;
+                            $formatter.write_str(" <push past end>")?;
                             break;
                         }
                     },
                     Err(_) => {
-                        $formatter.write_str("<unexpected end>")?;
+                        $formatter.write_str(" <unexpected end>")?;
                         break;
                     }
                 }
@@ -439,6 +439,14 @@ impl<T> fmt::Display for Script<T> {
         // of `for`.
         while let Some(byte) = iter.next().copied() {
             use crate::opcodes::{OP_PUSHDATA1, OP_PUSHDATA2, OP_PUSHDATA4};
+
+            if at_least_one {
+                f.write_str(" ")?;
+            } else {
+                at_least_one = true;
+            }
+            // Write the opcode
+            crate::opcodes::fmt_opcode(byte, f)?;
 
             let data_len = if byte <= 75 {
                 usize::from(byte)
@@ -460,13 +468,6 @@ impl<T> fmt::Display for Script<T> {
                 }
             };
 
-            if at_least_one {
-                f.write_str(" ")?;
-            } else {
-                at_least_one = true;
-            }
-            // Write the opcode
-            crate::opcodes::fmt_opcode(byte, f)?;
             // Write any pushdata
             if data_len > 0 {
                 f.write_str(" ")?;

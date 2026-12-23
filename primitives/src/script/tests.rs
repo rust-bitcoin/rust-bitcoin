@@ -242,12 +242,18 @@ fn script_asm() {
         ScriptBuf::from_hex_no_length_prefix("0201").unwrap().to_string(),
         "OP_PUSHBYTES_2 <push past end>"
     );
-    assert_eq!(ScriptBuf::from_hex_no_length_prefix("4c").unwrap().to_string(), "<unexpected end>");
+    assert_eq!(
+        ScriptBuf::from_hex_no_length_prefix("4c").unwrap().to_string(),
+        "OP_PUSHDATA1 <unexpected end>"
+    );
     assert_eq!(
         ScriptBuf::from_hex_no_length_prefix("4c0201").unwrap().to_string(),
         "OP_PUSHDATA1 <push past end>"
     );
-    assert_eq!(ScriptBuf::from_hex_no_length_prefix("4d").unwrap().to_string(), "<unexpected end>");
+    assert_eq!(
+        ScriptBuf::from_hex_no_length_prefix("4d").unwrap().to_string(),
+        "OP_PUSHDATA2 <unexpected end>"
+    );
     assert_eq!(
         ScriptBuf::from_hex_no_length_prefix("4dffff01").unwrap().to_string(),
         "OP_PUSHDATA2 <push past end>"
@@ -594,9 +600,9 @@ fn pushdata_end_conditions() {
     let formatted_script = format!("{}", push_past_end_script);
     assert!(formatted_script.contains("<push past end>"));
 
-    let unexpected_end_script = Script::from_bytes(&[0x4c]);
+    let unexpected_end_script = Script::from_bytes(&[0x51, 0x4c]);
     let formatted_script = format!("{}", unexpected_end_script);
-    assert!(formatted_script.contains("<unexpected end>"));
+    assert_eq!(formatted_script, "OP_1 OP_PUSHDATA1 <unexpected end>");
 }
 
 #[test]
