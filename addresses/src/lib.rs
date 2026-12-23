@@ -27,8 +27,8 @@
 //!
 //! - Parsing bech32 (SegWit) addresses i.e., `Address::from_bech32_str`. Importantly, this also
 //!   means `FromStr`/`str::parse` and `serde` deserialization require `alloc`.
-//! - Anything that builds a script e.g., `Address::script_pubkey`, `Address::p2sh`,
-//!   `Address::p2wsh`, `Address::p2shwpkh`, `Address::p2shwsh`, and `ScriptPubKeyBufExt`.
+//! - Anything that builds a script e.g., `Address::script_pubkey`, `Address::p2shwpkh`,
+//!   `Address::p2shwsh`, and `ScriptPubKeyBufExt`.
 //!
 //! # Examples
 //!
@@ -132,11 +132,11 @@ use primitives::opcodes::all::{OP_CHECKSIG, OP_DUP, OP_EQUALVERIFY, OP_HASH160};
 #[cfg(feature = "alloc")]
 use primitives::opcodes::Opcode;
 #[cfg(feature = "alloc")]
+use primitives::script::{Builder, PushBytes, ScriptBuf, ScriptPubKeyBuf};
 use primitives::script::{
-    Builder, PushBytes, RedeemScriptError, Script, ScriptBuf, ScriptHashableTag, ScriptPubKey,
-    ScriptPubKeyBuf, WitnessScript, WitnessScriptSizeError,
+    RedeemScriptError, Script, ScriptHash, ScriptHashableTag, ScriptPubKey, WScriptHash,
+    WitnessScript, WitnessScriptSizeError,
 };
-use primitives::script::{ScriptHash, WScriptHash};
 #[cfg(feature = "alloc")]
 use primitives::witness_version::WitnessVersion;
 use taproot_primitives::TapNodeHash;
@@ -760,7 +760,6 @@ impl Address {
     ///
     /// Returns an error if the script exceeds 520 bytes or is a SegWit version 1+ witness program.
     #[inline]
-    #[cfg(feature = "alloc")]
     pub fn p2sh<T: ScriptHashableTag>(
         redeem_script: &Script<T>,
         params: impl Into<AddressParams>,
@@ -808,7 +807,6 @@ impl Address {
     /// # Errors
     ///
     /// Returns an error if the script exceeds 10,000 bytes.
-    #[cfg(feature = "alloc")]
     pub fn p2wsh(
         witness_script: &WitnessScript,
         params: impl Into<AddressParams>,
@@ -954,7 +952,6 @@ impl Address {
     ///   SegWit program.
     /// - [`FromScriptError::WitnessProgram`] if the given script has a valid SegWit version, but
     ///   is not a valid witness program. See [`WitnessProgram::new`] for more details.
-    #[cfg(feature = "alloc")]
     #[allow(clippy::missing_panics_doc)] // Slices have known lengths before array casts
     pub fn from_script(
         script: &ScriptPubKey,
@@ -1049,7 +1046,6 @@ impl Address {
 
     /// Returns `true` if the address creates a particular script
     /// This function doesn't make any allocations.
-    #[cfg(feature = "alloc")]
     pub fn matches_script_pubkey(&self, script: &ScriptPubKey) -> bool {
         use AddressInner::{P2pkh, P2sh, Segwit};
 
