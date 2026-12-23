@@ -158,7 +158,8 @@ impl BlockLocator {
 
         loop {
             hashes.push(get_ancestor(height)?);
-            if height == 0 || hashes.len() >= Self::MAX_LOCATOR_HASHES {
+            debug_assert!(hashes.len() <= Self::MAX_LOCATOR_HASHES);
+            if height == 0 {
                 break;
             }
             height = height.saturating_sub(step);
