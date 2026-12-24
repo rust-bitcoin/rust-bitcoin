@@ -1,5 +1,6 @@
 # unreleased
 
+- Add `Psbt::sign_with_rng` for caller-provided Schnorr auxiliary randomness [#7455](https://github.com/rust-bitcoin/rust-bitcoin/issues/7455)
 - Backport: Make `Xpriv` debug formatting redact the private-key field consistently with and without `std` [#7125](https://github.com/rust-bitcoin/rust-bitcoin/pull/7125)
 
 # 0.32.11 - 2026-07-14
