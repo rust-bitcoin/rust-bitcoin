@@ -653,7 +653,9 @@ mod test {
     use crate::blockdata::transaction::Transaction;
     use crate::consensus::encode::{deserialize, deserialize_partial, serialize};
     use crate::p2p::address::AddrV2;
-    use crate::p2p::message_blockdata::{GetBlocksMessage, GetHeadersMessage, Inventory};
+    use crate::p2p::message_blockdata::{
+        BlockLocator, GetBlocksMessage, GetHeadersMessage, Inventory,
+    };
     use crate::p2p::message_bloom::{BloomFlags, FilterAdd, FilterLoad};
     use crate::p2p::message_compact_blocks::{GetBlockTxn, SendCmpct};
     use crate::p2p::message_filter::{
@@ -685,11 +687,11 @@ mod test {
             NetworkMessage::Inv(vec![Inventory::Block(hash([8u8; 32]).into())]),
             NetworkMessage::GetData(vec![Inventory::Transaction(hash([45u8; 32]).into())]),
             NetworkMessage::GetBlocks(GetBlocksMessage::new(
-                vec![hash([1u8; 32]).into(), hash([4u8; 32]).into()],
+                BlockLocator::from(vec![hash([1u8; 32]).into(), hash([4u8; 32]).into()]),
                 hash([5u8; 32]).into(),
             )),
             NetworkMessage::GetHeaders(GetHeadersMessage::new(
-                vec![hash([10u8; 32]).into(), hash([40u8; 32]).into()],
+                BlockLocator::from(vec![hash([10u8; 32]).into(), hash([40u8; 32]).into()]),
                 hash([50u8; 32]).into(),
             )),
             NetworkMessage::MemPool,

@@ -212,6 +212,70 @@ impl std::error::Error for InventoryDecoderError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> { Some(&self.0) }
 }
 
+/// A block locator.
+///
+/// An ordered list of block hashes from newest to oldest. Used in `getblocks` and
+/// `getheaders` messages to help a peer find the most recent common block.
+#[derive(PartialEq, Eq, Clone, Debug, Default)]
+pub struct BlockLocator(Vec<BlockHash>);
+
+impl BlockLocator {
+    /// Returns the locator hashes, ordered newest to oldest.
+    pub fn hashes(&self) -> &[BlockHash] { &self.0 }
+}
+
+/// Behavior for creating a [`BlockLocator`].
+pub trait LocatableBlocks {
+    /// Maximum number of hashes in a block locator, matching Bitcoin Core's `MAX_LOCATOR_SZ`.
+    const MAX_LOCATOR_HASHES: usize = 101;
+
+    /// Return the [`BlockHash`] at a given height.
+    fn get_hash_by_height(&self, height: u32) -> Option<BlockHash>;
+
+    /// Constructs a block locator for the given chain tip.
+    fn build_locator(&self, tip_height: u32) -> BlockLocator {
+        let mut hashes = Vec::with_capacity(Self::MAX_LOCATOR_HASHES);
+        let mut step = 1;
+        let mut height = tip_height;
+
+        while let Some(block_hash) = Self::get_hash_by_height(self, height) {
+            hashes.push(block_hash);
+
+            if height == 0 || hashes.len() >= Self::MAX_LOCATOR_HASHES {
+                break;
+            }
+            height = height.saturating_sub(step);
+            if hashes.len() > 10 {
+                step = step.saturating_mul(2);
+            }
+        }
+
+        BlockLocator::from(hashes)
+    }
+}
+
+impl From<Vec<BlockHash>> for BlockLocator {
+    fn from(hashes: Vec<BlockHash>) -> Self { Self(hashes) }
+}
+
+impl From<BlockLocator> for Vec<BlockHash> {
+    fn from(locator: BlockLocator) -> Self { locator.0 }
+}
+
+impl Encodable for BlockLocator {
+    #[inline]
+    fn consensus_encode<W: Write + ?Sized>(&self, w: &mut W) -> Result<usize, io::Error> {
+        self.0.consensus_encode(w)
+    }
+}
+
+impl Decodable for BlockLocator {
+    #[inline]
+    fn consensus_decode<R: Read + ?Sized>(r: &mut R) -> Result<Self, encode::Error> {
+        Ok(Self(Decodable::consensus_decode(r)?))
+    }
+}
+
 // Some simple messages
 
 /// The `getblocks` message
@@ -222,7 +286,7 @@ pub struct GetBlocksMessage {
     /// Locator hashes --- ordered newest to oldest. The remote peer will
     /// reply with its longest known chain, starting from a locator hash
     /// if possible and block 1 otherwise.
-    pub locator_hashes: Vec<BlockHash>,
+    pub locator_hashes: BlockLocator,
     /// References the block to stop at, or zero to just fetch the maximum 500 blocks
     pub stop_hash: BlockHash,
 }
@@ -235,23 +299,24 @@ pub struct GetHeadersMessage {
     /// Locator hashes --- ordered newest to oldest. The remote peer will
     /// reply with its longest known chain, starting from a locator hash
     /// if possible and block 1 otherwise.
-    pub locator_hashes: Vec<BlockHash>,
+    pub locator_hashes: BlockLocator,
     /// References the header to stop at, or zero to just fetch the maximum 2000 headers
     pub stop_hash: BlockHash,
 }
 
 impl GetBlocksMessage {
     /// Construct a new `getblocks` message
-    pub fn new(locator_hashes: Vec<BlockHash>, stop_hash: BlockHash) -> GetBlocksMessage {
+    pub fn new(locator_hashes: BlockLocator, stop_hash: BlockHash) -> GetBlocksMessage {
         GetBlocksMessage { version: p2p::PROTOCOL_VERSION, locator_hashes, stop_hash }
     }
 }
 
 impl_consensus_encoding!(GetBlocksMessage, version, locator_hashes, stop_hash);
 
+
 impl GetHeadersMessage {
     /// Construct a new `getheaders` message
-    pub fn new(locator_hashes: Vec<BlockHash>, stop_hash: BlockHash) -> GetHeadersMessage {
+    pub fn new(locator_hashes: BlockLocator, stop_hash: BlockHash) -> GetHeadersMessage {
         GetHeadersMessage { version: p2p::PROTOCOL_VERSION, locator_hashes, stop_hash }
     }
 }
@@ -283,7 +348,7 @@ impl encoding::Encode for GetHeadersMessage {
     fn encoder(&self) -> Self::Encoder<'_> {
         GetHeadersEncoder::new(Encoder3::new(
             ArrayEncoder::without_length_prefix(self.version.to_le_bytes()),
-            PrefixedSliceEncoder::new(&self.locator_hashes),
+            PrefixedSliceEncoder::new(self.locator_hashes.hashes()),
             self.stop_hash.encoder(),
         ))
     }
@@ -296,7 +361,7 @@ impl encoding::Encode for GetBlocksMessage {
     fn encoder(&self) -> Self::Encoder<'_> {
         GetBlocksEncoder::new(Encoder3::new(
             ArrayEncoder::without_length_prefix(self.version.to_le_bytes()),
-            PrefixedSliceEncoder::new(&self.locator_hashes),
+            PrefixedSliceEncoder::new(self.locator_hashes.hashes()),
             self.stop_hash.encoder(),
         ))
     }
@@ -317,7 +382,8 @@ crate::decoder_newtype! {
     ) -> Result<GetBlocksMessage, GetBlocksMessageDecoderError> {
         let (version, locator_hashes, stop_hash) =
             result.map_err(GetBlocksMessageDecoderError)?;
-        Ok(GetBlocksMessage { version: u32::from_le_bytes(version), locator_hashes, stop_hash })
+        let locator = BlockLocator::from(locator_hashes);
+        Ok(GetBlocksMessage { version: u32::from_le_bytes(version), locator_hashes: locator, stop_hash })
     }
 }
 
@@ -332,7 +398,8 @@ crate::decoder_newtype! {
     ) -> Result<GetHeadersMessage, GetHeadersMessageDecoderError> {
         let (version, locator_hashes, stop_hash) =
             result.map_err(GetHeadersMessageDecoderError)?;
-        Ok(GetHeadersMessage { version: u32::from_le_bytes(version), locator_hashes, stop_hash })
+        let locator = BlockLocator::from(locator_hashes);
+        Ok(GetHeadersMessage { version: u32::from_le_bytes(version), locator_hashes: locator, stop_hash })
     }
 }
 
@@ -412,8 +479,8 @@ mod tests {
         assert!(decode.is_ok());
         let real_decode = decode.unwrap();
         assert_eq!(real_decode.version, 70002);
-        assert_eq!(real_decode.locator_hashes.len(), 1);
-        assert_eq!(serialize(&real_decode.locator_hashes[0]), genhash);
+        assert_eq!(real_decode.locator_hashes.hashes().len(), 1);
+        assert_eq!(serialize(&real_decode.locator_hashes.hashes()[0]), genhash);
         assert_eq!(real_decode.stop_hash, Hash::all_zeros());
 
         assert_eq!(serialize(&real_decode), from_sat);
@@ -435,8 +502,8 @@ mod tests {
         assert!(decode.is_ok());
         let real_decode = decode.unwrap();
         assert_eq!(real_decode.version, 70002);
-        assert_eq!(real_decode.locator_hashes.len(), 1);
-        assert_eq!(serialize(&real_decode.locator_hashes[0]), genhash);
+        assert_eq!(real_decode.locator_hashes.hashes().len(), 1);
+        assert_eq!(serialize(&real_decode.locator_hashes.hashes()[0]), genhash);
         assert_eq!(real_decode.stop_hash, Hash::all_zeros());
 
         assert_eq!(serialize(&real_decode), from_sat);
