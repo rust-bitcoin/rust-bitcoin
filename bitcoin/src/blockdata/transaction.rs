@@ -1327,6 +1327,29 @@ mod tests {
     }
 
     #[test]
+    fn tx_out_minimal_non_dust() {
+        let script_pubkey = ScriptPubKeyBuf::new_p2a();
+
+        let tx_out = TxOut::minimal_non_dust(script_pubkey.clone());
+        assert_eq!(tx_out.amount, Amount::from_sat_u32(240));
+        assert_eq!(tx_out.script_pubkey, script_pubkey);
+    }
+
+    #[test]
+    fn tx_out_minimal_non_dust_custom() {
+        let script_pubkey = ScriptPubKeyBuf::new_p2a();
+
+        let tx_out =
+            TxOut::minimal_non_dust_custom(script_pubkey.clone(), FeeRate::from_sat_per_vb_u32(6))
+                .unwrap();
+        assert_eq!(tx_out.amount, Amount::from_sat_u32(480));
+        assert_eq!(tx_out.script_pubkey, script_pubkey);
+
+        let empty = ScriptPubKeyBuf::new();
+        assert_eq!(TxOut::minimal_non_dust_custom(empty, FeeRate::MAX), None);
+    }
+
+    #[test]
     fn txin_txout_weight() {
         // [(is_segwit, tx_hex, expected_weight)]
         let txs = [
