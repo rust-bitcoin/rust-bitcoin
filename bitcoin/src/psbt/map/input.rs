@@ -394,6 +394,7 @@ impl Input {
         self.proprietary.extend(other.proprietary);
         self.unknown.extend(other.unknown);
 
+        combine!(sighash_type, self, other);
         combine!(redeem_script, self, other);
         combine!(witness_script, self, other);
         combine!(final_script_sig, self, other);
@@ -578,5 +579,26 @@ mod test {
         assert_eq!(back, sighash);
         assert_eq!(back.ecdsa_hash_ty(), Err(NonStandardSighashTypeError(nonstd)));
         assert_eq!(back.taproot_hash_ty(), Err(InvalidSighashTypeError(nonstd)));
+    }
+
+    #[test]
+    fn combine_takes_sighash_type_from_other() {
+        let ty = PsbtSighashType::from(EcdsaSighashType::AllPlusAnyoneCanPay);
+        let mut input = Input::default();
+        let other = Input { sighash_type: Some(ty), ..Default::default() };
+
+        input.combine(other);
+
+        assert_eq!(input.sighash_type, Some(ty));
+    }
+
+    #[test]
+    fn combine_keeps_sighash_type_when_other_has_none() {
+        let ty = PsbtSighashType::from(EcdsaSighashType::AllPlusAnyoneCanPay);
+        let mut input = Input { sighash_type: Some(ty), ..Default::default() };
+
+        input.combine(Input::default());
+
+        assert_eq!(input.sighash_type, Some(ty));
     }
 }
