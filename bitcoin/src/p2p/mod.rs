@@ -344,10 +344,7 @@ impl TryFrom<Magic> for Network {
 }
 
 impl fmt::Display for Magic {
-    fn fmt(&self, f: &mut fmt::Formatter) -> Result<(), fmt::Error> {
-        hex::fmt_hex_exact!(f, 4, &self.0, hex::Case::Lower)?;
-        Ok(())
-    }
+    fn fmt(&self, f: &mut fmt::Formatter) -> Result<(), fmt::Error> { fmt::LowerHex::fmt(self, f) }
 }
 debug_from_display!(Magic);
 
