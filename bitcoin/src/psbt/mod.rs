@@ -259,8 +259,9 @@ impl Psbt {
                                 == derivation2[derivation2.len() - derivation1.len()..])
                     {
                         continue;
-                    } else if derivation2[..]
-                        == derivation1[derivation1.len() - derivation2.len()..]
+                    } else if derivation2.len() <= derivation1.len()
+                        && derivation2[..]
+                                == derivation1[derivation1.len() - derivation2.len()..]
                     {
                         entry.insert((fingerprint1, derivation1));
                         continue;
@@ -2190,6 +2191,59 @@ mod tests {
         psbt2.combine(psbt1_clone).expect("psbt2 combine to succeed");
 
         assert_eq!(psbt1, psbt2);
+    }
+
+
+    // https://github.com/rust-bitcoin/rust-bitcoin/issues/3628
+    #[test]
+    fn test_combine_psbt_fuzz_3628() {
+        let mut psbt1 = hex_psbt(include_str!("../../tests/data/psbt_fuzz1.hex")).unwrap();
+        let psbt2 = hex_psbt(include_str!("../../tests/data/psbt_fuzz2.hex")).unwrap();
+
+        assert!(matches!(psbt1.combine(psbt2).unwrap_err(), Error::CombineInconsistentKeySources(_)));
+    }
+
+    fn psbt_with_xpub_path(path: &str) -> Psbt {
+        let xpub = "xpub661MyMwAqRbcFtXgS5sYJABqqG9YLmC4Q1Rdap9gSE8NqtwybGhePY2gZ29ESFjqJoCu1Rupje8YtGqsefD265TMg7usUDFdp6W1EGMcet8"
+            .parse::<Xpub>()
+            .unwrap();
+        let path = path.parse::<crate::bip32::DerivationPath>().unwrap();
+
+        let mut psbt = psbt_with_values(0, 0);
+        psbt.xpub.insert(xpub, (crate::bip32::Fingerprint::default(), path));
+        psbt
+    }
+
+    #[track_caller]
+    fn assert_combine_xpub_conflict(this: &str, that: &str) {
+        let mut psbt = psbt_with_xpub_path(this);
+        let res = psbt.combine(psbt_with_xpub_path(that));
+        assert!(matches!(res, Err(Error::CombineInconsistentKeySources(_))));
+    }
+
+    #[track_caller]
+    fn assert_combine_xpub_path(this: &str, that: &str, want: &str) {
+        let mut psbt = psbt_with_xpub_path(this);
+        psbt.combine(psbt_with_xpub_path(that)).expect("psbt combine to succeed");
+        assert_eq!(psbt, psbt_with_xpub_path(want));
+    }
+
+    #[test]
+    fn combine_xpub_shorter_path_that_is_not_a_suffix() {
+        assert_combine_xpub_conflict("m/1/2/3", "m/9");
+        assert_combine_xpub_conflict("m/9", "m/1/2/3");
+    }
+
+    #[test]
+    fn combine_xpub_different_paths_of_same_length() {
+        assert_combine_xpub_conflict("m/1/2/3", "m/1/2/4");
+    }
+
+    #[test]
+    fn combine_xpub_keeps_longer_path() {
+        assert_combine_xpub_path("m/1/2/3", "m/2/3", "m/1/2/3");
+        assert_combine_xpub_path("m/2/3", "m/1/2/3", "m/1/2/3");
+        assert_combine_xpub_path("m/1/2/3", "m/1/2/3", "m/1/2/3");
     }
 
     #[cfg(feature = "rand-std")]
