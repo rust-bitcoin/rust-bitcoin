@@ -408,6 +408,21 @@ fn combine_lexicographically() {
     assert_eq!(psbt_1, expected_psbt);
 }
 
+#[test]
+fn bip174_combine_preserves_sighash_type() {
+    let psbt_1 = hex_psbt(include_str!("data/sighash_type_psbt_1_hex"));
+    let psbt_2 = hex_psbt(include_str!("data/sighash_type_psbt_2_hex"));
+    let expected = hex_psbt(include_str!("data/sighash_type_combine_psbt_hex"));
+
+    let mut one_then_two = psbt_1.clone();
+    one_then_two.combine(psbt_2.clone()).expect("failed to combine PSBTs");
+    assert_eq!(one_then_two, expected);
+
+    let mut two_then_one = psbt_2;
+    two_then_one.combine(psbt_1).expect("failed to combine PSBTs");
+    assert_eq!(two_then_one, expected);
+}
+
 /// Signs `psbt` with `keys` if required.
 fn sign(mut psbt: Psbt, keys: BTreeMap<bitcoin::PublicKey, PrivateKey>) -> Psbt {
     let secp = Secp256k1::new();
