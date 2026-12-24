@@ -372,6 +372,7 @@ impl<R: Borrow<Transaction>> SighashCache<R> {
         sighash_type: TapSighashType,
     ) -> Result<(), SigningDataError<TaprootError>> {
         prevouts.check_all(self.tx.borrow()).map_err(SigningDataError::sighash)?;
+        self.tx.borrow().tx_in(input_index).map_err(SigningDataError::sighash)?;
 
         let (sighash, anyone_can_pay) = sighash_type.split_anyonecanpay_flag();
 
