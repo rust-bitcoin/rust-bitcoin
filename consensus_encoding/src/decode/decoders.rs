@@ -446,13 +446,11 @@ impl<const N: usize> Decoder for ArrayDecoder<N> {
         let remaining_space = N - self.bytes_written;
         let copy_len = bytes.len().min(remaining_space);
 
-        if copy_len > 0 {
-            self.buffer[self.bytes_written..self.bytes_written + copy_len]
-                .copy_from_slice(&bytes[..copy_len]);
-            self.bytes_written += copy_len;
-            // Advance the slice reference to consume the bytes.
-            *bytes = &bytes[copy_len..];
-        }
+        self.buffer[self.bytes_written..self.bytes_written + copy_len]
+            .copy_from_slice(&bytes[..copy_len]);
+        self.bytes_written += copy_len;
+        // Advance the slice reference to consume the bytes.
+        *bytes = &bytes[copy_len..];
 
         if self.bytes_written < N {
             Ok(DecoderStatus::NeedsMore)
