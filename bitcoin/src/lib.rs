@@ -25,7 +25,7 @@
 
 #![no_std]
 // Experimental features we need.
-#![cfg_attr(docsrs, feature(doc_notable_trait))]
+#![cfg_attr(docsrs, feature(doc_notable_trait, doc_cfg, cfg_version))]
 // Coding conventions.
 #![warn(missing_docs)]
 #![warn(deprecated_in_future)]

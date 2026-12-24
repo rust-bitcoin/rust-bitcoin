@@ -265,14 +265,15 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for Bip34Error {
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-            match self {
-                Self::Unsupported
-                | Self::NotPresent
-                | Self::NonMinimalPush
-                | Self::NegativeHeight => None,
+    internals::impl_std_error! {
+        impl error::Error for Bip34Error {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+                match self {
+                    Self::Unsupported
+                    | Self::NotPresent
+                    | Self::NonMinimalPush
+                    | Self::NegativeHeight => None,
+                }
             }
         }
     }
@@ -322,11 +323,12 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for ValidationError {
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-            match self {
-                Self::BadProofOfWork | Self::TargetNotMet | Self::InvalidTarget => None,
+    internals::impl_std_error! {
+        impl error::Error for ValidationError {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+                match self {
+                    Self::BadProofOfWork | Self::TargetNotMet | Self::InvalidTarget => None,
+                }
             }
         }
     }

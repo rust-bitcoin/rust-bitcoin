@@ -1068,9 +1068,10 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for InputsIndexError {
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> { Some(&self.0) }
+    internals::impl_std_error! {
+        impl error::Error for InputsIndexError {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> { Some(&self.0) }
+        }
     }
 
     impl From<IndexOutOfBoundsError> for InputsIndexError {
@@ -1087,9 +1088,10 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for OutputsIndexError {
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> { Some(&self.0) }
+    internals::impl_std_error! {
+        impl error::Error for OutputsIndexError {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> { Some(&self.0) }
+        }
     }
 
     impl From<IndexOutOfBoundsError> for OutputsIndexError {
@@ -1115,12 +1117,13 @@ pub mod error {
             )
         }
     }
-
-    #[cfg(feature = "std")]
-    impl std::error::Error for IndexOutOfBoundsError {
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-            let Self { index: _, length: _ } = self;
-            None
+    
+    internals::impl_std_error! {
+        impl error::Error for IndexOutOfBoundsError {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+                let Self { index: _, length: _ } = self;
+                None
+            }
         }
     }
 }

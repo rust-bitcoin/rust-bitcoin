@@ -103,12 +103,13 @@ impl From<Infallible> for ScriptIntError {
     fn from(never: Infallible) -> Self { match never {} }
 }
 
-#[cfg(feature = "std")]
-impl std::error::Error for ScriptIntError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        match self {
-            Self::NumericOverflow => None,
-            Self::NonMinimal => None,
+internals::impl_std_error! {
+    impl error::Error for ScriptIntError {
+        fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+            match self {
+                Self::NumericOverflow => None,
+                Self::NonMinimal => None,
+            }
         }
     }
 }

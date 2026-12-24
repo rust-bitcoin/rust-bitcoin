@@ -262,15 +262,16 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for Error {
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-            match self {
-                Self::NonMinimalPush
-                | Self::EarlyEndOfScript
-                | Self::NumericOverflow
-                | Self::UnknownSpentOutput(_)
-                | Self::Serialization => None,
+    internals::impl_std_error! {
+        impl error::Error for Error {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+                match self {
+                    Self::NonMinimalPush
+                    | Self::EarlyEndOfScript
+                    | Self::NumericOverflow
+                    | Self::UnknownSpentOutput(_)
+                    | Self::Serialization => None,
+                }
             }
         }
     }
