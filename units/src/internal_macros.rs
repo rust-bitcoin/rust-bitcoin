@@ -6,9 +6,10 @@
 
 /// Implements a mathematical operation for various reference combinations.
 ///
-/// Given `$ty`, assumes the `$op_trait<$other_ty>` trait is implemented on it,
-/// and implements the same trait with the full matrix of `&$ty` and `&$other_ty`:
+/// Takes an `impl $op_trait<$other_ty> for $ty` block as input and implements the trait for the
+/// full matrix of `$ty`, `&$ty`, `$other_ty` and `&$other_ty`:
 ///
+/// - `Add<$other_ty> for $ty`, the input as written
 /// - `Add<$other_ty> for &$ty`
 /// - `Add<&$other_ty> for $ty`
 /// - `Add<&$other_ty> for &$ty`

@@ -418,7 +418,7 @@ impl Amount {
     #[inline]
     #[must_use]
     pub const fn checked_add(self, rhs: Self) -> Option<Self> {
-        // Unchecked add ok, adding two values less than `MAX_MONEY` cannot overflow an `i64`.
+        // Unchecked add ok, adding two values less than `MAX_MONEY` cannot overflow a `u64`.
         let Ok(amount) = Self::from_sat(self.to_sat() + rhs.to_sat()) else { return None };
         Some(amount)
     }
@@ -629,7 +629,8 @@ impl FromStr for Amount {
 
     /// Parses a string slice where the slice includes a denomination.
     ///
-    /// If the returned value would be zero or negative zero, then no denomination is required.
+    /// If the returned value would be zero, then no denomination is required. Negative zero is
+    /// rejected.
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         let result = Self::from_str_with_denomination(s);
 
