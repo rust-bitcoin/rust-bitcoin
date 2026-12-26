@@ -151,7 +151,7 @@ impl Midstate {
     }
 
     #[rustfmt::skip]
-    const fn bytes_to_state(&self) -> [u32; 8] {
+    const fn bytes_to_state(self) -> [u32; 8] {
         const fn be_bytes_to_u32(bytes: &[u8], offs: usize) -> u32 {
             u32::from_be_bytes([bytes[offs], bytes[offs + 1], bytes[offs + 2], bytes[offs + 3]])
         }
@@ -475,7 +475,7 @@ impl HashEngine {
 
         // fallback
         while i < count {
-            Self::software_sha256d_64(&mut outputs[i], &inputs[i]);
+            Self::software_sha256d_64(&mut outputs[i], inputs[i]);
             i += 1;
         }
     }
@@ -581,7 +581,7 @@ impl HashEngine {
 
     // Optimized scalar SHA256d of a single 64-byte input.
     #[rustfmt::skip]
-    pub(crate) fn software_sha256d_64(out: &mut [u8; 32], input: &[u8; 64]) {
+    pub(crate) fn software_sha256d_64(out: &mut [u8; 32], input: [u8; 64]) {
         let mut w = [0u32; 16];
         for (w_val, buff_bytes) in w.iter_mut().zip(input.bitcoin_as_chunks::<4>().0) {
             *w_val = u32::from_be_bytes(*buff_bytes);

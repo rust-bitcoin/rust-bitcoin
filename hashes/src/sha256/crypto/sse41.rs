@@ -128,6 +128,7 @@ unsafe fn Write4(output: &mut [[u8; 32]; 4], offset: usize, v: __m128i) {
 /// Computes `SHA256d` of four 64-byte inputs in parallel using SSE4.1.
 #[target_feature(enable = "sse2,ssse3,sse4.1")]
 #[rustfmt::skip]
+#[allow(clippy::trivially_copy_pass_by_ref)] // Same signature as the 2 way and 8 way functions.
 pub(super) unsafe fn sha256d_64_4way(output: &mut [[u8; 32]; 4], input: &[[u8; 64]; 4]) {
     // ------------------ Transform 1 -------------------
     let mut a = K(0x6a09e667);
