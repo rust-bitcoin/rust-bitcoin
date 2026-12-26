@@ -13,7 +13,7 @@ members = ["."]
 lockfiles = []
 
 [workspace.metadata.rbmt.toolchains]
-nightly = "nightly-2026-07-02"
+nightly = "nightly-2026-12-26"
 
 [features]
 alloc = ["cortex-m", "embedded-alloc", "bitcoin_hashes/alloc"]
