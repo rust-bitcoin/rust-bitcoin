@@ -1,6 +1,6 @@
 [package]
 name = "bitcoin-network-kind"
-version = "1.0.0"
+version = "2.0.0"
 authors = ["Andrew Poelstra <apoelstra@wpsoftware.net>"]
 license = "CC0-1.0"
 repository = "https://github.com/rust-bitcoin/rust-bitcoin"
@@ -19,7 +19,7 @@ std = ["alloc", "internals/std"]
 alloc = ["internals/alloc", "serde?/alloc"]
 
 [dependencies]
-internals = { package = "bitcoin-internals", path = "../internals", version = "0.8.2" }
+internals = { package = "bitcoin-internals", path = "../internals", version = "0.8.3" }
 
 arbitrary = { version = "1.4.1", optional = true }
 serde = { version = "1.0.195", default-features = false, optional = true }
