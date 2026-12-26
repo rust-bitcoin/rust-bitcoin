@@ -288,6 +288,24 @@ impl BlockHeightInterval {
     pub fn checked_add(self, other: Self) -> Option<Self> {
         self.to_u32().checked_add(other.to_u32()).map(Self)
     }
+
+    /// Saturating integer addition.
+    ///
+    /// Computes `self + rhs`, saturating at [`BlockHeightInterval::MAX`] instead of overflowing.
+    #[inline]
+    #[must_use]
+    pub const fn saturating_add(self, rhs: Self) -> Self {
+        Self::from_u32(self.to_u32().saturating_add(rhs.to_u32()))
+    }
+
+    /// Saturating integer subtraction.
+    ///
+    /// Computes `self - rhs`, saturating at [`BlockHeightInterval::MIN`] instead of overflowing.
+    #[inline]
+    #[must_use]
+    pub const fn saturating_sub(self, rhs: Self) -> Self {
+        Self::from_u32(self.to_u32().saturating_sub(rhs.to_u32()))
+    }
 }
 
 crate::internal_macros::impl_fmt_traits_for_u32_wrapper!(BlockHeightInterval);
@@ -373,6 +391,24 @@ impl BlockMtp {
     #[must_use]
     pub fn checked_add(self, other: BlockMtpInterval) -> Option<Self> {
         self.to_u32().checked_add(other.to_u32()).map(Self)
+    }
+
+    /// Saturating integer addition.
+    ///
+    /// Computes `self + rhs`, saturating at [`BlockMtp::MAX`] instead of overflowing.
+    #[inline]
+    #[must_use]
+    pub const fn saturating_add(self, rhs: BlockMtpInterval) -> Self {
+        Self::from_u32(self.to_u32().saturating_add(rhs.to_u32()))
+    }
+
+    /// Saturating integer subtraction.
+    ///
+    /// Computes `self - rhs`, saturating at [`BlockMtp::MIN`] instead of overflowing.
+    #[inline]
+    #[must_use]
+    pub const fn saturating_sub(self, rhs: BlockMtpInterval) -> Self {
+        Self::from_u32(self.to_u32().saturating_sub(rhs.to_u32()))
     }
 }
 
@@ -471,6 +507,24 @@ impl BlockMtpInterval {
     #[must_use]
     pub fn checked_add(self, other: Self) -> Option<Self> {
         self.to_u32().checked_add(other.to_u32()).map(Self)
+    }
+
+    /// Saturating integer addition.
+    ///
+    /// Computes `self + rhs`, saturating at [`BlockMtpInterval::MAX`] instead of overflowing.
+    #[inline]
+    #[must_use]
+    pub const fn saturating_add(self, rhs: Self) -> Self {
+        Self::from_u32(self.to_u32().saturating_add(rhs.to_u32()))
+    }
+
+    /// Saturating integer subtraction.
+    ///
+    /// Computes `self - rhs`, saturating at [`BlockMtpInterval::MIN`] instead of overflowing.
+    #[inline]
+    #[must_use]
+    pub const fn saturating_sub(self, rhs: Self) -> Self {
+        Self::from_u32(self.to_u32().saturating_sub(rhs.to_u32()))
     }
 }
 
@@ -966,6 +1020,141 @@ mod tests {
 
         // Subtracting zero
         assert_eq!(BlockHeight(500).saturating_sub(BlockHeightInterval::ZERO), BlockHeight(500),);
+    }
+
+    #[test]
+    fn block_height_interval_saturating_add() {
+        assert_eq!(
+            BlockHeightInterval(100).saturating_add(BlockHeightInterval(50)),
+            BlockHeightInterval(150)
+        );
+        assert_eq!(
+            BlockHeightInterval::ZERO.saturating_add(BlockHeightInterval(1)),
+            BlockHeightInterval(1)
+        );
+        assert_eq!(
+            BlockHeightInterval(500).saturating_add(BlockHeightInterval::ZERO),
+            BlockHeightInterval(500)
+        );
+
+        assert_eq!(
+            BlockHeightInterval::MAX.saturating_add(BlockHeightInterval(1)),
+            BlockHeightInterval::MAX
+        );
+        assert_eq!(
+            BlockHeightInterval(u32::MAX - 10).saturating_add(BlockHeightInterval(20)),
+            BlockHeightInterval::MAX
+        );
+        assert_eq!(
+            BlockHeightInterval::MAX.saturating_add(BlockHeightInterval::MAX),
+            BlockHeightInterval::MAX
+        );
+    }
+
+    #[test]
+    fn block_height_interval_saturating_sub() {
+        assert_eq!(
+            BlockHeightInterval(100).saturating_sub(BlockHeightInterval(50)),
+            BlockHeightInterval(50)
+        );
+        assert_eq!(
+            BlockHeightInterval(100).saturating_sub(BlockHeightInterval(100)),
+            BlockHeightInterval::ZERO
+        );
+        assert_eq!(
+            BlockHeightInterval(500).saturating_sub(BlockHeightInterval::ZERO),
+            BlockHeightInterval(500)
+        );
+
+        assert_eq!(
+            BlockHeightInterval::MIN.saturating_sub(BlockHeightInterval(1)),
+            BlockHeightInterval::MIN
+        );
+        assert_eq!(
+            BlockHeightInterval(10).saturating_sub(BlockHeightInterval(20)),
+            BlockHeightInterval::MIN
+        );
+        assert_eq!(
+            BlockHeightInterval::MIN.saturating_sub(BlockHeightInterval::MAX),
+            BlockHeightInterval::MIN
+        );
+    }
+
+    #[test]
+    fn block_mtp_saturating_add() {
+        assert_eq!(BlockMtp(100).saturating_add(BlockMtpInterval(50)), BlockMtp(150));
+        assert_eq!(BlockMtp::ZERO.saturating_add(BlockMtpInterval(1)), BlockMtp(1));
+        assert_eq!(BlockMtp(500).saturating_add(BlockMtpInterval::ZERO), BlockMtp(500));
+
+        assert_eq!(BlockMtp::MAX.saturating_add(BlockMtpInterval(1)), BlockMtp::MAX);
+        assert_eq!(BlockMtp(u32::MAX - 10).saturating_add(BlockMtpInterval(20)), BlockMtp::MAX);
+        assert_eq!(BlockMtp::MAX.saturating_add(BlockMtpInterval::MAX), BlockMtp::MAX);
+    }
+
+    #[test]
+    fn block_mtp_saturating_sub() {
+        assert_eq!(BlockMtp(100).saturating_sub(BlockMtpInterval(50)), BlockMtp(50));
+        assert_eq!(BlockMtp(100).saturating_sub(BlockMtpInterval(100)), BlockMtp::ZERO);
+        assert_eq!(BlockMtp(500).saturating_sub(BlockMtpInterval::ZERO), BlockMtp(500));
+
+        assert_eq!(BlockMtp::MIN.saturating_sub(BlockMtpInterval(1)), BlockMtp::MIN);
+        assert_eq!(BlockMtp(10).saturating_sub(BlockMtpInterval(20)), BlockMtp::MIN);
+        assert_eq!(BlockMtp::MIN.saturating_sub(BlockMtpInterval::MAX), BlockMtp::MIN);
+    }
+
+    #[test]
+    fn block_mtp_interval_saturating_add() {
+        assert_eq!(
+            BlockMtpInterval(100).saturating_add(BlockMtpInterval(50)),
+            BlockMtpInterval(150)
+        );
+        assert_eq!(BlockMtpInterval::ZERO.saturating_add(BlockMtpInterval(1)), BlockMtpInterval(1));
+        assert_eq!(
+            BlockMtpInterval(500).saturating_add(BlockMtpInterval::ZERO),
+            BlockMtpInterval(500)
+        );
+
+        assert_eq!(
+            BlockMtpInterval::MAX.saturating_add(BlockMtpInterval(1)),
+            BlockMtpInterval::MAX
+        );
+        assert_eq!(
+            BlockMtpInterval(u32::MAX - 10).saturating_add(BlockMtpInterval(20)),
+            BlockMtpInterval::MAX
+        );
+        assert_eq!(
+            BlockMtpInterval::MAX.saturating_add(BlockMtpInterval::MAX),
+            BlockMtpInterval::MAX
+        );
+    }
+
+    #[test]
+    fn block_mtp_interval_saturating_sub() {
+        assert_eq!(
+            BlockMtpInterval(100).saturating_sub(BlockMtpInterval(50)),
+            BlockMtpInterval(50)
+        );
+        assert_eq!(
+            BlockMtpInterval(100).saturating_sub(BlockMtpInterval(100)),
+            BlockMtpInterval::ZERO
+        );
+        assert_eq!(
+            BlockMtpInterval(500).saturating_sub(BlockMtpInterval::ZERO),
+            BlockMtpInterval(500)
+        );
+
+        assert_eq!(
+            BlockMtpInterval::MIN.saturating_sub(BlockMtpInterval(1)),
+            BlockMtpInterval::MIN
+        );
+        assert_eq!(
+            BlockMtpInterval(10).saturating_sub(BlockMtpInterval(20)),
+            BlockMtpInterval::MIN
+        );
+        assert_eq!(
+            BlockMtpInterval::MIN.saturating_sub(BlockMtpInterval::MAX),
+            BlockMtpInterval::MIN
+        );
     }
 
     #[test]
