@@ -210,9 +210,10 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for FilterLoadDecoderError {
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> { Some(&self.0) }
+    internals::impl_std_error! {
+        impl error::Error for FilterLoadDecoderError {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> { Some(&self.0) }
+        }
     }
 
     /// An error occurring when decoding a [`BloomFlags`].
@@ -239,12 +240,13 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for BloomFlagsDecoderError {
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-            match self {
-                Self::Decoder(d) => Some(d),
-                Self::UnknownFlag(_f) => None,
+    internals::impl_std_error! {
+        impl error::Error for BloomFlagsDecoderError {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+                match self {
+                    Self::Decoder(d) => Some(d),
+                    Self::UnknownFlag(_f) => None,
+                }
             }
         }
     }
@@ -267,9 +269,10 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for FilterAddDecoderError {
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> { Some(&self.0) }
+    internals::impl_std_error! {
+        impl error::Error for FilterAddDecoderError {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> { Some(&self.0) }
+        }
     }
 }
 

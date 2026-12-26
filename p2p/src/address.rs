@@ -679,9 +679,10 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for AddressDecoderError {
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> { Some(&self.0) }
+    internals::impl_std_error! {
+        impl error::Error for AddressDecoderError {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> { Some(&self.0) }
+        }
     }
 
     /// An error occurring when decoding a [`AddrV1Message`].
@@ -702,9 +703,10 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for AddrV1MessageDecoderError {
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> { Some(&self.0) }
+    internals::impl_std_error! {
+        impl error::Error for AddrV1MessageDecoderError {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> { Some(&self.0) }
+        }
     }
 
     /// An error decoding a [`AddrV2`] message.
@@ -750,16 +752,17 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for AddrV2DecoderError {
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-            match self {
-                Self::Decoder(d) => Some(d),
-                Self::InvalidAddressLength { expected: _, got: _ } => None,
-                Self::NotCjdns => None,
-                Self::WrappedOnionCat => None,
-                Self::WrappedIpv4 => None,
-                Self::InternalInIpv6 => None,
+    internals::impl_std_error! {
+        impl error::Error for AddrV2DecoderError {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+                match self {
+                    Self::Decoder(d) => Some(d),
+                    Self::InvalidAddressLength { expected: _, got: _ } => None,
+                    Self::NotCjdns => None,
+                    Self::WrappedOnionCat => None,
+                    Self::WrappedIpv4 => None,
+                    Self::InternalInIpv6 => None,
+                }
             }
         }
     }
@@ -782,9 +785,10 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for AddrV2MessageDecoderError {
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> { Some(&self.0) }
+    internals::impl_std_error! {
+        impl error::Error for AddrV2MessageDecoderError {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> { Some(&self.0) }
+        }
     }
 
     /// Error returned when an address cannot be converted to an IP-based address.
@@ -819,15 +823,16 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for UnroutableAddressError {
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-            match self {
-                Self::TorV2 => None,
-                Self::TorV3 => None,
-                Self::I2p => None,
-                Self::Cjdns => None,
-                Self::Unknown => None,
+    internals::impl_std_error! {
+        impl error::Error for UnroutableAddressError {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+                match self {
+                    Self::TorV2 => None,
+                    Self::TorV3 => None,
+                    Self::I2p => None,
+                    Self::Cjdns => None,
+                    Self::Unknown => None,
+                }
             }
         }
     }
@@ -871,13 +876,15 @@ pub mod error {
         }
     }
 
-    impl std::error::Error for AddrV2ToIpAddrError {
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-            match self {
-                Self::TorV3 => None,
-                Self::I2p => None,
-                Self::Cjdns => None,
-                Self::Unknown => None,
+    internals::impl_std_error! {
+        impl error::Error for AddrV2ToIpAddrError {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+                match self {
+                    Self::TorV3 => None,
+                    Self::I2p => None,
+                    Self::Cjdns => None,
+                    Self::Unknown => None,
+                }
             }
         }
     }
@@ -927,14 +934,16 @@ pub mod error {
         }
     }
 
-    impl std::error::Error for AddrV2ToIpv4AddrError {
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-            match self {
-                Self::Ipv6 => None,
-                Self::TorV3 => None,
-                Self::I2p => None,
-                Self::Cjdns => None,
-                Self::Unknown => None,
+    internals::impl_std_error! {
+        impl error::Error for AddrV2ToIpv4AddrError {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+                match self {
+                    Self::Ipv6 => None,
+                    Self::TorV3 => None,
+                    Self::I2p => None,
+                    Self::Cjdns => None,
+                    Self::Unknown => None,
+                }
             }
         }
     }
@@ -984,14 +993,16 @@ pub mod error {
         }
     }
 
-    impl std::error::Error for AddrV2ToIpv6AddrError {
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-            match self {
-                Self::Ipv4 => None,
-                Self::TorV3 => None,
-                Self::I2p => None,
-                Self::Cjdns => None,
-                Self::Unknown => None,
+    internals::impl_std_error! {
+        impl error::Error for AddrV2ToIpv6AddrError {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+                match self {
+                    Self::Ipv4 => None,
+                    Self::TorV3 => None,
+                    Self::I2p => None,
+                    Self::Cjdns => None,
+                    Self::Unknown => None,
+                }
             }
         }
     }

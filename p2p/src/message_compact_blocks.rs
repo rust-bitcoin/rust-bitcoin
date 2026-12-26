@@ -118,12 +118,13 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for SendCmpctDecoderError {
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-            match self.0 {
-                SendCmpctDecoderErrorInner::InvalidMode => None,
-                SendCmpctDecoderErrorInner::UnexpectedEof(ref e) => Some(e),
+    internals::impl_std_error! {
+        impl error::Error for SendCmpctDecoderError {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+                match self.0 {
+                    SendCmpctDecoderErrorInner::InvalidMode => None,
+                    SendCmpctDecoderErrorInner::UnexpectedEof(ref e) => Some(e),
+                }
             }
         }
     }

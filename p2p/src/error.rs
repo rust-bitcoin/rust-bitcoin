@@ -29,9 +29,10 @@ impl fmt::Display for ProtocolVersionDecoderError {
     }
 }
 
-#[cfg(feature = "std")]
-impl std::error::Error for ProtocolVersionDecoderError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> { Some(&self.0) }
+internals::impl_std_error! {
+    impl error::Error for ProtocolVersionDecoderError {
+        fn source(&self) -> Option<&(dyn error::Error + 'static)> { Some(&self.0) }
+    }
 }
 
 /// An error consensus decoding a [`ServiceFlags`].
@@ -52,9 +53,10 @@ impl fmt::Display for ServiceFlagsDecoderError {
     }
 }
 
-#[cfg(feature = "std")]
-impl std::error::Error for ServiceFlagsDecoderError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> { Some(&self.0) }
+internals::impl_std_error! {
+    impl error::Error for ServiceFlagsDecoderError {
+        fn source(&self) -> Option<&(dyn error::Error + 'static)> { Some(&self.0) }
+    }
 }
 
 /// Errors occurring when decoding a network [`Magic`].
@@ -71,9 +73,10 @@ impl fmt::Display for MagicDecoderError {
     }
 }
 
-#[cfg(feature = "std")]
-impl std::error::Error for MagicDecoderError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> { Some(&self.0) }
+internals::impl_std_error! {
+    impl error::Error for MagicDecoderError {
+        fn source(&self) -> Option<&(dyn error::Error + 'static)> { Some(&self.0) }
+    }
 }
 
 /// An error in parsing magic bytes.
@@ -92,9 +95,10 @@ impl fmt::Display for ParseMagicError {
     }
 }
 
-#[cfg(feature = "std")]
-impl std::error::Error for ParseMagicError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> { Some(&self.error) }
+internals::impl_std_error! {
+    impl error::Error for ParseMagicError {
+        fn source(&self) -> Option<&(dyn error::Error + 'static)> { Some(&self.error) }
+    }
 }
 
 /// Error in creating a Network from Magic bytes.
@@ -108,11 +112,12 @@ impl fmt::Display for UnknownMagicError {
     }
 }
 
-#[cfg(feature = "std")]
-impl std::error::Error for UnknownMagicError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        let Self(_) = self;
-        None
+internals::impl_std_error! {
+    impl error::Error for UnknownMagicError {
+        fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+            let Self(_) = self;
+            None
+        }
     }
 }
 
@@ -125,10 +130,11 @@ impl fmt::Display for UnknownNetworkError {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result { write!(f, "unknown network {}", self.0) }
 }
 
-#[cfg(feature = "std")]
-impl std::error::Error for UnknownNetworkError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        let Self(_) = self;
-        None
+internals::impl_std_error! {
+    impl error::Error for UnknownNetworkError {
+        fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+            let Self(_) = self;
+            None
+        }
     }
 }
