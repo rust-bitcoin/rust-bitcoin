@@ -2,8 +2,11 @@
 
 ## [Unreleased]
 
-- Deduplicate transaction indices in `BlockTransactionsRequest::from_unsorted_indices` before differential encoding.
+## [0.1.0] - 2026-12-22
 
-## 0.1.0 - 2025-05-27
+Initial release of the `bitcoin-p2p-messages` crate. This code was spun out
+of the `bitcoin` crate and has since been heavily refactored to use the new
+`bitcoin-consensus-encoding` crate and limit its own dependencies.
 
-* Initial release of the `github.com/rust-bitcoin/rust-bitcoin/p2p` crate as `bitcoin-p2p-messages`.
+[Unreleased]: https://github.com/rust-bitcoin/rust-bitcoin/compare/bitcoin-p2p-messages-0.1.0...HEAD
+[0.1.0]: https://github.com/rust-bitcoin/rust-bitcoin/releases/tag/bitcoin-p2p-messages-0.1.0
