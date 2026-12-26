@@ -17,6 +17,10 @@ use crate::prelude::{Borrow, BorrowMut, Box, Vec};
 pub struct TaprootMerkleBranchBuf(Vec<TapNodeHash>);
 
 impl TaprootMerkleBranchBuf {
+    /// Constructs a new, empty Merkle proof.
+    #[inline]
+    pub fn new() -> Self { Self(Vec::new()) }
+
     /// Returns a reference to the slice of hashes.
     #[deprecated(since = "0.32.0", note = "use `as_slice` instead")]
     #[inline]
