@@ -486,3 +486,45 @@ impl<T: Encoder> Encoder for Option<T> {
 impl<T: ExactSizeEncoder> ExactSizeEncoder for Option<T> {
     fn len(&self) -> usize { self.as_ref().map_or(0, T::len) }
 }
+
+#[cfg(test)]
+mod tests {
+    const ARR: [u8; 4] = [1, 2, 3, 42];
+    fn iter_test_case(encoder: impl super::Encoder + Clone) {
+        use super::EncoderByteIter;
+
+        let iter = EncoderByteIter::new(encoder.clone());
+        assert!(iter.cmp(ARR.iter().copied()).is_eq());
+        let mut iter = EncoderByteIter::new(encoder.clone());
+        assert_eq!(iter.nth(2).unwrap(), 3);
+        assert_eq!(iter.nth(0).unwrap(), 42);
+        assert!(iter.nth(0).is_none());
+        let mut iter = EncoderByteIter::new(encoder.clone());
+        assert_eq!(iter.nth(3).unwrap(), 42);
+        assert!(iter.nth(0).is_none());
+        let mut iter = EncoderByteIter::new(encoder.clone());
+        assert!(iter.nth(4).is_none());
+        let mut iter = EncoderByteIter::new(encoder.clone());
+        assert_eq!(iter.nth(1).unwrap(), 2);
+        assert!(iter.nth(2).is_none());
+        let mut iter = EncoderByteIter::new(encoder.clone());
+        assert_eq!(iter.nth(1).unwrap(), 2);
+        assert_eq!(iter.nth(1).unwrap(), 42);
+    }
+
+    #[test]
+    fn iter_one_chunk() {
+        use super::encoders::ArrayEncoder;
+
+        iter_test_case(ArrayEncoder::without_length_prefix(ARR));
+    }
+
+    #[test]
+    fn iter_two_chunks() {
+        use super::encoders::{BytesEncoder, Encoder2};
+
+        let encoder1 = BytesEncoder::without_length_prefix(&ARR[..2]);
+        let encoder2 = BytesEncoder::without_length_prefix(&ARR[2..]);
+        iter_test_case(Encoder2::new(encoder1, encoder2));
+    }
+}

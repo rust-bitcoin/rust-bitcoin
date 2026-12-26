@@ -67,10 +67,12 @@ impl ByteVecDecoder {
     /// > data to make us allocate X+1 MB of memory.
     ///
     /// ref: <https://github.com/bitcoin/bitcoin/blob/72511fd02e72b74be11273e97bd7911786a82e54/src/serialize.h#L669C2-L672C1>
-    fn reserve(&mut self) {
-        if self.buffer.len() == self.buffer.capacity() {
-            let bytes_remaining = self.bytes_expected - self.bytes_written;
-            let batch_size = bytes_remaining.min(MAX_VECTOR_ALLOCATE);
+    fn reserve(&mut self, available_bytes: usize) {
+        let bytes_remaining = self.bytes_expected - self.bytes_written;
+        let will_copy = bytes_remaining.min(available_bytes);
+        if will_copy > self.buffer.capacity() - self.buffer.len() {
+            let will_remain_afterwards = bytes_remaining - will_copy;
+            let batch_size = will_copy + will_remain_afterwards.min(MAX_VECTOR_ALLOCATE);
             self.buffer.reserve_exact(batch_size);
         }
     }
@@ -102,11 +104,10 @@ impl Decoder for ByteVecDecoder {
             // For DoS prevention, let's not allocate all memory upfront.
         }
 
-        self.reserve();
+        self.reserve(bytes.len());
 
         let remaining = self.bytes_expected - self.bytes_written;
-        let available_capacity = self.buffer.capacity() - self.buffer.len();
-        let copy_len = bytes.len().min(remaining).min(available_capacity);
+        let copy_len = bytes.len().min(remaining);
 
         self.buffer.extend_from_slice(&bytes[..copy_len]);
         self.bytes_written += copy_len;
@@ -446,13 +447,11 @@ impl<const N: usize> Decoder for ArrayDecoder<N> {
         let remaining_space = N - self.bytes_written;
         let copy_len = bytes.len().min(remaining_space);
 
-        if copy_len > 0 {
-            self.buffer[self.bytes_written..self.bytes_written + copy_len]
-                .copy_from_slice(&bytes[..copy_len]);
-            self.bytes_written += copy_len;
-            // Advance the slice reference to consume the bytes.
-            *bytes = &bytes[copy_len..];
-        }
+        self.buffer[self.bytes_written..self.bytes_written + copy_len]
+            .copy_from_slice(&bytes[..copy_len]);
+        self.bytes_written += copy_len;
+        // Advance the slice reference to consume the bytes.
+        *bytes = &bytes[copy_len..];
 
         if self.bytes_written < N {
             Ok(DecoderStatus::NeedsMore)

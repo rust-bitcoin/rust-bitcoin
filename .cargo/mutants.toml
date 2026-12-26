@@ -1,4 +1,4 @@
-additional_cargo_args = ["--all-features"]
+additional_cargo_args = ["--all-features", "--", "--fail-fast", "-Zunstable-options"]
 examine_globs = ["consensus_encoding/src/**/*.rs", "units/src/**/*.rs", "primitives/src/**/*.rs"]
 exclude_globs = [
     "units/src/amount/verification.rs" # kani tests
@@ -7,7 +7,6 @@ exclude_re = [
     "impl Arbitrary",
     "Error>::", # Trait impls of error types
     "deserialize", # Skip serde mutation tests
-    "Iterator", # Mutating operations in an iterator can result in an infinite loop
     "Decode::decoder", # Mutant replacing Self::Decoder::default() with Default::default() is equivalent
     "<impl .*Decoder for .*>::read_limit", # Function is for optimization and does not need to be tested.
 
@@ -33,11 +32,8 @@ exclude_re = [
 
     # primitives
     "primitives/.* <impl PushBytesErrorReport for core::convert::Infallible>::input_len", # Uninhabited type, cannot be called
-    "primitives/.* decode_cursor", # Mutating operations in decode_cursor can result in an infinite loop
     "primitives/.* Script<T>::to_hex", # Deprecated
     "primitives/.* ScriptBuf<T>::to_hex", # Deprecated
-    "primitives/.* == with != in <impl encoding::Decoder for WitnessDecoder>::push_bytes", # Replacing == with != causes an infinite loop
-    "primitives/.* replace \\+ with \\* in MerkleNode::calculate_root", # Replacing + with * causes an infinite loop
     "primitives/.* replace == with != in MerkleNode::calculate_root", # Replacing == with != isn't caught unless alloc is disabled.
     "primitives/.* replace \\* with \\+ in <impl encoding::Decoder for WitnessDecoder>::end", # reserve(witness_elements * 4) only reserves capacity
     "primitives/.* replace \\* with / in <impl encoding::Decoder for WitnessDecoder>::end", # reserve(witness_elements * 4) only reserves capacity
@@ -48,7 +44,4 @@ exclude_re = [
     "primitives/.* calculate_root_batched", # Behind cfg(target_arch = "aarch64"), not compiled on x86_64 CI runner
     "primitives/.* replace \\% with \\+ in ScriptBuf<T>::push_slice_no_opt", # as u8 truncation makes >= 0x100 impossible to test
     "primitives/.* replace \\|\\| with && in Script<T>::witness_version", # && is impossible, and every byte is rejected by the length checks
-
-    # consensus_encoding - most of these are for mutations in the logic used to determine when to stop encoding or decoding.
-    "consensus_encoding/.* <impl Decoder for .*>::push_bytes", # Mutations cause an infinite loop
 ]
