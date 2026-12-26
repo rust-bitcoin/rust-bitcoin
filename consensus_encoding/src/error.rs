@@ -366,16 +366,17 @@ impl<ParseErr: fmt::Display> fmt::Display for FromHexError<ParseErr> {
 }
 
 #[cfg(feature = "hex")]
-#[cfg(feature = "std")]
-impl<ParseErr> std::error::Error for FromHexError<ParseErr>
-where
-    ParseErr: std::error::Error + 'static,
-{
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        match self.0 {
-            FromHexErrorInner::OddLength(ref e) => Some(e),
-            FromHexErrorInner::InvalidChar(ref e) => Some(e),
-            FromHexErrorInner::Decode(ref e) => Some(e),
+internals::impl_std_error! {
+    impl<ParseErr> error::Error for FromHexError<ParseErr>
+    where
+        ParseErr: error::Error + 'static,
+    {
+        fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+            match self.0 {
+                FromHexErrorInner::OddLength(ref e) => Some(e),
+                FromHexErrorInner::InvalidChar(ref e) => Some(e),
+                FromHexErrorInner::Decode(ref e) => Some(e),
+            }
         }
     }
 }
