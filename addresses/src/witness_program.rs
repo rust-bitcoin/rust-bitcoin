@@ -10,7 +10,6 @@
 #[cfg(feature = "arbitrary")]
 use arbitrary::{Arbitrary, Unstructured};
 use crypto::key::{FullPublicKey, TweakedPublicKey, UntweakedPublicKey};
-
 use internals::array_vec::ArrayVec;
 use primitives::script::WScriptHash;
 #[cfg(feature = "alloc")]
@@ -203,7 +202,7 @@ pub mod error {
 #[cfg(feature = "arbitrary")]
 impl<'a> Arbitrary<'a> for WitnessProgram {
     fn arbitrary(u: &mut Unstructured<'a>) -> arbitrary::Result<Self> {
-       Self::new(u.arbitrary()?, u.arbitrary()?).map_err(|_| arbitrary::Error::IncorrectFormat)
+        Self::new(u.arbitrary()?, u.arbitrary()?).map_err(|_| arbitrary::Error::IncorrectFormat)
     }
 }
 

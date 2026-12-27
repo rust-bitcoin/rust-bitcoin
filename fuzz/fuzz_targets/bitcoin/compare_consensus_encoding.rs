@@ -162,7 +162,7 @@ fn version_message_should_skip(data: &[u8]) -> bool {
     (|| -> Option<bool> {
         let mut rest = data.get(80..)?; // mandatory(46) + addr_from(26) + nonce(8)
         let ua_len = read_compact_size(&mut rest)? as usize; // user_agent length
-        // After compact-size prefix, we need: body + start_height(4) + relay(1)
+                                                             // After compact-size prefix, we need: body + start_height(4) + relay(1)
         Some(rest.len() < ua_len.saturating_add(5))
     })()
     .unwrap_or(true)
