@@ -111,8 +111,6 @@ pub use self::error::{
     ParseError, ParseBech32Error,
 };
 
-#[cfg(feature = "arbitrary")]
-use arbitrary::{Arbitrary, Unstructured};
 #[cfg(feature = "alloc")]
 use alloc::format;
 #[cfg(feature = "alloc")]
@@ -121,6 +119,8 @@ use core::fmt;
 use core::marker::PhantomData;
 use core::str::FromStr;
 
+#[cfg(feature = "arbitrary")]
+use arbitrary::{Arbitrary, Unstructured};
 use bech32::{Fe32, Hrp};
 use crypto::key::{
     FullPublicKey, LegacyPublicKey, PubkeyHash, TweakedPublicKey, UntweakedPublicKey,
@@ -1353,7 +1353,7 @@ impl<'a> Arbitrary<'a> for AddressInner {
         match u.int_in_range(0..=2)? {
             0 => Ok(Self::P2pkh { hash: u.arbitrary()?, network: u.arbitrary()? }),
             1 => Ok(Self::P2sh { hash: u.arbitrary()?, network: u.arbitrary()? }),
-            _ => Ok(Self::Segwit { program: u.arbitrary()?, hrp: u.arbitrary()? })
+            _ => Ok(Self::Segwit { program: u.arbitrary()?, hrp: u.arbitrary()? }),
         }
     }
 }
