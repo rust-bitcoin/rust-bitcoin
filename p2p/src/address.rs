@@ -411,6 +411,9 @@ impl<'e> encoding::Encoder for AddrV2Encoder<'e> {
         }
         if self.size.is_some() && self.size.advance().has_finished() {
             self.size = None;
+            if self.current_chunk().is_empty() {
+                return EncoderStatus::Finished;
+            }
             return EncoderStatus::HasMore;
         }
         if self.bytes4.is_some() && self.bytes4.advance().has_finished() {
