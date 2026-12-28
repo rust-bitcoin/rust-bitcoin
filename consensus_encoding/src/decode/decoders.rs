@@ -38,7 +38,6 @@ pub struct ByteVecDecoder {
     prefix_decoder: Option<CompactSizeDecoder>,
     buffer: Vec<u8>,
     bytes_expected: usize,
-    bytes_written: usize,
 }
 
 #[cfg(feature = "alloc")]
@@ -52,7 +51,6 @@ impl ByteVecDecoder {
             prefix_decoder: Some(CompactSizeDecoder::new_with_limit(limit)),
             buffer: Vec::new(),
             bytes_expected: 0,
-            bytes_written: 0,
         }
     }
 
@@ -68,7 +66,7 @@ impl ByteVecDecoder {
     ///
     /// ref: <https://github.com/bitcoin/bitcoin/blob/72511fd02e72b74be11273e97bd7911786a82e54/src/serialize.h#L669C2-L672C1>
     fn reserve(&mut self, available_bytes: usize) {
-        let bytes_remaining = self.bytes_expected - self.bytes_written;
+        let bytes_remaining = self.bytes_expected - self.buffer.len();
         let will_copy = bytes_remaining.min(available_bytes);
         if will_copy > self.buffer.capacity() - self.buffer.len() {
             let will_remain_afterwards = bytes_remaining - will_copy;
@@ -106,14 +104,13 @@ impl Decoder for ByteVecDecoder {
 
         self.reserve(bytes.len());
 
-        let remaining = self.bytes_expected - self.bytes_written;
+        let remaining = self.bytes_expected - self.buffer.len();
         let copy_len = bytes.len().min(remaining);
 
         self.buffer.extend_from_slice(&bytes[..copy_len]);
-        self.bytes_written += copy_len;
         *bytes = &bytes[copy_len..];
 
-        if self.bytes_written < self.bytes_expected {
+        if self.buffer.len() < self.bytes_expected {
             Ok(DecoderStatus::NeedsMore)
         } else {
             Ok(DecoderStatus::Ready)
@@ -126,8 +123,8 @@ impl Decoder for ByteVecDecoder {
 
         let missing = if let Some(ref prefix_decoder) = self.prefix_decoder {
             prefix_decoder.read_limit()
-        } else if self.bytes_written != self.bytes_expected {
-            self.bytes_expected - self.bytes_written
+        } else if self.buffer.len() != self.bytes_expected {
+            self.bytes_expected - self.buffer.len()
         } else {
             return Ok(self.buffer);
         };
@@ -138,7 +135,7 @@ impl Decoder for ByteVecDecoder {
     fn read_limit(&self) -> usize {
         self.prefix_decoder
             .as_ref()
-            .map_or(self.bytes_expected - self.bytes_written, CompactSizeDecoder::read_limit)
+            .map_or(self.bytes_expected - self.buffer.len(), CompactSizeDecoder::read_limit)
     }
 }
 
