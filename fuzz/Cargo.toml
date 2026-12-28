@@ -19,6 +19,8 @@ bitcoin = { path = "../bitcoin", version = "0.33.0-beta", features = [ "serde", 
 bitcoin_0_32 = { version = "0.32.102", package = "bitcoin", features = [ "encoding", "serde" ] }
 bitcoin_bip158 = { path = "../bip158", package = "bitcoin-bip158" }
 bitcoin_consensus_encoding = { path = "../consensus_encoding", package = "bitcoin-consensus-encoding" }
+chacha20_poly1305 = { path = "../chacha20_poly1305", package = "chacha20-poly1305", version = "0.3.0" }
+key_expression = { path = "../key_expression", package = "bitcoin-key-expression", version = "0.1.0" }
 p2p = { path = "../p2p", package = "bitcoin-p2p-messages", features = ["arbitrary"] }
 
 arbitrary = { version = "1.4.1" }
@@ -711,6 +713,13 @@ doc = false
 bench = false
 
 [[bin]]
+name = "chacha20_poly1305_aead"
+path = "fuzz_targets/chacha20_poly1305/aead.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "consensus_encoding_decode_array"
 path = "fuzz_targets/consensus_encoding/decode_array.rs"
 test = false
@@ -783,6 +792,13 @@ bench = false
 [[bin]]
 name = "hashes_sha512_256"
 path = "fuzz_targets/hashes/sha512_256.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "key_expression_parse"
+path = "fuzz_targets/key_expression/parse.rs"
 test = false
 doc = false
 bench = false
