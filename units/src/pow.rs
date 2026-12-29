@@ -128,6 +128,14 @@ impl Work {
     /// Zero work.
     pub const ZERO: Self = Self(U256::ZERO);
 
+    /// Creates a [`Work`] from a [`Target`], `work = 2^256 / (target + 1)`.
+    ///
+    /// # Errors
+    ///
+    /// If the target is zero.
+    #[inline]
+    pub fn from_target(target: Target) -> Result<Self, ZeroConversionError> { target.to_work() }
+
     /// Converts this [`Work`] to [`Target`], `target = 2^256 / work - 1`.
     ///
     /// # Errors
@@ -299,6 +307,14 @@ impl Target {
 
         CompactTarget::from_consensus(compact | (size << 24))
     }
+
+    /// Creates a [`Target`] from [`Work`], `target = 2^256 / work - 1`.
+    ///
+    /// # Errors
+    ///
+    /// If the work is zero.
+    #[inline]
+    pub fn from_work(work: Work) -> Result<Self, ZeroConversionError> { work.to_target() }
 
     /// Converts this [`Target`] to [`Work`], `work = 2^256 / (target + 1)`.
     ///
@@ -761,6 +777,16 @@ mod tests {
         assert_eq!(Work(max).to_target(), Ok(Target(U256::ZERO)));
         assert_eq!(Work(U256::ONE).to_target(), Ok(Target(max)));
         assert_eq!(Work(U256::ZERO).to_target(), Err(ZeroConversionError));
+    }
+
+    #[test]
+    fn work_and_target_from_match_to() {
+        let half = U256::new(1 << 127, 0);
+
+        for x in [U256::ZERO, U256::ONE, half, U256::MAX] {
+            assert_eq!(Work::from_target(Target(x)), Target(x).to_work());
+            assert_eq!(Target::from_work(Work(x)), Work(x).to_target());
+        }
     }
 
     #[test]
