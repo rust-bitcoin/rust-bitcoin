@@ -1009,6 +1009,16 @@ mod tests {
         fn checked_decode(decoder: &mut ByteVecDecoder, mut bytes: &[u8]) {
             assert!(!bytes.is_empty(), "bug in the test");
             let orig_len = bytes.len();
+            let orig_cap = decoder.buffer.capacity();
+            let expected_len_after = if decoder.prefix_decoder.is_some() {
+                // This requires the test to never split the prefix but that is OK, it's not the
+                // point of this test to check that prefix decodes correctly but that the
+                // allocations work as expected.
+                let prefix_len = crate::compact_size::len_from_first_byte(bytes[0]);
+                orig_len - prefix_len
+            } else {
+                decoder.buffer.len() + orig_len
+            };
             let status = decoder.push_bytes(&mut bytes).expect("we're feeding valid bytes");
             match status {
                 DecoderStatus::NeedsMore => assert!(bytes.is_empty()),
@@ -1016,6 +1026,14 @@ mod tests {
             }
             let spare_capacity = decoder.buffer.capacity() - decoder.buffer.len();
             assert!(spare_capacity <= MAX_VECTOR_ALLOCATE + ALLOCATION_SLACK);
+            // The decoder should not uselessly reallocate
+            if orig_cap >= expected_len_after {
+                assert_eq!(decoder.buffer.capacity(), orig_cap);
+            } else {
+                // however, if it does allocate, it should allocate enough
+                let remaining = decoder.bytes_expected - decoder.buffer.len();
+                assert!(spare_capacity >= MAX_VECTOR_ALLOCATE.min(remaining));
+            }
         }
 
         // A small number of extra bytes so we extend exactly by the remainder
