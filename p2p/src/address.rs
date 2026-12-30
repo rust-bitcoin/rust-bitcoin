@@ -654,6 +654,80 @@ impl encoding::Decode for AddrV2Message {
     type Decoder = AddrV2MessageDecoder;
 }
 
+/// Returns `true` if `err` is the error for an address that is well formed on the wire but is in
+/// a reserved range or is otherwise invalid as an address.
+///
+/// BIP-155 says clients SHOULD ignore `OnionCat` addresses sent with the `IPv6` network ID and
+/// `IPv6` addresses in reserved ranges such as `::ffff:0:0/96`. Internal-in-IPv6 addresses are
+/// never routable and `CJDNS` addresses outside `fc00::/8` are invalid. Bitcoin Core accepts the
+/// message and keeps such entries invalid; btcd drops them. Either way one such entry must not
+/// cause the rest of the message to be discarded.
+fn is_ignored_address(err: &AddrV2DecoderError) -> bool {
+    matches!(
+        err,
+        AddrV2DecoderError::WrappedOnionCat
+            | AddrV2DecoderError::WrappedIpv4
+            | AddrV2DecoderError::InternalInIpv6
+            | AddrV2DecoderError::NotCjdns
+    )
+}
+
+/// The decoder for an [`AddrV2`] inside an `addrv2` payload.
+///
+/// Decodes to `None` instead of failing when the address should be ignored (see
+/// `is_ignored_address`).
+#[derive(Debug, Default, Clone)]
+pub(crate) struct IgnoredAddrV2Decoder(AddrV2Decoder);
+
+impl encoding::Decoder for IgnoredAddrV2Decoder {
+    type Output = Option<AddrV2>;
+    type Error = AddrV2DecoderError;
+
+    fn push_bytes(&mut self, bytes: &mut &[u8]) -> Result<encoding::DecoderStatus, Self::Error> {
+        self.0.push_bytes(bytes)
+    }
+
+    fn end(self) -> Result<Self::Output, Self::Error> {
+        match self.0.end() {
+            Ok(addr) => Ok(Some(addr)),
+            Err(err) if is_ignored_address(&err) => Ok(None),
+            Err(err) => Err(err),
+        }
+    }
+
+    fn read_limit(&self) -> usize { self.0.read_limit() }
+}
+
+type IgnoredAddrV2MessageInnerDecoder =
+    Decoder4<ArrayDecoder<4>, CompactSizeU64Decoder, IgnoredAddrV2Decoder, ArrayDecoder<2>>;
+
+/// The decoder for an [`AddrV2Message`] inside an `addrv2` payload.
+///
+/// Same as [`AddrV2MessageDecoder`] except that entries whose address should be ignored (see
+/// `is_ignored_address`) decode to `None` instead of failing.
+#[derive(Debug, Default, Clone)]
+pub(crate) struct IgnoredAddrV2MessageDecoder(IgnoredAddrV2MessageInnerDecoder);
+
+impl encoding::Decoder for IgnoredAddrV2MessageDecoder {
+    type Output = Option<AddrV2Message>;
+    type Error = AddrV2MessageDecoderError;
+
+    fn push_bytes(&mut self, bytes: &mut &[u8]) -> Result<encoding::DecoderStatus, Self::Error> {
+        self.0.push_bytes(bytes).map_err(AddrV2MessageDecoderError)
+    }
+
+    fn end(self) -> Result<Self::Output, Self::Error> {
+        let (time, services, addr, port) = self.0.end().map_err(AddrV2MessageDecoderError)?;
+        let Some(addr) = addr else { return Ok(None) };
+        let services = ServiceFlags(services);
+        let time = u32::from_le_bytes(time);
+        let port = u16::from_be_bytes(port);
+        Ok(Some(AddrV2Message { time, services, addr, port }))
+    }
+
+    fn read_limit(&self) -> usize { self.0.read_limit() }
+}
+
 /// Error types for address messages.
 pub mod error {
     use core::convert::Infallible;
