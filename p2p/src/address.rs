@@ -657,11 +657,18 @@ impl encoding::Decode for AddrV2Message {
 /// Returns `true` if `err` is the error for an address that is well formed on the wire but is in
 /// a reserved range or is otherwise invalid as an address.
 ///
-/// BIP-155 says clients SHOULD ignore `OnionCat` addresses sent with the `IPv6` network ID and
-/// `IPv6` addresses in reserved ranges such as `::ffff:0:0/96`. Internal-in-IPv6 addresses are
-/// never routable and `CJDNS` addresses outside `fc00::/8` are invalid. Bitcoin Core accepts the
-/// message and keeps such entries invalid; btcd drops them. Either way one such entry must not
-/// cause the rest of the message to be discarded.
+/// BIP-155 says clients SHOULD ignore two of these when they come with the `IPv6` network ID:
+///
+/// - `OnionCat`: "Clients SHOULD ignore `OnionCat` (`fd87:d87e:eb43::/48`) addresses on receive if
+///   they come with the IPV6 network ID." (Appendix A, Tor v2 address encoding)
+/// - `IPv4`-in-IPv6: "Clients SHOULD ignore IPV6 addresses that fall into these reserved ranges
+///   on receive, since the same address received under two network IDs would otherwise be
+///   treated as two distinct peers." (Specification, reserved ranges)
+///
+/// The other two are not in BIP-155: internal-in-IPv6 (`fd6b:88c0:8724::/48`) is Bitcoin Core's
+/// internal encoding, and `CJDNS` addresses outside `fc00::/8` are not valid `CJDNS` addresses
+/// (BIP-155 Appendix D). Bitcoin Core accepts the message and keeps such entries invalid; btcd
+/// drops them. Either way one such entry must not cause the rest of the message to be discarded.
 fn is_ignored_address(err: &AddrV2DecoderError) -> bool {
     matches!(
         err,

@@ -374,7 +374,9 @@ impl encoding::Decode for AddrPayload {
 /// When decoded, entries whose address is in a reserved range or otherwise invalid (`OnionCat`
 /// addresses sent with the `IPv6` network ID, `IPv4`-mapped addresses sent with the `IPv6`
 /// network ID, internal-in-IPv6 addresses, and `CJDNS` addresses outside `fc00::/8`) are dropped
-/// instead of failing the whole payload. BIP-155 says clients SHOULD ignore such addresses.
+/// instead of failing the whole payload. BIP-155 says clients SHOULD ignore the first two on
+/// receive; dropping the other two matches Bitcoin Core, which keeps such entries invalid and
+/// continues reading the next addresses from the stream.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct AddrV2Payload(pub Vec<AddrV2Message>);
 
