@@ -20,7 +20,7 @@ std = ["alloc"]
 alloc = []
 
 [dependencies]
-serde = { version = "1.0.195", default-features = false, optional = true }
+serde = { version = "1.0.220", default-features = false, optional = true }
 
 [target.'cfg(creusot)'.dependencies]
 # Commented out to avoid messing up with MSRV, it gets uncommented in CI or you can uncomment it before running creusot
@@ -28,7 +28,7 @@ serde = { version = "1.0.195", default-features = false, optional = true }
 # creusot-std = { workspace = true }
 
 [dev-dependencies]
-serde_json = { version = "1.0.68" }
+serde_json = { version = "1.0.157" }
 bincode = { version = "1.3.1" }
 
 [package.metadata.docs.rs]

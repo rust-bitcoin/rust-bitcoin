@@ -27,7 +27,7 @@ dependencies = [
 name = "base58ck"
 version = "0.5.0"
 dependencies = [
- "bitcoin-internals 0.7.0",
+ "bitcoin-internals 0.8.3",
  "bitcoin_hashes 1.2.0",
  "hex-conservative 1.1.0",
 ]
@@ -83,13 +83,13 @@ dependencies = [
  "bitcoin-addresses",
  "bitcoin-consensus-encoding 1.3.0",
  "bitcoin-crypto",
- "bitcoin-internals 0.7.0",
+ "bitcoin-internals 0.8.3",
  "bitcoin-io 0.6.0",
  "bitcoin-key-expression",
  "bitcoin-network-kind",
  "bitcoin-primitives",
  "bitcoin-taproot-primitives",
- "bitcoin-units 0.5.0",
+ "bitcoin-units 0.7.0",
  "bitcoin_hashes 1.2.0",
  "bitcoinconsensus",
  "hex-conservative 1.1.0",
@@ -106,7 +106,7 @@ dependencies = [
  "base58ck 0.5.0",
  "bech32",
  "bitcoin-crypto",
- "bitcoin-internals 0.7.0",
+ "bitcoin-internals 0.8.3",
  "bitcoin-network-kind",
  "bitcoin-primitives",
  "bitcoin-taproot-primitives",
@@ -120,7 +120,7 @@ name = "bitcoin-bip158"
 version = "0.0.0"
 dependencies = [
  "bitcoin-consensus-encoding 1.3.0",
- "bitcoin-internals 0.7.0",
+ "bitcoin-internals 0.8.3",
  "bitcoin-primitives",
  "bitcoin_hashes 1.2.0",
  "hex-conservative 1.1.0",
@@ -140,7 +140,7 @@ dependencies = [
 name = "bitcoin-consensus-encoding"
 version = "1.3.0"
 dependencies = [
- "bitcoin-internals 0.7.0",
+ "bitcoin-internals 0.8.3",
  "hex-conservative 1.1.0",
  "serde",
  "serde_json",
@@ -148,11 +148,11 @@ dependencies = [
 
 [[package]]
 name = "bitcoin-crypto"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "arbitrary",
  "base58ck 0.5.0",
- "bitcoin-internals 0.7.0",
+ "bitcoin-internals 0.8.3",
  "bitcoin-network-kind",
  "bitcoin-primitives",
  "bitcoin_hashes 1.2.0",
@@ -189,7 +189,7 @@ dependencies = [
 
 [[package]]
 name = "bitcoin-internals"
-version = "0.7.0"
+version = "0.8.3"
 dependencies = [
  "bincode",
  "creusot-std",
@@ -211,7 +211,7 @@ name = "bitcoin-io"
 version = "0.6.0"
 dependencies = [
  "bitcoin-consensus-encoding 1.3.0",
- "bitcoin-internals 0.7.0",
+ "bitcoin-internals 0.8.3",
  "bitcoin_hashes 1.2.0",
 ]
 
@@ -223,11 +223,10 @@ dependencies = [
  "base58ck 0.5.0",
  "bincode",
  "bitcoin-crypto",
- "bitcoin-internals 0.7.0",
+ "bitcoin-internals 0.8.3",
  "bitcoin-network-kind",
  "bitcoin_hashes 1.2.0",
  "hex-conservative 1.1.0",
- "secp256k1 0.33.0",
  "serde",
  "serde_json",
 ]
@@ -237,7 +236,7 @@ name = "bitcoin-network-kind"
 version = "1.0.0"
 dependencies = [
  "arbitrary",
- "bitcoin-internals 0.7.0",
+ "bitcoin-internals 0.8.3",
  "serde",
  "serde_json",
  "serde_test",
@@ -249,10 +248,9 @@ version = "0.1.0"
 dependencies = [
  "arbitrary",
  "bitcoin-consensus-encoding 1.3.0",
- "bitcoin-internals 0.7.0",
+ "bitcoin-internals 0.8.3",
  "bitcoin-network-kind",
  "bitcoin-primitives",
- "bitcoin-units 0.5.0",
  "bitcoin_hashes 1.2.0",
  "hex-conservative 1.1.0",
  "serde",
@@ -260,13 +258,13 @@ dependencies = [
 
 [[package]]
 name = "bitcoin-primitives"
-version = "0.103.1"
+version = "0.104.0"
 dependencies = [
  "arbitrary",
  "bincode",
  "bitcoin-consensus-encoding 1.3.0",
- "bitcoin-internals 0.7.0",
- "bitcoin-units 0.5.0",
+ "bitcoin-internals 0.8.3",
+ "bitcoin-units 0.7.0",
  "bitcoin_hashes 1.2.0",
  "hex-conservative 1.1.0",
  "serde",
@@ -275,12 +273,12 @@ dependencies = [
 
 [[package]]
 name = "bitcoin-taproot-primitives"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "arbitrary",
  "bitcoin-consensus-encoding 1.3.0",
  "bitcoin-crypto",
- "bitcoin-internals 0.7.0",
+ "bitcoin-internals 0.8.3",
  "bitcoin_hashes 1.2.0",
  "secp256k1 0.33.0",
  "serde",
@@ -298,12 +296,12 @@ dependencies = [
 
 [[package]]
 name = "bitcoin-units"
-version = "0.5.0"
+version = "0.7.0"
 dependencies = [
  "arbitrary",
  "bincode",
  "bitcoin-consensus-encoding 1.3.0",
- "bitcoin-internals 0.7.0",
+ "bitcoin-internals 0.8.3",
  "serde",
  "serde_json",
  "serde_test",
@@ -326,7 +324,7 @@ version = "1.2.0"
 dependencies = [
  "arbitrary",
  "bitcoin-consensus-encoding 1.3.0",
- "bitcoin-internals 0.7.0",
+ "bitcoin-internals 0.8.3",
  "cpufeatures",
  "hex-conservative 1.1.0",
  "serde",
@@ -373,7 +371,7 @@ checksum = "baf1de4339761588bc0619e3cbc0120ee582ebb74b53b4efbf79117bd2da40fd"
 
 [[package]]
 name = "chacha20-poly1305"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "hex-conservative 1.1.0",
 ]
@@ -390,7 +388,7 @@ dependencies = [
 [[package]]
 name = "creusot-std"
 version = "0.14.0-dev"
-source = "git+https://github.com/Kixunil/creusot/?rev=ac59c53c8b07ad63f0a8ab8e3a6985726df228f4#ac59c53c8b07ad63f0a8ab8e3a6985726df228f4"
+source = "git+https://github.com/Kixunil/creusot/?rev=eb8acb3496b1392ee2b9d4ac73dabeb7de7577d2#eb8acb3496b1392ee2b9d4ac73dabeb7de7577d2"
 dependencies = [
  "creusot-std-proc",
 ]
@@ -398,7 +396,7 @@ dependencies = [
 [[package]]
 name = "creusot-std-proc"
 version = "0.14.0-dev"
-source = "git+https://github.com/Kixunil/creusot/?rev=ac59c53c8b07ad63f0a8ab8e3a6985726df228f4#ac59c53c8b07ad63f0a8ab8e3a6985726df228f4"
+source = "git+https://github.com/Kixunil/creusot/?rev=eb8acb3496b1392ee2b9d4ac73dabeb7de7577d2#eb8acb3496b1392ee2b9d4ac73dabeb7de7577d2"
 dependencies = [
  "pearlite-syn",
  "proc-macro2",
@@ -544,7 +542,7 @@ checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
 [[package]]
 name = "pearlite-syn"
 version = "0.14.0-dev"
-source = "git+https://github.com/Kixunil/creusot/?rev=ac59c53c8b07ad63f0a8ab8e3a6985726df228f4#ac59c53c8b07ad63f0a8ab8e3a6985726df228f4"
+source = "git+https://github.com/Kixunil/creusot/?rev=eb8acb3496b1392ee2b9d4ac73dabeb7de7577d2#eb8acb3496b1392ee2b9d4ac73dabeb7de7577d2"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -568,9 +566,9 @@ dependencies = [
 
 [[package]]
 name = "proc-macro2"
-version = "1.0.86"
+version = "1.0.107"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5e719e8df665df0d1c8fbfd238015744736151d4445ec0836b8e628aae103b77"
+checksum = "985e7ec9bb745e6ce6535b544d84d6cd6f7ad8bd711c398938ae983b91a766d9"
 dependencies = [
  "unicode-ident",
 ]
@@ -632,12 +630,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
 
 [[package]]
-name = "ryu"
-version = "1.0.18"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f3cb5ba0dc43242ce17de99c180e96db90b235b8a9fdc9543c96d2209116bd9f"
-
-[[package]]
 name = "secp256k1"
 version = "0.29.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -680,18 +672,28 @@ dependencies = [
 
 [[package]]
 name = "serde"
-version = "1.0.210"
+version = "1.0.228"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c8e3592472072e6e22e0a54d5904d9febf8508f65fb8552499a1abc7d1078c3a"
+checksum = "9a8e94ea7f378bd32cbbd37198a4a91436180c5bb472411e48b5ec2e2124ae9e"
+dependencies = [
+ "serde_core",
+ "serde_derive",
+]
+
+[[package]]
+name = "serde_core"
+version = "1.0.228"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "41d385c7d4ca58e59fc732af25c3983b67ac852c1a25000afe1175de458b67ad"
 dependencies = [
  "serde_derive",
 ]
 
 [[package]]
 name = "serde_derive"
-version = "1.0.210"
+version = "1.0.228"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "243902eda00fad750862fc144cea25caca5e20d615af0a81bee94ca738f1df1f"
+checksum = "d540f220d3187173da220f885ab66608367b6574e925011a9353e4badda91d79"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -700,14 +702,15 @@ dependencies = [
 
 [[package]]
 name = "serde_json"
-version = "1.0.128"
+version = "1.0.157"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6ff5456707a1de34e7e37f2a6fd3d3f808c318259cbd01ab6377795054b483d8"
+checksum = "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc"
 dependencies = [
  "itoa",
  "memchr",
- "ryu",
  "serde",
+ "serde_core",
+ "zmij",
 ]
 
 [[package]]
@@ -849,6 +852,8 @@ dependencies = [
  "syn",
 ]
 
-[[patch.unused]]
-name = "creusot-std"
-version = "0.14.0-dev"
+[[package]]
+name = "zmij"
+version = "1.0.23"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b"
