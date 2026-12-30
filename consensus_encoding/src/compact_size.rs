@@ -236,13 +236,12 @@ impl Decoder for CompactSizeU64Decoder {
 
 /// Pushes bytes into a compact size buffer, returning the decoder status.
 fn compact_size_push_bytes(buf: &mut ArrayVec<u8, 9>, bytes: &mut &[u8]) -> DecoderStatus {
-    if bytes.is_empty() {
-        return DecoderStatus::NeedsMore;
-    }
-
     if buf.is_empty() {
-        buf.push(bytes[0]);
-        *bytes = &bytes[1..];
+        let Some((first, rest)) = bytes.split_first() else {
+            return DecoderStatus::NeedsMore;
+        };
+        buf.push(*first);
+        *bytes = rest;
     }
     let len = match buf[0] {
         PREFIX_U64 => 9,
