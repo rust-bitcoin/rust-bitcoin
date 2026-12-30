@@ -370,6 +370,31 @@ mod tests {
     }
 
     #[test]
+    fn compact_size_decoder_stays_ready() {
+        fn check<D: Decoder>(mut decoder: D, mut encoded: &[u8])
+        where
+            D::Error: core::fmt::Debug,
+        {
+            assert!(decoder.push_bytes(&mut encoded).unwrap().is_ready());
+            assert!(decoder.push_bytes(&mut [].as_slice()).unwrap().is_ready());
+
+            let mut extra = [0xFF].as_slice();
+            assert!(decoder.push_bytes(&mut extra).unwrap().is_ready());
+            assert_eq!(extra, [0xFF]);
+        }
+
+        for encoded in [
+            [0xFC].as_slice(),
+            &[0xFD, 0xFD, 0x00],
+            &[0xFE, 0x00, 0x00, 0x01, 0x00],
+            &[0xFF, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00],
+        ] {
+            check(CompactSizeDecoder::new(), encoded);
+            check(CompactSizeU64Decoder::new(), encoded);
+        }
+    }
+
+    #[test]
     fn compact_size_new_values_too_large() {
         use CompactSizeDecoderErrorInner as E;
 
