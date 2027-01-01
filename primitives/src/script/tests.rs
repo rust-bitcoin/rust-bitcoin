@@ -1,31 +1,41 @@
 // SPDX-License-Identifier: CC0-1.0
 
+#[cfg(feature = "alloc")]
 use alloc::string::ToString;
+#[cfg(feature = "alloc")]
 use alloc::{format, vec};
 use core::ops::Bound;
 
 #[cfg(feature = "hex")]
+#[cfg(feature = "alloc")]
 use encoding::{decode_from_slice, encode_to_vec};
+#[cfg(feature = "alloc")]
 use encoding::{Decode, Decoder as _};
 use hashes::{hash160, sha256};
 #[cfg(feature = "hex")]
+#[cfg(feature = "alloc")]
 use hex::hex;
 
 use super::*;
+#[cfg(feature = "alloc")]
 use crate::opcodes::all::{OP_10, OP_15, OP_CHECKSIG, OP_RETURN};
 
 // All tests should compile and pass no matter which script type you put here.
+#[cfg(feature = "alloc")]
 type Tag = ScriptSigTag;
 type Script = ScriptSig;
+#[cfg(feature = "alloc")]
 type ScriptBuf = ScriptSigBuf;
 
 #[test]
+#[cfg(feature = "alloc")]
 fn script_buf_capacity() {
     let script = ScriptBuf::with_capacity(10);
     assert!(script.capacity() >= 10);
 }
 
 #[test]
+#[cfg(feature = "alloc")]
 fn script_buf_reserve() {
     let mut script = ScriptBuf::new();
     script.reserve(10);
@@ -33,6 +43,7 @@ fn script_buf_reserve() {
 }
 
 #[test]
+#[cfg(feature = "alloc")]
 fn script_buf_reserve_exact() {
     let mut script = ScriptBuf::new();
     script.reserve_exact(10);
@@ -40,12 +51,14 @@ fn script_buf_reserve_exact() {
 }
 
 #[test]
+#[cfg(feature = "alloc")]
 fn script_buf_default() {
     let script: ScriptBuf = ScriptBuf::default();
     assert!(script.is_empty());
 }
 
 #[test]
+#[cfg(feature = "alloc")]
 fn script_buf_from_vec_u8() {
     let vec = vec![0x51, 0x52, 0x53];
     let script_buf: ScriptBuf = vec.clone().into();
@@ -54,6 +67,7 @@ fn script_buf_from_vec_u8() {
 }
 
 #[test]
+#[cfg(feature = "alloc")]
 fn script_buf_from_bytes() {
     let bytes = vec![1, 2, 3];
     let script = ScriptBuf::from_bytes(bytes.clone());
@@ -75,6 +89,7 @@ fn script_from_bytes_mut() {
 }
 
 #[test]
+#[cfg(feature = "alloc")]
 fn script_buf_as_script() {
     let bytes = vec![1, 2, 3];
     let script = ScriptBuf::from_bytes(bytes.clone());
@@ -83,6 +98,7 @@ fn script_buf_as_script() {
 }
 
 #[test]
+#[cfg(feature = "alloc")]
 fn script_buf_as_mut_script() {
     let mut script = ScriptBuf::from_bytes(vec![1, 2, 3]);
     let script_mut_ref = script.as_mut_script();
@@ -91,12 +107,14 @@ fn script_buf_as_mut_script() {
 }
 
 #[test]
+#[cfg(feature = "alloc")]
 fn script_to_vec() {
     let script = Script::from_bytes(&[1, 2, 3]);
     assert_eq!(script.to_vec(), vec![1, 2, 3]);
 }
 
 #[test]
+#[cfg(feature = "alloc")]
 fn script_to_owned() {
     let script = Script::from_bytes(&[1, 2, 3]);
     let script_buf = script.to_owned();
@@ -104,6 +122,7 @@ fn script_to_owned() {
 }
 
 #[test]
+#[cfg(feature = "alloc")]
 fn script_buf_into_bytes() {
     let bytes = vec![1, 2, 3];
     let script = ScriptBuf::from_bytes(bytes.clone());
@@ -112,6 +131,7 @@ fn script_buf_into_bytes() {
 }
 
 #[test]
+#[cfg(feature = "alloc")]
 fn script_buf_into_boxed_script() {
     let bytes = vec![1, 2, 3];
     let script = ScriptBuf::from_bytes(bytes.clone());
@@ -120,6 +140,7 @@ fn script_buf_into_boxed_script() {
 }
 
 #[test]
+#[cfg(feature = "alloc")]
 fn script_buf_as_ref() {
     let script_buf = ScriptBuf::from(vec![0x51, 0x52, 0x53]);
     let script_ref: &[u8] = script_buf.as_ref();
@@ -130,6 +151,7 @@ fn script_buf_as_ref() {
 }
 
 #[test]
+#[cfg(feature = "alloc")]
 fn script_buf_as_mut() {
     let mut script_buf = ScriptBuf::from(vec![0x51, 0x52, 0x53]);
 
@@ -143,6 +165,7 @@ fn script_buf_as_mut() {
 }
 
 #[test]
+#[cfg(feature = "alloc")]
 fn script_buf_borrow_mut() {
     let mut script_buf = ScriptBuf::from(vec![0x51, 0x52, 0x53]);
     let script_mut: &mut Script = script_buf.borrow_mut();
@@ -193,6 +216,7 @@ fn script_is_empty() {
 }
 
 #[test]
+#[cfg(feature = "alloc")]
 #[cfg(feature = "hex")]
 fn script_builder() {
     use hex::hex;
@@ -227,6 +251,7 @@ fn script_json_serialize() {
 }
 
 #[test]
+#[cfg(feature = "alloc")]
 #[cfg(feature = "hex")]
 fn script_asm() {
     assert_eq!(
@@ -290,6 +315,7 @@ fn index_bound_tuple() {
 }
 
 #[test]
+#[cfg(feature = "alloc")]
 fn partial_ord() {
     let script_small = Script::from_bytes(&[0x51, 0x52, 0x53]);
     let script_big = Script::from_bytes(&[0x54, 0x55, 0x56]);
@@ -308,6 +334,7 @@ fn partial_ord() {
 }
 
 #[test]
+#[cfg(feature = "alloc")]
 #[cfg(feature = "hex")]
 fn provably_unspendable() {
     // p2pk
@@ -327,6 +354,7 @@ fn provably_unspendable() {
 }
 
 #[test]
+#[cfg(feature = "alloc")]
 #[cfg(feature = "hex")]
 fn op_return() {
     assert!(ScriptPubKeyBuf::from_hex_no_length_prefix(
@@ -343,6 +371,7 @@ fn op_return() {
 }
 
 #[test]
+#[cfg(feature = "alloc")]
 #[cfg(feature = "hex")]
 fn script_p2sh_p2pkh_template() {
     // random outputs I picked out of the mempool
@@ -389,6 +418,7 @@ fn script_hash_from_script() {
 }
 
 #[test]
+#[cfg(feature = "alloc")]
 fn script_hash_from_script_rejects_segwit_v1_plus() {
     // OP_1 OP_PUSHBYTES_32 <32 bytes>
     let mut bytes = vec![0x51, 0x20];
@@ -445,6 +475,7 @@ fn wscript_hash_from_script_unchecked() {
 }
 
 #[test]
+#[cfg(feature = "alloc")]
 fn try_from_scriptpubkeybuf_for_scripthash() {
     let script = ScriptPubKeyBuf::from(vec![0x51; 520]);
     assert!(ScriptHash::try_from(script).is_ok());
@@ -454,6 +485,7 @@ fn try_from_scriptpubkeybuf_for_scripthash() {
 }
 
 #[test]
+#[cfg(feature = "alloc")]
 fn try_from_scriptpubkeybuf_ref_for_scripthash() {
     let script = ScriptPubKeyBuf::from(vec![0x51; 520]);
     assert!(ScriptHash::try_from(&script).is_ok());
@@ -472,6 +504,7 @@ fn try_from_script_for_scripthash() {
 }
 
 #[test]
+#[cfg(feature = "alloc")]
 fn try_from_script_buf_for_wscript_hash() {
     let script = WitnessScriptBuf::from(vec![0x51; 10_000]);
     assert!(WScriptHash::try_from(script).is_ok());
@@ -481,6 +514,7 @@ fn try_from_script_buf_for_wscript_hash() {
 }
 
 #[test]
+#[cfg(feature = "alloc")]
 fn try_from_script_buf_ref_for_wscript_hash() {
     let script = WitnessScriptBuf::from(vec![0x51; 10_000]);
     assert!(WScriptHash::try_from(&script).is_ok());
@@ -499,6 +533,7 @@ fn try_from_script_for_wscript_hash() {
 }
 
 #[test]
+#[cfg(feature = "alloc")]
 fn cow_script_to_script_buf() {
     let script = Script::from_bytes(&[0x51, 0x52, 0x53]);
     let cow_borrowed: Cow<Script> = Cow::Borrowed(script);
@@ -507,6 +542,7 @@ fn cow_script_to_script_buf() {
 }
 
 #[test]
+#[cfg(feature = "alloc")]
 fn cow_script_buf_to_script() {
     let cow_owned: Cow<Script> = Cow::Owned(ScriptBuf::from(vec![0x51, 0x52, 0x53]));
     let script: &Script = cow_owned.borrow();
@@ -514,6 +550,7 @@ fn cow_script_buf_to_script() {
 }
 
 #[test]
+#[cfg(feature = "alloc")]
 fn cow_script_buf_to_box_script() {
     let script_buf = ScriptBuf::from(vec![0x51, 0x52, 0x53]);
     let cow_owned: Cow<Script> = Cow::Owned(script_buf.clone());
@@ -523,6 +560,7 @@ fn cow_script_buf_to_box_script() {
 }
 
 #[test]
+#[cfg(feature = "alloc")]
 fn cow_owned_to_script_buf() {
     let script_buf = ScriptBuf::from(vec![0x51, 0x52, 0x53]);
     let cow_owned: Cow<Script> = Cow::Owned(script_buf.clone());
@@ -531,6 +569,7 @@ fn cow_owned_to_script_buf() {
 }
 
 #[test]
+#[cfg(feature = "alloc")]
 fn cow_script_to_box_script() {
     let script = Script::from_bytes(&[0x51, 0x52, 0x53]);
     let cow_borrowed: Cow<Script> = Cow::Borrowed(script);
@@ -545,6 +584,7 @@ fn cow_script_to_box_script() {
 }
 
 #[test]
+#[cfg(feature = "alloc")]
 fn redeem_script_size_error() {
     #[cfg(feature = "std")]
     use std::error::Error as _;
@@ -566,6 +606,7 @@ fn redeem_script_size_error() {
 }
 
 #[test]
+#[cfg(feature = "alloc")]
 fn witness_script_size_error() {
     #[cfg(feature = "std")]
     use std::error::Error as _;
@@ -582,6 +623,7 @@ fn witness_script_size_error() {
 }
 
 #[test]
+#[cfg(feature = "alloc")]
 #[cfg(target_has_atomic = "ptr")]
 fn script_to_arc() {
     let script = Script::from_bytes(&[0x51, 0x52, 0x53]);
@@ -592,6 +634,7 @@ fn script_to_arc() {
 }
 
 #[test]
+#[cfg(feature = "alloc")]
 fn script_to_rc() {
     let script = Script::from_bytes(&[0x51, 0x52, 0x53]);
     let rc_script: Rc<Script> = Rc::from(script);
@@ -601,6 +644,7 @@ fn script_to_rc() {
 }
 
 #[test]
+#[cfg(feature = "alloc")]
 fn pushdata_end_conditions() {
     let push_past_end_script = Script::from_bytes(&[0x4c, 0x02]);
     let formatted_script = format!("{}", push_past_end_script);
@@ -612,12 +656,14 @@ fn pushdata_end_conditions() {
 }
 
 #[test]
+#[cfg(feature = "alloc")]
 fn legacy_opcode() {
     let script = Script::from_bytes(&[0x03, 0xaa, 0xbb, 0xcc]);
     assert_eq!(format!("{}", script), "OP_PUSHBYTES_3 aabbcc");
 }
 
 #[test]
+#[cfg(feature = "alloc")]
 fn script_display() {
     let script = Script::from_bytes(&[0x00, 0xa1, 0xb2]);
     assert_eq!(format!("{}", script), "OP_0 OP_LESSTHANOREQUAL OP_CSV");
@@ -631,6 +677,7 @@ fn script_display() {
 }
 
 #[test]
+#[cfg(feature = "alloc")]
 fn script_pubkey_display_and_debug() {
     let script = ScriptPubKey::from_bytes(&[0x00, 0xa1, 0xb2]);
 
@@ -639,6 +686,7 @@ fn script_pubkey_display_and_debug() {
 }
 
 #[test]
+#[cfg(feature = "alloc")]
 fn script_display_pushdata() {
     // OP_PUSHDATA1
     let script = Script::from_bytes(&[0x4c, 0x02, 0xab, 0xcd]);
@@ -654,6 +702,7 @@ fn script_display_pushdata() {
 }
 
 #[test]
+#[cfg(feature = "alloc")]
 fn script_buf_display() {
     let script_buf = ScriptBuf::from(vec![0x00, 0xa1, 0xb2]);
     assert_eq!(format!("{}", script_buf), "OP_0 OP_LESSTHANOREQUAL OP_CSV");
@@ -667,6 +716,7 @@ fn script_buf_display() {
 }
 
 #[test]
+#[cfg(feature = "alloc")]
 fn script_pubkey_buf_display_and_debug() {
     let script_buf = ScriptPubKeyBuf::from(vec![0x00, 0xa1, 0xb2]);
 
@@ -683,11 +733,11 @@ fn encode() {
     // `from_bytes` does not expect the prefix.
     let script = Script::from_bytes(&consensus_encoded[1..]);
 
-    let got = encoding::encode_to_vec(script);
-    assert_eq!(got, consensus_encoded);
+    encoding::check_encode(script, &consensus_encoded);
 }
 
 #[test]
+#[cfg(feature = "alloc")]
 #[cfg(feature = "hex")]
 fn script_to_hex() {
     let script = Script::from_bytes(&[0xa1, 0xb2, 0xc3]);
@@ -696,6 +746,7 @@ fn script_to_hex() {
 }
 
 #[test]
+#[cfg(feature = "alloc")]
 #[cfg(feature = "hex")]
 fn script_buf_to_hex() {
     let script = ScriptBuf::from_bytes(vec![0xa1, 0xb2, 0xc3]);
@@ -704,6 +755,7 @@ fn script_buf_to_hex() {
 }
 
 #[test]
+#[cfg(feature = "alloc")]
 #[cfg(feature = "hex")]
 fn hex() {
     // This test is similar to code in `bitcoin/examples/script.rs` but without
@@ -738,6 +790,7 @@ fn hex() {
 }
 
 #[test]
+#[cfg(feature = "alloc")]
 fn script_consensus_decode_empty() {
     let bytes = vec![0_u8];
     let mut push = bytes.as_slice();
@@ -751,6 +804,7 @@ fn script_consensus_decode_empty() {
 }
 
 #[test]
+#[cfg(feature = "alloc")]
 fn script_consensus_decode_empty_with_more_data() {
     // An empty script sig with a bunch of unrelated data at the end.
     let bytes = vec![0x00_u8, 0xff, 0xff, 0xff, 0xff];
@@ -765,6 +819,7 @@ fn script_consensus_decode_empty_with_more_data() {
 }
 
 #[test]
+#[cfg(feature = "alloc")]
 fn decoder_full_read_limit() {
     let mut decoder = ScriptBuf::decoder();
     // ByteVecDecoder length prefix is CompactSize: needs 1 byte.
@@ -783,6 +838,7 @@ fn decoder_full_read_limit() {
 }
 
 #[test]
+#[cfg(feature = "alloc")]
 fn tapscript_to_leaf_script() {
     const BYTES: &[u8] = &[1, 2, 3];
     let tapscript = TapScriptBuf::from(BYTES.to_vec());
@@ -791,6 +847,7 @@ fn tapscript_to_leaf_script() {
 }
 
 #[test]
+#[cfg(feature = "alloc")]
 fn witness_to_signet_script() {
     let bytes = vec![0x51, 0x52, 0x53];
     let witness = WitnessScriptBuf::from(bytes.clone());
@@ -799,6 +856,7 @@ fn witness_to_signet_script() {
 }
 
 // Builds a witness-program-shaped script: version byte, push opcode, then `program_len` bytes.
+#[cfg(feature = "alloc")]
 fn witness_program_bytes(version_byte: u8, push_opcode: u8, program_len: usize) -> Vec<u8> {
     let mut v = vec![version_byte, push_opcode];
     v.resize(2 + program_len, 0xab);
@@ -806,6 +864,7 @@ fn witness_program_bytes(version_byte: u8, push_opcode: u8, program_len: usize) 
 }
 
 #[test]
+#[cfg(feature = "alloc")]
 fn witness_version_valid() {
     use crate::witness_version::WitnessVersion;
 
@@ -841,6 +900,7 @@ fn witness_version_valid() {
 }
 
 #[test]
+#[cfg(feature = "alloc")]
 fn script_is_p2wsh() {
     let p2wsh = ScriptPubKeyBuf::from(witness_program_bytes(0x00, 0x20, 32));
     assert!(p2wsh.is_p2wsh());
@@ -851,6 +911,7 @@ fn script_is_p2wsh() {
 }
 
 #[test]
+#[cfg(feature = "alloc")]
 fn script_is_p2wpkh() {
     let p2wpkh = ScriptPubKeyBuf::from(witness_program_bytes(0x00, 0x14, 20));
     assert!(p2wpkh.is_p2wpkh());
@@ -861,6 +922,7 @@ fn script_is_p2wpkh() {
 }
 
 #[test]
+#[cfg(feature = "alloc")]
 fn script_is_witness_program() {
     let p2wpkh = ScriptPubKeyBuf::from(witness_program_bytes(0x00, 0x14, 20));
     assert!(p2wpkh.is_witness_program());
@@ -869,6 +931,7 @@ fn script_is_witness_program() {
 }
 
 #[test]
+#[cfg(feature = "alloc")]
 fn script_is_p2a() {
     let p2a = ScriptPubKeyBuf::new_p2a();
     assert!(p2a.is_p2a());
@@ -880,6 +943,7 @@ fn script_is_p2a() {
 }
 
 #[test]
+#[cfg(feature = "alloc")]
 fn new_op_return() {
     let op_return = ScriptPubKeyBuf::new_op_return([0x01u8, 0x02, 0x03]);
     assert!(op_return.is_op_return());
@@ -888,6 +952,7 @@ fn new_op_return() {
 }
 
 #[test]
+#[cfg(feature = "alloc")]
 fn new_p2sh() {
     let script_hash = ScriptHash::from_byte_array([0x12; 20]);
     let p2sh = ScriptPubKeyBuf::new_p2sh(script_hash);
@@ -901,6 +966,7 @@ fn new_p2sh() {
 }
 
 #[test]
+#[cfg(feature = "alloc")]
 fn new_p2wsh() {
     let wscript_hash = WScriptHash::from_byte_array([0x34; 32]);
     let p2wsh = ScriptPubKeyBuf::new_p2wsh(wscript_hash);
@@ -917,6 +983,7 @@ fn new_p2wsh() {
 }
 
 #[test]
+#[cfg(feature = "alloc")]
 fn new_p2a() {
     let p2a = ScriptPubKeyBuf::new_p2a();
     assert!(p2a.is_p2a());
@@ -925,6 +992,7 @@ fn new_p2a() {
 }
 
 #[test]
+#[cfg(feature = "alloc")]
 fn decoder_error_display() {
     #[cfg(feature = "std")]
     use std::error::Error as _;
@@ -941,6 +1009,7 @@ fn decoder_error_display() {
 }
 
 #[test]
+#[cfg(feature = "alloc")]
 #[rustfmt::skip]
 fn script_builder_push_slice_and_opcode() {
     let mut comp = vec![];
@@ -968,6 +1037,7 @@ fn script_builder_push_slice_and_opcode() {
 }
 
 #[test]
+#[cfg(feature = "alloc")]
 #[cfg(feature = "hex")]
 fn op_return_script() {
     // Test data are taken from the second output of
@@ -982,6 +1052,7 @@ fn op_return_script() {
 }
 
 #[test]
+#[cfg(feature = "alloc")]
 #[cfg(feature = "hex")]
 fn script_serialize() {
     let hex_script = hex!("6c493046022100f93bb0e7d8db7bd46e40132d1f8242026e045f03a0efe71bbb8e3f475e970d790221009337cd7f1f929f00cc6ff01f03729b069a7c21b59b1736ddfee5db5946c5da8c0121033b9b137ee87d5a812d6f506efdd37f0affa7ffc310711c06c7f3e097c9447c52");
@@ -991,6 +1062,7 @@ fn script_serialize() {
 }
 
 #[test]
+#[cfg(feature = "alloc")]
 #[cfg(feature = "hex")]
 fn script_hashes() {
     let script = RedeemScriptBuf::from_hex_no_length_prefix("410446ef0102d1ec5240f0d061a4246c1bdef63fc3dbab7733052fbbf0ecd8f41fc26bf049ebb4f9527f374280259e7cfa99c48b0e3f39c51347a19a5819651503a5ac").unwrap();
@@ -1006,6 +1078,7 @@ fn script_hashes() {
 }
 
 #[test]
+#[cfg(feature = "alloc")]
 fn script_ord() {
     let script_1 = Builder::<Tag>::new().push_slice([1, 2, 3, 4]).into_script();
     let script_2 = Builder::new().push_opcode(OP_10).into_script();
@@ -1025,6 +1098,7 @@ fn script_ord() {
 }
 
 #[test]
+#[cfg(feature = "alloc")]
 #[cfg(feature = "serde")]
 fn script_serde_human_and_not() {
     let script = ScriptBuf::from(vec![0u8, 1u8, 2u8]);

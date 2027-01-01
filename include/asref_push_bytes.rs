@@ -12,6 +12,7 @@ macro_rules! impl_asref_push_bytes {
                 }
             }
 
+            #[cfg(feature = "alloc")]
             impl From<$hashtype> for PushBytesBuf {
                 fn from(hash: $hashtype) -> Self {
                     hash.as_byte_array().into()

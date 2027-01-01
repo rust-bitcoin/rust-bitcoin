@@ -2,9 +2,7 @@
 
 //! The [`WScriptHash`] type.
 
-#[cfg(feature = "alloc")]
 use core::convert::Infallible;
-#[cfg(any(feature = "alloc", feature = "hex"))]
 use core::fmt;
 #[cfg(feature = "hex")]
 use core::str;
@@ -14,7 +12,8 @@ use arbitrary::{Arbitrary, Unstructured};
 use hashes::sha256;
 
 #[cfg(feature = "alloc")]
-use crate::script::{PushBytes, PushBytesBuf, WitnessScript, MAX_WITNESS_SCRIPT_SIZE};
+use crate::script::PushBytesBuf;
+use crate::script::{PushBytes, WitnessScript, MAX_WITNESS_SCRIPT_SIZE};
 
 /// SegWit (256-bit) version of a Bitcoin Script bytecode hash.
 ///
@@ -25,10 +24,8 @@ use crate::script::{PushBytes, PushBytesBuf, WitnessScript, MAX_WITNESS_SCRIPT_S
 pub struct WScriptHash(sha256::Hash);
 
 super::impl_debug!(WScriptHash);
-#[cfg(feature = "alloc")]
 crate::impl_asref_push_bytes!(WScriptHash);
 
-#[cfg(feature = "alloc")]
 impl WScriptHash {
     /// Constructs a new [`WScriptHash`] after first checking the script size.
     ///
@@ -46,6 +43,8 @@ impl WScriptHash {
     /// # Examples
     ///
     /// ```rust
+    /// # #[cfg(feature = "alloc")]
+    /// # fn example() -> Result<(), bitcoin_primitives::script::WitnessScriptSizeError> {
     /// use bitcoin_primitives::script::{ScriptPubKeyBuf, WScriptHash, WitnessScriptBuf};
     ///
     /// // Far too big for P2SH, but unremarkable for P2WSH.
@@ -54,7 +53,10 @@ impl WScriptHash {
     ///
     /// let too_big = WitnessScriptBuf::from_bytes(vec![0x51; 10_001]);
     /// assert_eq!(too_big.wscript_hash().unwrap_err().invalid_size(), 10_001);
-    /// # Ok::<_, bitcoin_primitives::script::WitnessScriptSizeError>(())
+    /// # Ok(())
+    /// # }
+    /// # #[cfg(feature = "alloc")]
+    /// # example().unwrap();
     /// ```
     #[inline]
     pub fn from_script(witness_script: &WitnessScript) -> Result<Self, WitnessScriptSizeError> {
@@ -79,27 +81,23 @@ impl WScriptHash {
 }
 
 /// Error while hashing a witness script.
-#[cfg(feature = "alloc")]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WitnessScriptSizeError {
     /// Invalid witness script size (cannot exceed 10,000 bytes).
     size: usize,
 }
 
-#[cfg(feature = "alloc")]
 impl WitnessScriptSizeError {
     /// Returns the invalid witness script size.
     #[inline]
     pub fn invalid_size(&self) -> usize { self.size }
 }
 
-#[cfg(feature = "alloc")]
 impl From<Infallible> for WitnessScriptSizeError {
     #[inline]
     fn from(never: Infallible) -> Self { match never {} }
 }
 
-#[cfg(feature = "alloc")]
 impl fmt::Display for WitnessScriptSizeError {
     #[inline]
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
