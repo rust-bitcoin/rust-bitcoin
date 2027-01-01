@@ -64,6 +64,7 @@ impl Hash {
 
     /// Iterates the SHA256 algorithm to turn a SHA256 hash into a `SHA256d` hash.
     #[must_use]
+    #[allow(clippy::trivially_copy_pass_by_ref)] // Released API, changing it is a breaking change.
     pub fn hash_again(&self) -> sha256d::Hash { sha256d::Hash::from_byte_array(hash(&self.0).0) }
 
     /// Computes hash from `bytes` in `const` context.
@@ -245,6 +246,7 @@ impl Midstate {
 
     /// Updates a [`Midstate`] by hashing exactly 64 bytes (one SHA256 block).
     #[must_use]
+    #[allow(clippy::trivially_copy_pass_by_ref)] // Released API, changing it is a breaking change.
     pub fn update_64(self, bytes: &[u8; 64]) -> Self {
         let mut eng = self.to_engine();
         HashEngine::process_blocks(&mut eng.h, bytes);
@@ -261,6 +263,7 @@ impl Midstate {
     ///
     /// </div>
     #[must_use]
+    #[allow(clippy::trivially_copy_pass_by_ref)] // Released API, changing it is a breaking change.
     pub const fn update_64_unoptimized(self, bytes: &[u8; 64]) -> Self {
         self.update_midstate_unoptimized(bytes, false)
     }
@@ -274,6 +277,7 @@ impl Midstate {
     ///
     /// </div>
     #[must_use]
+    #[allow(clippy::trivially_copy_pass_by_ref)] // Released API, changing it is a breaking change.
     pub const fn update_2x32_unoptimized(self, left: &[u8; 32], right: &[u8; 32]) -> Self {
         // This method basically only exists because it's extremely hard to put two arrays
         // together into one in a const context, so we can't tell users to call update_64.
