@@ -307,13 +307,9 @@ impl Block<Unchecked> {
             return Err(InvalidBlockError::InvalidMerkleRoot);
         }
 
-        match self.check_witness_commitment() {
-            (false, _) => Err(InvalidBlockError::InvalidWitnessCommitment),
-            (true, witness_root) => {
-                let block = Self::new_unchecked(self.header, self.transactions);
-                Ok(block.assume_checked(witness_root))
-            }
-        }
+        let witness_root = self.check_witness_commitment()?;
+        let block = Self::new_unchecked(self.header, self.transactions);
+        Ok(block.assume_checked(witness_root))
     }
 
     /// Checks if Merkle root of header matches Merkle root of the transaction list.
@@ -347,12 +343,21 @@ impl Block<Unchecked> {
     ///
     /// # Returns
     ///
-    /// Whether the witness commitment is valid, and the witness Merkle root if it was computed.
-    /// The commitment is valid if it matches the transaction list, or if it is absent and no
-    /// transaction has witness data. The root can then be passed into [`assume_checked`] to save
-    /// re-calculating it.
+    /// The witness Merkle root if it was computed. The commitment is valid if it matches the
+    /// transaction list, or if it is absent and no transaction has witness data. The root can
+    /// then be passed into [`assume_checked`] to save re-calculating it.
     ///
     /// [`assume_checked`]: Block<Unchecked>::assume_checked
+    ///
+    /// # Errors
+    ///
+    /// * [`InvalidBlockError::NoTransactions`] if the block has no transactions.
+    /// * [`InvalidBlockError::InvalidCoinbaseWitness`] if a commitment is present and the coinbase
+    ///   input witness does not contain exactly one 32-byte item.
+    /// * [`InvalidBlockError::InvalidWitnessCommitment`] if the expected commitment cannot be
+    ///   computed or differs from the commitment in the coinbase.
+    /// * [`InvalidBlockError::MissingWitnessCommitment`] if any transaction has witness data and
+    ///   no coinbase witness commitment is found.
     ///
     /// # Examples
     ///
@@ -385,49 +390,39 @@ impl Block<Unchecked> {
     /// // This block's only transaction has an empty witness.
     /// let block = Block::new_unchecked(header, vec![coinbase]);
     ///
-    /// let (is_valid, witness_root) = block.check_witness_commitment();
-    /// assert!(is_valid);
+    /// let witness_root = block.check_witness_commitment().unwrap();
     /// assert_eq!(witness_root, None);
     ///
     /// assert_eq!(block.assume_checked(witness_root).cached_witness_root(), None);
     /// ```
-    #[must_use]
-    pub fn check_witness_commitment(&self) -> (bool, Option<WitnessMerkleNode>) {
-        if self.transactions.is_empty() {
-            return (false, None);
-        }
-
-        if self.transactions[0].is_coinbase() {
-            let coinbase = &self.transactions[0];
-            if let Some(commitment) = witness_commitment_from_coinbase(coinbase) {
+    pub fn check_witness_commitment(&self) -> Result<Option<WitnessMerkleNode>, InvalidBlockError> {
+        let coinbase = self.transactions.first().ok_or(InvalidBlockError::NoTransactions)?;
+        match witness_commitment_from_coinbase(coinbase) {
+            Some(commitment) => {
                 // The commitment-bearing coinbase witness must be exactly one 32-byte item.
                 // Check the count first so an invalid multi-item witness is rejected in O(1)
                 // without collecting the items or being truncated by the witness iterator.
                 let witness = &coinbase.inputs[0].witness;
-                if witness.len() == 1 {
-                    if let Some(reserved) = witness.get(0) {
-                        if reserved.len() == 32 {
-                            if let Some((witness_root, witness_commitment)) =
-                                self.compute_witness_commitment(reserved)
-                            {
-                                if commitment == witness_commitment {
-                                    return (true, Some(witness_root));
-                                }
-                            }
-                        }
-                    }
-                }
+                let reserved = witness
+                    .get(0)
+                    .filter(|_| witness.len() == 1)
+                    .filter(|reserved| reserved.len() == 32)
+                    .ok_or(InvalidBlockError::InvalidCoinbaseWitness)?;
 
-                return (false, None);
+                self.compute_witness_commitment(reserved)
+                    .filter(|(_, witness_commitment)| *witness_commitment == commitment)
+                    .map(|(witness_root, _)| Some(witness_root))
+                    .ok_or(InvalidBlockError::InvalidWitnessCommitment)
+            }
+            None => {
+                // Witness commitment is optional if there are no transactions using SegWit in the block.
+                if self.transactions.iter().all(|t| t.inputs.iter().all(|i| i.witness.is_empty())) {
+                    Ok(None)
+                } else {
+                    Err(InvalidBlockError::MissingWitnessCommitment)
+                }
             }
         }
-
-        // Witness commitment is optional if there are no transactions using SegWit in the block.
-        if self.transactions.iter().all(|t| t.inputs.iter().all(|i| i.witness.is_empty())) {
-            return (true, None);
-        }
-
-        (false, None)
     }
 }
 
@@ -1173,6 +1168,11 @@ pub mod error {
         /// The witness commitment in the coinbase transaction does not match the calculated
         /// witness root.
         InvalidWitnessCommitment,
+        /// The block contains witness data without a witness commitment in the coinbase.
+        MissingWitnessCommitment,
+        /// A witness commitment is present and the coinbase witness has the wrong item count or
+        /// length.
+        InvalidCoinbaseWitness,
         /// Block has no transactions (missing coinbase).
         NoTransactions,
         /// The first transaction is not a valid coinbase transaction.
@@ -1200,6 +1200,10 @@ pub mod error {
                     f,
                     "the witness commitment in the coinbase transaction does not match the calculated witness root"
                 ),
+                Self::MissingWitnessCommitment =>
+                    write!(f, "block has witness data without a coinbase witness commitment"),
+                Self::InvalidCoinbaseWitness =>
+                    write!(f, "coinbase witness must contain exactly one 32-byte item"),
                 Self::NoTransactions => write!(f, "block has no transactions (missing coinbase)"),
                 Self::InvalidCoinbase =>
                     write!(f, "the first transaction is not a valid coinbase transaction"),
@@ -1216,6 +1220,8 @@ pub mod error {
                 match self {
                     Self::InvalidMerkleRoot => None,
                     Self::InvalidWitnessCommitment => None,
+                    Self::MissingWitnessCommitment => None,
+                    Self::InvalidCoinbaseWitness => None,
                     Self::NoTransactions => None,
                     Self::InvalidCoinbase => None,
                     Self::_DoNotUse(infallible) => match *infallible {},
@@ -1660,8 +1666,8 @@ mod tests {
         let transactions = vec![coinbase];
         let block = Block::new_unchecked(header, transactions);
 
-        let result = block.check_witness_commitment();
-        assert_eq!(result, (true, None));
+        let result = block.check_witness_commitment().unwrap();
+        assert_eq!(result, None);
     }
 
     #[test]
@@ -1685,8 +1691,11 @@ mod tests {
         header.merkle_root = compute_merkle_root(&transactions).unwrap();
 
         let block = Block::new_unchecked(header, transactions);
-        assert_eq!(block.check_witness_commitment(), (false, None));
-        assert!(matches!(block.validate(), Err(InvalidBlockError::InvalidWitnessCommitment)));
+        assert_eq!(
+            block.check_witness_commitment().unwrap_err(),
+            InvalidBlockError::InvalidCoinbaseWitness
+        );
+        assert!(matches!(block.validate(), Err(InvalidBlockError::InvalidCoinbaseWitness)));
     }
 
     #[test]
@@ -1990,8 +1999,7 @@ mod tests {
 
         let block = decode.unwrap();
         // should be also ok for a non-witness block as commitment is optional in that case
-        let (witness_commitment_matches, witness_root) = block.check_witness_commitment();
-        assert!(witness_commitment_matches);
+        let witness_root = block.check_witness_commitment().unwrap();
 
         let (header, transactions) = block.into_parts();
         let real_decode =
@@ -2120,9 +2128,12 @@ mod tests {
             }],
         };
 
-        let block = Block::new_unchecked(dummy_header(), vec![tx]);
-        let result = block.check_witness_commitment();
-        assert_eq!(result, (false, None)); // (false, None) since there's no valid witness commitment
+        let mut header = dummy_header();
+        header.merkle_root = compute_merkle_root([&tx]).unwrap();
+        let block = Block::new_unchecked(header, vec![tx]);
+        let result = block.check_witness_commitment().unwrap_err();
+        assert_eq!(result, InvalidBlockError::MissingWitnessCommitment);
+        assert!(matches!(block.validate(), Err(InvalidBlockError::MissingWitnessCommitment)));
     }
 
     #[test]
@@ -2147,7 +2158,10 @@ mod tests {
         };
 
         let block = Block::new_unchecked(dummy_header(), vec![tx]);
-        assert_eq!(block.check_witness_commitment(), (false, None));
+        assert_eq!(
+            block.check_witness_commitment().unwrap_err(),
+            InvalidBlockError::MissingWitnessCommitment
+        );
     }
 
     #[test]
@@ -2155,8 +2169,8 @@ mod tests {
     fn block_check_witness_commitment_no_transactions() {
         // Test case of block with no transactions
         let empty_block = Block::new_unchecked(dummy_header(), vec![]);
-        let result = empty_block.check_witness_commitment();
-        assert_eq!(result, (false, None));
+        let result = empty_block.check_witness_commitment().unwrap_err();
+        assert_eq!(result, InvalidBlockError::NoTransactions);
     }
 
     #[test]
@@ -2194,14 +2208,14 @@ mod tests {
         };
 
         let block = Block::new_unchecked(dummy_header(), vec![tx1, tx2]);
-        let result = block.check_witness_commitment();
+        let result = block.check_witness_commitment().unwrap();
 
         let exp_bytes = hex::decode_to_array::<32>(
             "fb848679079938b249a12f14b72d56aeb116df79254e17cdf72b46523bcb49db",
         )
         .unwrap();
         let expected = WitnessMerkleNode::from_byte_array(exp_bytes);
-        assert_eq!(result, (true, Some(expected)));
+        assert_eq!(result, Some(expected));
     }
 
     #[test]
@@ -2321,8 +2335,11 @@ mod tests {
         header.merkle_root = compute_merkle_root(&transactions).unwrap();
 
         let block = Block::new_unchecked(header, transactions);
-        assert_eq!(block.check_witness_commitment(), (false, None));
-        assert!(matches!(block.validate(), Err(InvalidBlockError::InvalidWitnessCommitment)));
+        assert_eq!(
+            block.check_witness_commitment().unwrap_err(),
+            InvalidBlockError::InvalidCoinbaseWitness
+        );
+        assert!(matches!(block.validate(), Err(InvalidBlockError::InvalidCoinbaseWitness)));
     }
 
     #[test]
@@ -2357,8 +2374,11 @@ mod tests {
         header.merkle_root = compute_merkle_root(&transactions).unwrap();
         let block = Block::new_unchecked(header, transactions);
 
-        assert_eq!(block.check_witness_commitment(), (false, None));
-        assert!(matches!(block.validate(), Err(InvalidBlockError::InvalidWitnessCommitment)));
+        assert_eq!(
+            block.check_witness_commitment().unwrap_err(),
+            InvalidBlockError::InvalidCoinbaseWitness
+        );
+        assert!(matches!(block.validate(), Err(InvalidBlockError::InvalidCoinbaseWitness)));
     }
 
     #[test]
@@ -2394,8 +2414,15 @@ mod tests {
             }],
         };
 
-        let block = Block::new_unchecked(dummy_header(), vec![tx1, tx2]);
-        assert_eq!(block.check_witness_commitment(), (false, None));
+        let transactions = vec![tx1, tx2];
+        let mut header = dummy_header();
+        header.merkle_root = compute_merkle_root(&transactions).unwrap();
+        let block = Block::new_unchecked(header, transactions);
+        assert_eq!(
+            block.check_witness_commitment().unwrap_err(),
+            InvalidBlockError::InvalidWitnessCommitment
+        );
+        assert!(matches!(block.validate(), Err(InvalidBlockError::InvalidWitnessCommitment)));
     }
 
     #[test]
@@ -2600,6 +2627,8 @@ mod tests {
         let variants = [
             InvalidBlockError::InvalidMerkleRoot,
             InvalidBlockError::InvalidWitnessCommitment,
+            InvalidBlockError::MissingWitnessCommitment,
+            InvalidBlockError::InvalidCoinbaseWitness,
             InvalidBlockError::NoTransactions,
             InvalidBlockError::InvalidCoinbase,
         ];
