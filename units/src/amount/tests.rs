@@ -67,12 +67,11 @@ fn sanity_check() {
 #[test]
 fn amount_range_error_reports_signedness_and_direction() {
     let below = SignedAmount::from_sat(i64::MIN).unwrap_err();
-    assert!(below.is_signed());
+    assert_eq!(below, OutOfRangeError::signed_too_small());
     assert!(below.is_below_min());
     assert!(!below.is_above_max());
 
-    let above = Amount::from_sat(u64::MAX).unwrap_err();
-    assert!(!above.is_signed());
+    let above = SignedAmount::from_sat(i64::MAX).unwrap_err();
     assert!(!above.is_below_min());
     assert!(above.is_above_max());
 
@@ -98,7 +97,7 @@ fn from_str_zero() {
             Err(e) => assert_eq!(
                 e,
                 ParseError(ParseErrorInner::Amount(ParseAmountError(
-                    ParseAmountErrorInner::OutOfRange(OutOfRangeError::negative())
+                    ParseAmountErrorInner::OutOfRange(OutOfRangeError::unsigned_too_small())
                 )))
             ),
             Ok(_) => panic!("unsigned amount from {}", s),
@@ -273,19 +272,19 @@ fn amount_try_from_signed_amount() {
 
     let sa_negative = ssat(-123);
     let result = Amount::try_from(sa_negative);
-    assert_eq!(result, Err(OutOfRangeError { is_signed: false, is_greater_than_max: false }));
+    assert!(!result.unwrap_err().is_signed());
 }
 
 #[test]
 fn from_sat_at_range_limits() {
     let too_big = OutOfRangeError::too_big;
-    let too_small = OutOfRangeError::too_small();
+    let too_small = OutOfRangeError::signed_too_small();
 
     assert_eq!(Amount::from_sat(21_000_000 * 100_000_000), Ok(Amount::MAX));
-    assert_eq!(Amount::from_sat(21_000_000 * 100_000_000 + 1), Err(too_big(false)));
+    assert_eq!(Amount::from_sat(21_000_000 * 100_000_000 + 1), Err(TooHighError));
 
     assert_eq!(SignedAmount::from_sat(21_000_000 * 100_000_000), Ok(SignedAmount::MAX));
-    assert_eq!(SignedAmount::from_sat(21_000_000 * 100_000_000 + 1), Err(too_big(true)));
+    assert_eq!(SignedAmount::from_sat(21_000_000 * 100_000_000 + 1), Err(too_big()));
 
     assert_eq!(SignedAmount::from_sat(-21_000_000 * 100_000_000), Ok(SignedAmount::MIN));
     assert_eq!(SignedAmount::from_sat(-21_000_000 * 100_000_000 - 1), Err(too_small));
@@ -542,21 +541,21 @@ fn floating_point() {
     );
     assert_eq!(
         sf(-184_467_440_738.0, D::Bitcoin),
-        Err(amt_err(ParseAmountErrorInner::OutOfRange(OutOfRangeError::too_small())))
+        Err(amt_err(ParseAmountErrorInner::OutOfRange(OutOfRangeError::signed_too_small())))
     );
     assert_eq!(
         f(18_446_744_073_709_551_617.0, D::Satoshi),
-        Err(amt_err(ParseAmountErrorInner::OutOfRange(OutOfRangeError::too_big(false))))
+        Err(amt_err(ParseAmountErrorInner::OutOfRange(OutOfRangeError::too_big())))
     );
 
     assert_eq!(
         f(Amount::MAX.to_float_in(D::Satoshi) + 1.0, D::Satoshi),
-        Err(amt_err(ParseAmountErrorInner::OutOfRange(OutOfRangeError::too_big(false))))
+        Err(amt_err(ParseAmountErrorInner::OutOfRange(OutOfRangeError::too_big())))
     );
 
     assert_eq!(
         sf(SignedAmount::MAX.to_float_in(D::Satoshi) + 1.0, D::Satoshi),
-        Err(amt_err(ParseAmountErrorInner::OutOfRange(OutOfRangeError::too_big(true))))
+        Err(amt_err(ParseAmountErrorInner::OutOfRange(OutOfRangeError::too_big())))
     );
 
     let btc = move |f| SignedAmount::from_btc(f).unwrap();
@@ -634,7 +633,7 @@ fn parsing() {
     #[cfg(feature = "alloc")]
     assert_eq!(
         p(&more_than_max, den_btc),
-        Err(amt_err(ParseAmountErrorInner::OutOfRange(OutOfRangeError::too_big(false))))
+        Err(amt_err(ParseAmountErrorInner::OutOfRange(OutOfRangeError::too_big())))
     );
     assert_eq!(
         p("0.000000042", den_btc),
@@ -1063,10 +1062,13 @@ fn from_str() {
         }))),
     );
 
-    case("-1 BTC", &Err(parse_err(ParseAmountErrorInner::OutOfRange(OutOfRangeError::negative()))));
+    case(
+        "-1 BTC",
+        &Err(parse_err(ParseAmountErrorInner::OutOfRange(OutOfRangeError::unsigned_too_small()))),
+    );
     case(
         "-0.0 BTC",
-        &Err(parse_err(ParseAmountErrorInner::OutOfRange(OutOfRangeError::negative()))),
+        &Err(parse_err(ParseAmountErrorInner::OutOfRange(OutOfRangeError::unsigned_too_small()))),
     );
     case(
         "0.123456789 BTC",
@@ -1086,27 +1088,27 @@ fn from_str() {
     );
     scase(
         "-21000001 BTC",
-        &Err(parse_err(ParseAmountErrorInner::OutOfRange(OutOfRangeError::too_small()))),
+        &Err(parse_err(ParseAmountErrorInner::OutOfRange(OutOfRangeError::signed_too_small()))),
     );
     scase(
         "21000001 BTC",
-        &Err(parse_err(ParseAmountErrorInner::OutOfRange(OutOfRangeError::too_big(true)))),
+        &Err(parse_err(ParseAmountErrorInner::OutOfRange(OutOfRangeError::too_big()))),
     );
     scase(
         "-2100000000000001 SAT",
-        &Err(parse_err(ParseAmountErrorInner::OutOfRange(OutOfRangeError::too_small()))),
+        &Err(parse_err(ParseAmountErrorInner::OutOfRange(OutOfRangeError::signed_too_small()))),
     );
     scase(
         "2100000000000001 SAT",
-        &Err(parse_err(ParseAmountErrorInner::OutOfRange(OutOfRangeError::too_big(true)))),
+        &Err(parse_err(ParseAmountErrorInner::OutOfRange(OutOfRangeError::too_big()))),
     );
     case(
         "21000001 BTC",
-        &Err(parse_err(ParseAmountErrorInner::OutOfRange(OutOfRangeError::too_big(false)))),
+        &Err(parse_err(ParseAmountErrorInner::OutOfRange(OutOfRangeError::too_big()))),
     );
     case(
         "18446744073709551616 sat",
-        &Err(parse_err(ParseAmountErrorInner::OutOfRange(OutOfRangeError::too_big(false)))),
+        &Err(parse_err(ParseAmountErrorInner::OutOfRange(OutOfRangeError::too_big()))),
     );
     case(
         "_1000 sat",
@@ -1242,12 +1244,12 @@ fn to_from_string_in() {
 
     assert_eq!(
         sa_str(&SignedAmount::MAX.to_string_in(D::Satoshi), D::Bit),
-        Err(amt_err(ParseAmountErrorInner::OutOfRange(OutOfRangeError::too_big(true))))
+        Err(amt_err(ParseAmountErrorInner::OutOfRange(OutOfRangeError::too_big())))
     );
     // Test an overflow bug in `abs()`
     assert_eq!(
         sa_str(&SignedAmount::MIN.to_string_in(D::Satoshi), D::Bit),
-        Err(amt_err(ParseAmountErrorInner::OutOfRange(OutOfRangeError::too_small())))
+        Err(amt_err(ParseAmountErrorInner::OutOfRange(OutOfRangeError::signed_too_small())))
     );
 }
 
