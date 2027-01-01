@@ -1,4 +1,4 @@
-additional_cargo_args = ["--all-features"]
+additional_cargo_args = ["--all-features", "--", "--fail-fast", "-Zunstable-options"]
 examine_globs = ["consensus_encoding/src/**/*.rs", "units/src/**/*.rs", "primitives/src/**/*.rs"]
 exclude_globs = [
     "units/src/amount/verification.rs" # kani tests
