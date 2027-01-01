@@ -94,8 +94,8 @@ extract_new_types() {
 extract_compare_fuzz_types() {
     grep -E 'compare_encoding!' "$COMPARE_FUZZ_FILE" \
         | grep -v '//' \
-        | sed -E 's/.*compare_encoding!\s*\(\s*data\s*,\s*//' \
-        | sed -E 's/\s*\);.*//' \
+        | sed -E 's/.*compare_encoding![[:space:]]*\([[:space:]]*data[[:space:]]*,[[:space:]]*//' \
+        | sed -E 's/[[:space:]]*\);.*//' \
         | sed -E 's/,.*$//' \
         | sed -E 's/.*:://' \
         | grep -E '^[A-Z]' \
