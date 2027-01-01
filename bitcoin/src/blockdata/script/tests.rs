@@ -8,6 +8,7 @@ use super::*;
 use crate::crypto::key::{FullPublicKey, LegacyPublicKey, XOnlyPublicKey};
 use crate::encoding::encode_to_vec;
 use crate::opcodes::OpcodeExt as _;
+use crate::policy::DUST_FEE_RATE;
 use crate::prelude::Vec;
 use crate::script::borrowed::{ScriptPubKeyExt as _, ScriptPubKeyExtPriv as _, TapScriptExt as _};
 use crate::script::owned::ScriptSigBufExt as _;
@@ -662,6 +663,96 @@ fn default_dust_value() {
         script_p2pkh.minimal_non_dust_custom(FeeRate::from_sat_per_vb_u32(6)),
         Some(Amount::from_sat_u32(1092))
     );
+}
+
+#[test]
+fn minimal_non_dust_by_script_type() {
+    let p2sh: ScriptPubKeyBuf = Builder::new()
+        .push_opcode(OP_HASH160)
+        .push_slice([42; 20])
+        .push_opcode(OP_EQUAL)
+        .into_script();
+    assert!(p2sh.is_p2sh());
+    assert_eq!(p2sh.minimal_non_dust(), Amount::from_sat_u32(540));
+
+    let p2wsh: ScriptPubKeyBuf =
+        Builder::new().push_int_unchecked(0).push_slice([42; 32]).into_script();
+    assert!(p2wsh.is_p2wsh());
+    assert_eq!(p2wsh.minimal_non_dust(), Amount::from_sat_u32(330));
+
+    let p2tr: ScriptPubKeyBuf =
+        Builder::new().push_int_unchecked(1).push_slice([42; 32]).into_script();
+    assert!(p2tr.is_p2tr());
+    assert_eq!(p2tr.minimal_non_dust(), Amount::from_sat_u32(330));
+
+    let p2a = ScriptPubKeyBuf::new_p2a();
+    assert!(p2a.is_p2a());
+    assert_eq!(p2a.minimal_non_dust(), Amount::from_sat_u32(240));
+
+    let p2pk_compressed: ScriptPubKeyBuf =
+        Builder::new().push_slice([2; 33]).push_opcode(OP_CHECKSIG).into_script();
+    assert!(p2pk_compressed.is_p2pk());
+    assert_eq!(p2pk_compressed.minimal_non_dust(), Amount::from_sat_u32(576));
+
+    let p2pk_uncompressed: ScriptPubKeyBuf =
+        Builder::new().push_slice([4; 65]).push_opcode(OP_CHECKSIG).into_script();
+    assert!(p2pk_uncompressed.is_p2pk());
+    assert_eq!(p2pk_uncompressed.minimal_non_dust(), Amount::from_sat_u32(672));
+
+    let empty = ScriptPubKeyBuf::new();
+    assert_eq!(empty.minimal_non_dust(), Amount::from_sat_u32(471));
+}
+
+#[test]
+fn minimal_non_dust_op_return_is_zero() {
+    let op_return: ScriptPubKeyBuf =
+        Builder::new().push_opcode(OP_RETURN).push_slice([42; 20]).into_script();
+    assert!(op_return.is_op_return());
+    assert_eq!(op_return.minimal_non_dust(), Amount::ZERO);
+    assert_eq!(op_return.minimal_non_dust_custom(FeeRate::MAX), Some(Amount::ZERO));
+}
+
+#[test]
+fn minimal_non_dust_counts_script_length_prefix() {
+    let one_byte_prefix = ScriptPubKeyBuf::from_bytes(vec![OP_NOP.to_u8(); 252]);
+    assert_eq!(one_byte_prefix.minimal_non_dust(), Amount::from_sat_u32(1227));
+
+    let three_byte_prefix = ScriptPubKeyBuf::from_bytes(vec![OP_NOP.to_u8(); 253]);
+    assert_eq!(three_byte_prefix.minimal_non_dust(), Amount::from_sat_u32(1236));
+}
+
+#[test]
+fn minimal_non_dust_custom_fee_rates() {
+    let p2wpkh: ScriptPubKeyBuf =
+        Builder::new().push_int_unchecked(0).push_slice([42; 20]).into_script();
+    assert!(p2wpkh.is_p2wpkh());
+
+    assert_eq!(p2wpkh.minimal_non_dust_custom(FeeRate::ZERO), Some(Amount::ZERO));
+    assert_eq!(
+        p2wpkh.minimal_non_dust_custom(FeeRate::from_sat_per_vb_u32(1)),
+        Some(Amount::from_sat_u32(98))
+    );
+    assert_eq!(p2wpkh.minimal_non_dust_custom(DUST_FEE_RATE), Some(Amount::from_sat_u32(294)));
+    assert_eq!(p2wpkh.minimal_non_dust(), Amount::from_sat_u32(294));
+}
+
+#[test]
+fn minimal_non_dust_custom_amount_out_of_range() {
+    let p2pkh: ScriptPubKeyBuf = Builder::new()
+        .push_opcode(OP_DUP)
+        .push_opcode(OP_HASH160)
+        .push_slice([42; 20])
+        .push_opcode(OP_EQUALVERIFY)
+        .push_opcode(OP_CHECKSIG)
+        .into_script();
+    assert!(p2pkh.is_p2pkh());
+    assert_eq!(p2pkh.minimal_non_dust_custom(FeeRate::MAX), None);
+}
+
+#[test]
+fn minimal_non_dust_custom_multiplication_overflows() {
+    let large = ScriptPubKeyBuf::from_bytes(vec![OP_NOP.to_u8(); 1000]);
+    assert_eq!(large.minimal_non_dust_custom(FeeRate::MAX), None);
 }
 
 #[test]
