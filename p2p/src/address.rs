@@ -411,6 +411,9 @@ impl<'e> encoding::Encoder for AddrV2Encoder<'e> {
         }
         if self.size.is_some() && self.size.advance().has_finished() {
             self.size = None;
+            if self.current_chunk().is_empty() {
+                return EncoderStatus::Finished;
+            }
             return EncoderStatus::HasMore;
         }
         if self.bytes4.is_some() && self.bytes4.advance().has_finished() {
@@ -1569,16 +1572,19 @@ mod test {
                 let mut bytes_consumed = 0;
                 loop {
                     let chunk = encoder.current_chunk();
+                    assert!(!chunk.is_empty());
                     encoded.extend_from_slice(chunk);
                     let chunk_len = chunk.len();
                     assert_eq!(encoder.len(), total_len - bytes_consumed);
 
                     bytes_consumed += chunk_len;
-                    if encoder.advance().has_finished() {
+                    let status = encoder.advance();
+                    if bytes_consumed == total_len {
+                        assert_eq!(status, EncoderStatus::Finished);
                         break;
                     }
+                    assert_eq!(status, EncoderStatus::HasMore);
                 }
-                assert_eq!(encoder.len(), 0);
                 assert_eq!(encoded, expected_bytes);
             }
         };
@@ -1613,5 +1619,10 @@ mod test {
         addrv2_encoder_unknown,
         AddrV2::Unknown(0xFF, vec![0xDE, 0xAD]),
         vec![0xFF, 0x02, 0xDE, 0xAD]
+    );
+    test_addrv2_encoder!(
+        addrv2_encoder_unknown_empty,
+        AddrV2::Unknown(0xAA, vec![]),
+        vec![0xAA, 0x00]
     );
 }
