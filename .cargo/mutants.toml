@@ -16,8 +16,6 @@ exclude_re = [
     # units
     # src/amount/mod.rs
     "units/.* decimals\\.is_none\\(\\) with true in parse_signed_to_satoshi", # Always true, the first arm returns when decimals is set
-    "units/.* replace > with >= in fmt_satoshi_in", # Both branches give the same result when precision is 0
-    "units/.* replace < with <= in fmt_satoshi_in", # With num_width == width the padding is zero either way
     # src/locktime/relative.rs
     "units/.* replace \\| with \\^ in LockTime::to_consensus_u32", # Mutant from replacing | with ^, this returns the same value since the XOR is taken against the u16 with an all-zero bitmask
     "units/.* replace \\| with \\^ in Sequence::from_512_second_intervals", # Mutant from replacing | with ^, this returns the same value since the XOR is taken against the u16 with an all-zero bitmask
