@@ -23,7 +23,7 @@ use_self = "warn"
 lockfiles = []
 
 [workspace.metadata.rbmt.toolchains]
-stable = "1.97.1"
+stable = "1.101.0"
 
 [[bench]]
 name = "base58ck"
