@@ -92,7 +92,6 @@ pub trait Decoder: Sized {
     /// # Panics
     ///
     /// May panic if called after a previous call to [`Self::push_bytes`] errored.
-    #[must_use = "must check result to avoid panics on subsequent calls"]
     #[track_caller]
     fn end(self) -> Result<Self::Output, Self::Error>;
 
@@ -109,6 +108,7 @@ pub trait Decoder: Sized {
 /// This is returned from the [`Decoder::push_bytes`] method to indicate whether the decoder
 /// should continue accumulating data or is ready to produce the decoded value with [`Decoder::end`].
 #[derive(Debug, Copy, Clone, Eq, PartialEq)]
+#[must_use = "decoding status must be checked to determine next action"]
 pub enum DecoderStatus {
     /// The decoder needs more data to complete decoding.
     ///

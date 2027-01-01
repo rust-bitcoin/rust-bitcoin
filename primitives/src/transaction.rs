@@ -2554,7 +2554,7 @@ mod tests {
 
         let mut decoder = Transaction::decoder();
         let mut slice = tx_bytes.as_slice();
-        decoder.push_bytes(&mut slice).unwrap();
+        let _ = decoder.push_bytes(&mut slice).unwrap();
         let err = decoder.end().expect_err("null prevout in non-coinbase tx should be rejected");
 
         assert_eq!(
@@ -2574,7 +2574,7 @@ mod tests {
 
         let mut decoder = Transaction::decoder();
         let mut slice = tx_bytes.as_slice();
-        decoder.push_bytes(&mut slice).unwrap();
+        let _ = decoder.push_bytes(&mut slice).unwrap();
         let err = decoder.end().expect_err("coinbase with 1-byte scriptSig should be rejected");
 
         assert_eq!(
@@ -2594,7 +2594,7 @@ mod tests {
 
         let mut decoder = Transaction::decoder();
         let mut slice = tx_bytes.as_slice();
-        decoder.push_bytes(&mut slice).unwrap();
+        let _ = decoder.push_bytes(&mut slice).unwrap();
         let err = decoder.end().expect_err("coinbase with 101-byte scriptSig should be rejected");
 
         assert_eq!(
@@ -2612,7 +2612,7 @@ mod tests {
 
         let mut decoder = Transaction::decoder();
         let mut slice = tx_bytes.as_slice();
-        decoder.push_bytes(&mut slice).unwrap();
+        let _ = decoder.push_bytes(&mut slice).unwrap();
         let tx = decoder.end().expect("coinbase with 2-byte scriptSig should be accepted");
 
         assert_eq!(tx.inputs[0].script_sig.len(), 2);
@@ -2627,7 +2627,7 @@ mod tests {
 
         let mut decoder = Transaction::decoder();
         let mut slice = tx_bytes.as_slice();
-        decoder.push_bytes(&mut slice).unwrap();
+        let _ = decoder.push_bytes(&mut slice).unwrap();
         let tx = decoder.end().expect("coinbase with 100-byte scriptSig should be accepted");
 
         assert_eq!(tx.inputs[0].script_sig.len(), 100);
@@ -2644,7 +2644,7 @@ mod tests {
 
         let mut decoder = Transaction::decoder();
         let mut slice = tx_bytes.as_slice();
-        decoder.push_bytes(&mut slice).unwrap();
+        let _ = decoder.push_bytes(&mut slice).unwrap();
         let err = decoder.end().expect_err("transaction with duplicate inputs should be rejected");
 
         let expected_outpoint = OutPoint {
@@ -2674,7 +2674,7 @@ mod tests {
 
         let mut decoder = Transaction::decoder();
         let mut slice = tx_bytes.as_slice();
-        decoder.push_bytes(&mut slice).unwrap();
+        let _ = decoder.push_bytes(&mut slice).unwrap();
         let err = decoder.end().expect_err("sum of output values > MAX_MONEY should be rejected");
 
         assert!(matches!(err.0, TransactionDecoderErrorInner::OutputValueSumTooLarge(_)));
@@ -2688,7 +2688,7 @@ mod tests {
 
         let mut decoder = Transaction::decoder();
         let mut slice = tx_bytes.as_slice();
-        decoder.push_bytes(&mut slice).unwrap();
+        let _ = decoder.push_bytes(&mut slice).unwrap();
         let tx = decoder.end().expect("sum of output values == MAX_MONEY should be accepted");
 
         let total: u64 = tx.outputs.iter().map(|o| o.amount.to_sat()).sum();
@@ -2721,7 +2721,7 @@ mod tests {
 
         let mut decoder = Transaction::decoder();
         let mut slice = tx_bytes.as_slice();
-        decoder.push_bytes(&mut slice).unwrap();
+        let _ = decoder.push_bytes(&mut slice).unwrap();
         let err = decoder.end().unwrap_err();
         assert_eq!(err, TransactionDecoderError(TransactionDecoderErrorInner::NoOutputs));
     }
@@ -3159,12 +3159,12 @@ mod tests {
 
         // Provide 1 byte decreasing the limit by 1.
         let mut bytes = [0u8].as_slice();
-        decoder.push_bytes(&mut bytes).unwrap();
+        let _ = decoder.push_bytes(&mut bytes).unwrap();
         assert_eq!(decoder.read_limit(), 35);
 
         // Provide the remaining 35 bytes completing the decode.
         let mut bytes = [0u8; 35].as_slice();
-        decoder.push_bytes(&mut bytes).unwrap();
+        let _ = decoder.push_bytes(&mut bytes).unwrap();
         assert_eq!(decoder.read_limit(), 0);
     }
 
@@ -3234,19 +3234,19 @@ mod tests {
 
         // Provide the full outpoint, advancing to script_sig length.
         let mut bytes = [0u8; 36].as_slice();
-        decoder.push_bytes(&mut bytes).unwrap();
+        let _ = decoder.push_bytes(&mut bytes).unwrap();
         // Remaining: needs script_sig len CompactSize (1) + sequence (4) = 5.
         assert_eq!(decoder.read_limit(), 5);
 
         // Set script_sig length = 0, advancing to sequence.
         let mut bytes = [0x00u8].as_slice();
-        decoder.push_bytes(&mut bytes).unwrap();
+        let _ = decoder.push_bytes(&mut bytes).unwrap();
         // Sequence: needs 4 bytes.
         assert_eq!(decoder.read_limit(), 4);
 
         // Provide 1 byte of sequence.
         let mut bytes = [0x00u8].as_slice();
-        decoder.push_bytes(&mut bytes).unwrap();
+        let _ = decoder.push_bytes(&mut bytes).unwrap();
         assert_eq!(decoder.read_limit(), 3);
     }
 
@@ -3259,13 +3259,13 @@ mod tests {
 
         // Provide full amount, advancing to script_pubkey length.
         let mut bytes = [0u8; 8].as_slice();
-        decoder.push_bytes(&mut bytes).unwrap();
+        let _ = decoder.push_bytes(&mut bytes).unwrap();
         // script_pubkey length: CompactSize needs 1 byte.
         assert_eq!(decoder.read_limit(), 1);
 
         // Set script_pubkey length = 0, completing the decode.
         let mut bytes = [0x00u8].as_slice();
-        decoder.push_bytes(&mut bytes).unwrap();
+        let _ = decoder.push_bytes(&mut bytes).unwrap();
         assert_eq!(decoder.read_limit(), 0);
     }
 
@@ -3281,7 +3281,7 @@ mod tests {
 
         // Provide 1 byte decreasing the limit by 1.
         let mut bytes = [0u8].as_slice();
-        decoder.push_bytes(&mut bytes).unwrap();
+        let _ = decoder.push_bytes(&mut bytes).unwrap();
         assert_eq!(decoder.read_limit(), 3);
     }
 
@@ -3867,7 +3867,7 @@ mod tests {
     fn decode_error_from_bytes(bytes: &[u8]) -> TransactionDecoderError {
         let mut decoder = TransactionDecoder::new();
         let mut slice = bytes;
-        decoder.push_bytes(&mut slice).unwrap();
+        let _ = decoder.push_bytes(&mut slice).unwrap();
         decoder.end().unwrap_err()
     }
 

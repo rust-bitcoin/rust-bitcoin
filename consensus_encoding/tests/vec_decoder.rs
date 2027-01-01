@@ -35,7 +35,7 @@ impl Decoder for ItemDecoder {
 fn decode_vec(bytes: &[u8]) -> Vec<Item> {
     let mut decoder = VecDecoderWith::<ItemDecoder>::new();
     let mut slice = bytes;
-    decoder.push_bytes(&mut slice).unwrap();
+    let _ = decoder.push_bytes(&mut slice).unwrap();
     decoder.end().unwrap()
 }
 
@@ -43,7 +43,7 @@ fn decode_vec(bytes: &[u8]) -> Vec<Item> {
 fn decode_exact(count: usize, bytes: &[u8]) -> Vec<Item> {
     let mut decoder = ExactVecDecoderWith::<ItemDecoder>::new(count);
     let mut slice = bytes;
-    decoder.push_bytes(&mut slice).unwrap();
+    let _ = decoder.push_bytes(&mut slice).unwrap();
     decoder.end().unwrap()
 }
 
