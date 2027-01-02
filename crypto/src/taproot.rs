@@ -490,13 +490,14 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for SigFromSliceError {
-        #[inline]
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-            match self {
-                Self::SighashType(ref e) => Some(e),
-                Self::InvalidSignatureSize(_) => None,
+    internals::impl_std_error! {
+        impl error::Error for SigFromSliceError {
+            #[inline]
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+                match self {
+                    Self::SighashType(ref e) => Some(e),
+                    Self::InvalidSignatureSize(_) => None,
+                }
             }
         }
     }

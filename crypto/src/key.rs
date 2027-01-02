@@ -1776,13 +1776,14 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for FromSliceError {
-        #[inline]
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-            match self {
-                Self::PublicKey(ref e) => Some(e),
-                Self::KeyPrefix(_) | Self::Length(_) => None,
+    internals::impl_std_error! {
+        impl error::Error for FromSliceError {
+            #[inline]
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+                match self {
+                    Self::PublicKey(ref e) => Some(e),
+                    Self::KeyPrefix(_) | Self::Length(_) => None,
+                }
             }
         }
     }
@@ -1822,15 +1823,16 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for FromWifError {
-        #[inline]
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-            match self {
-                Self::Base58(ref e) => Some(e),
-                Self::InvalidAddressVersion(ref e) => Some(e),
-                Self::FromSecretBytes(ref e) => Some(e),
-                Self::InvalidWifCompressionFlag(ref e) => Some(e),
+    internals::impl_std_error! {
+        impl error::Error for FromWifError {
+            #[inline]
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+                match self {
+                    Self::Base58(ref e) => Some(e),
+                    Self::InvalidAddressVersion(ref e) => Some(e),
+                    Self::FromSecretBytes(ref e) => Some(e),
+                    Self::InvalidWifCompressionFlag(ref e) => Some(e),
+                }
             }
         }
     }
@@ -1961,11 +1963,12 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for UncompressedPublicKeyError {
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-            let Self {} = self;
-            None
+    internals::impl_std_error! {
+        impl error::Error for UncompressedPublicKeyError {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+                let Self {} = self;
+                None
+            }
         }
     }
 
@@ -1994,12 +1997,13 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for InvalidAddressVersionError {
-        #[inline]
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-            let Self { invalid: _ } = self;
-            None
+    internals::impl_std_error! {
+        impl error::Error for InvalidAddressVersionError {
+            #[inline]
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+                let Self { invalid: _ } = self;
+                None
+            }
         }
     }
 
@@ -2028,12 +2032,13 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for InvalidWifCompressionFlagError {
-        #[inline]
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-            let Self { invalid: _ } = self;
-            None
+    internals::impl_std_error! {
+        impl error::Error for InvalidWifCompressionFlagError {
+            #[inline]
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+                let Self { invalid: _ } = self;
+                None
+            }
         }
     }
 
@@ -2060,12 +2065,13 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for ParseXOnlyPublicKeyError {
-        #[inline]
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-            match self {
-                Self::InvalidXCoordinate => None,
+    internals::impl_std_error! {
+        impl error::Error for ParseXOnlyPublicKeyError {
+            #[inline]
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+                match self {
+                    Self::InvalidXCoordinate => None,
+                }
             }
         }
     }
@@ -2099,14 +2105,15 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for TweakXOnlyPublicKeyError {
-        #[inline]
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-            match self {
-                Self::BadTweak => None,
-                Self::ResultKeyInvalid => None,
-                Self::ParityError => None,
+    internals::impl_std_error! {
+        impl error::Error for TweakXOnlyPublicKeyError {
+            #[inline]
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+                match self {
+                    Self::BadTweak => None,
+                    Self::ResultKeyInvalid => None,
+                    Self::ParityError => None,
+                }
             }
         }
     }
@@ -2126,11 +2133,12 @@ pub mod error {
         fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result { write!(f, "invalid public key") }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for InvalidPublicKeyError {
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-            let Self {} = self;
-            None
+    internals::impl_std_error! {
+        impl error::Error for InvalidPublicKeyError {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+                let Self {} = self;
+                None
+            }
         }
     }
 
@@ -2154,12 +2162,13 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for FromSecretBytesError {
-        #[inline]
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-            match self.0 {
-                FromSecretBytesErrorInner::InvalidSecretKey => None,
+    internals::impl_std_error! {
+        impl error::Error for FromSecretBytesError {
+            #[inline]
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+                match self.0 {
+                    FromSecretBytesErrorInner::InvalidSecretKey => None,
+                }
             }
         }
     }
@@ -2188,11 +2197,12 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for VerifyError {
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-            let Self {} = self;
-            None
+    internals::impl_std_error! {
+        impl error::Error for VerifyError {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+                let Self {} = self;
+                None
+            }
         }
     }
 }
