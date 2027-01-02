@@ -235,7 +235,6 @@ impl<D: fmt::Display> fmt::Display for ReadError<D> {
     }
 }
 
-#[cfg(feature = "std")]
 internals::impl_std_error! {
     impl<D> error::Error for ReadError<D>
     where
