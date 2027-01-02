@@ -246,6 +246,7 @@ impl Block<Unchecked> {
     ///
     /// * The block has no transactions.
     /// * The first transaction is not a coinbase transaction.
+    /// * Any transaction has no inputs or no outputs.
     /// * The Merkle root of the header does not match the Merkle root of the transaction list.
     /// * A witness commitment is invalid or missing when witness data is present.
     ///
@@ -301,6 +302,15 @@ impl Block<Unchecked> {
 
         if !self.transactions[0].is_coinbase() {
             return Err(InvalidBlockError::InvalidCoinbase);
+        }
+
+        for tx in &self.transactions {
+            if tx.inputs.is_empty() {
+                return Err(InvalidBlockError::NoInputs);
+            }
+            if tx.outputs.is_empty() {
+                return Err(InvalidBlockError::NoOutputs);
+            }
         }
 
         if !self.check_merkle_root() {
@@ -1177,6 +1187,10 @@ pub mod error {
         NoTransactions,
         /// The first transaction is not a valid coinbase transaction.
         InvalidCoinbase,
+        /// Block contains a transaction with no inputs.
+        NoInputs,
+        /// Block contains a transaction with no outputs.
+        NoOutputs,
         /// Stops users from casting this enum to an integer.
         // May get removed if one day Rust supports disabling casts natively.
         #[doc(hidden)]
@@ -1203,6 +1217,8 @@ pub mod error {
                 Self::NoTransactions => write!(f, "block has no transactions (missing coinbase)"),
                 Self::InvalidCoinbase =>
                     write!(f, "the first transaction is not a valid coinbase transaction"),
+                Self::NoInputs => write!(f, "block contains a transaction with no inputs"),
+                Self::NoOutputs => write!(f, "block contains a transaction with no outputs"),
                 Self::_DoNotUse(infallible) => match *infallible {},
             }
         }
@@ -1218,6 +1234,8 @@ pub mod error {
                     Self::InvalidWitnessCommitment => None,
                     Self::NoTransactions => None,
                     Self::InvalidCoinbase => None,
+                    Self::NoInputs => None,
+                    Self::NoOutputs => None,
                     Self::_DoNotUse(infallible) => match *infallible {},
                 }
             }
@@ -1571,6 +1589,94 @@ mod tests {
 
         let err = block.validate().unwrap_err();
         assert_eq!(err, InvalidBlockError::InvalidCoinbase);
+    }
+
+    #[cfg(feature = "alloc")]
+    fn validate_with_second_tx(tx: Transaction) -> Result<Block<Checked>, InvalidBlockError> {
+        let coinbase = Transaction {
+            version: crate::transaction::Version::ONE,
+            lock_time: crate::absolute::LockTime::ZERO,
+            inputs: vec![crate::TxIn {
+                previous_output: crate::OutPoint::COINBASE_PREVOUT,
+                script_sig: crate::ScriptSigBuf::from_bytes(vec![0x51, 0x52]),
+                sequence: units::Sequence::MAX,
+                witness: crate::Witness::new(),
+            }],
+            outputs: vec![crate::TxOut {
+                amount: units::Amount::ONE_BTC,
+                script_pubkey: crate::ScriptPubKeyBuf::new(),
+            }],
+        };
+        let transactions = vec![coinbase, tx];
+        let mut header = dummy_header();
+        header.merkle_root = compute_merkle_root(&transactions).unwrap();
+        Block::new_unchecked(header, transactions).validate()
+    }
+
+    #[cfg(feature = "alloc")]
+    fn spending_tx() -> Transaction {
+        Transaction {
+            version: crate::transaction::Version::TWO,
+            lock_time: crate::absolute::LockTime::ZERO,
+            inputs: vec![crate::TxIn {
+                previous_output: crate::OutPoint {
+                    txid: crate::Txid::from_byte_array([1; 32]),
+                    vout: 0,
+                },
+                script_sig: crate::ScriptSigBuf::new(),
+                sequence: units::Sequence::MAX,
+                witness: crate::Witness::new(),
+            }],
+            outputs: vec![crate::TxOut {
+                amount: units::Amount::ONE_BTC,
+                script_pubkey: crate::ScriptPubKeyBuf::new(),
+            }],
+        }
+    }
+
+    #[test]
+    #[cfg(feature = "alloc")]
+    fn block_validation_non_empty_transactions() {
+        assert!(validate_with_second_tx(spending_tx()).is_ok());
+    }
+
+    #[test]
+    #[cfg(feature = "alloc")]
+    fn block_validation_transaction_no_inputs() {
+        let mut tx = spending_tx();
+        tx.inputs.clear();
+
+        let err = validate_with_second_tx(tx).unwrap_err();
+        assert_eq!(err, InvalidBlockError::NoInputs);
+    }
+
+    #[test]
+    #[cfg(feature = "alloc")]
+    fn block_validation_transaction_no_outputs() {
+        let mut tx = spending_tx();
+        tx.outputs.clear();
+
+        let err = validate_with_second_tx(tx).unwrap_err();
+        assert_eq!(err, InvalidBlockError::NoOutputs);
+    }
+
+    #[test]
+    #[cfg(feature = "alloc")]
+    fn block_validation_coinbase_no_outputs() {
+        let mut coinbase = Transaction {
+            version: crate::transaction::Version::ONE,
+            lock_time: crate::absolute::LockTime::ZERO,
+            inputs: vec![crate::TxIn::EMPTY_COINBASE],
+            outputs: Vec::new(),
+        };
+        coinbase.inputs[0].script_sig = crate::ScriptSigBuf::from_bytes(vec![0x51, 0x52]);
+
+        let transactions = vec![coinbase];
+        let mut header = dummy_header();
+        header.merkle_root = compute_merkle_root(&transactions).unwrap();
+
+        let err = Block::new_unchecked(header, transactions).validate().unwrap_err();
+        assert_eq!(err, InvalidBlockError::NoOutputs);
     }
 
     #[test]
@@ -2602,6 +2708,8 @@ mod tests {
             InvalidBlockError::InvalidWitnessCommitment,
             InvalidBlockError::NoTransactions,
             InvalidBlockError::InvalidCoinbase,
+            InvalidBlockError::NoInputs,
+            InvalidBlockError::NoOutputs,
         ];
 
         for variant in variants {
