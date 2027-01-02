@@ -282,11 +282,12 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for FeatureIdError {
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-            match self {
-                Self::InvalidLength(_) => None,
+    internals::impl_std_error! {
+        impl error::Error for FeatureIdError {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+                match self {
+                    Self::InvalidLength(_) => None,
+                }
             }
         }
     }
@@ -308,11 +309,12 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for FeatureDataError {
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-            let Self { too_long: _ } = self;
-            None
+    internals::impl_std_error! {
+        impl error::Error for FeatureDataError {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+                let Self { too_long: _ } = self;
+                None
+            }
         }
     }
 
@@ -338,12 +340,13 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for FeatureIdDecoderError {
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-            match self {
-                Self::Decoder(d) => Some(d),
-                Self::Malformed(e) => Some(e),
+    internals::impl_std_error! {
+        impl error::Error for FeatureIdDecoderError {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+                match self {
+                    Self::Decoder(d) => Some(d),
+                    Self::Malformed(e) => Some(e),
+                }
             }
         }
     }
@@ -370,12 +373,13 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for FeatureDataDecoderError {
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-            match self {
-                Self::Decoder(d) => Some(d),
-                Self::Malformed(e) => Some(e),
+    internals::impl_std_error! {
+        impl error::Error for FeatureDataDecoderError {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+                match self {
+                    Self::Decoder(d) => Some(d),
+                    Self::Malformed(e) => Some(e),
+                }
             }
         }
     }
@@ -396,9 +400,10 @@ pub mod error {
         }
     }
 
-    #[cfg(feature = "std")]
-    impl std::error::Error for FeatureDecoderError {
-        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> { Some(&self.0) }
+    internals::impl_std_error! {
+        impl error::Error for FeatureDecoderError {
+            fn source(&self) -> Option<&(dyn error::Error + 'static)> { Some(&self.0) }
+        }
     }
 }
 
