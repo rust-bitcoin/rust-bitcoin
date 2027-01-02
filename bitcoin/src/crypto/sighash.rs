@@ -372,6 +372,7 @@ impl<R: Borrow<Transaction>> SighashCache<R> {
         sighash_type: TapSighashType,
     ) -> Result<(), SigningDataError<TaprootError>> {
         prevouts.check_all(self.tx.borrow()).map_err(SigningDataError::sighash)?;
+        self.tx.borrow().tx_in(input_index).map_err(SigningDataError::sighash)?;
 
         let (sighash, anyone_can_pay) = sighash_type.split_anyonecanpay_flag();
 
@@ -1451,6 +1452,15 @@ mod tests {
     extern crate serde_json;
 
     const DUMMY_TXOUT: TxOut = TxOut { amount: Amount::MIN, script_pubkey: ScriptPubKeyBuf::new() };
+    const TAP_SIGHASH_TYPES: [TapSighashType; 7] = [
+        TapSighashType::Default,
+        TapSighashType::All,
+        TapSighashType::None,
+        TapSighashType::Single,
+        TapSighashType::AllPlusAnyoneCanPay,
+        TapSighashType::NonePlusAnyoneCanPay,
+        TapSighashType::SinglePlusAnyoneCanPay,
+    ];
 
     #[test]
     fn legacy_script_code_separator() {
@@ -1726,6 +1736,92 @@ mod tests {
                 length: 1
             }))
         );
+    }
+
+    #[test]
+    fn taproot_sighash_input_index_out_of_bounds() {
+        use crate::transaction::{IndexOutOfBoundsError, InputsIndexError};
+
+        let tx = Transaction {
+            version: transaction::Version::TWO,
+            lock_time: absolute::LockTime::ZERO,
+            inputs: vec![TxIn::EMPTY_COINBASE],
+            outputs: vec![DUMMY_TXOUT, DUMMY_TXOUT],
+        };
+        let mut cache = SighashCache::new(&tx);
+        let utxos = [DUMMY_TXOUT];
+        let prevouts = Prevouts::All(&utxos);
+        let leaf_hash = TapLeafHash::from_byte_array([0; 32]);
+
+        for sighash_type in TAP_SIGHASH_TYPES {
+            for index in [1, 2, usize::MAX] {
+                let want =
+                    Err(TaprootError::InputsIndex(InputsIndexError(IndexOutOfBoundsError {
+                        index,
+                        length: 1,
+                    })));
+
+                assert_eq!(
+                    cache.taproot_signature_hash(index, &prevouts, None, None, sighash_type),
+                    want
+                );
+                assert_eq!(
+                    cache.taproot_key_spend_signature_hash(index, &prevouts, sighash_type, None),
+                    want
+                );
+                assert_eq!(
+                    cache.taproot_script_spend_signature_hash(
+                        index,
+                        &prevouts,
+                        leaf_hash,
+                        sighash_type,
+                        None,
+                        None
+                    ),
+                    want
+                );
+                assert_eq!(
+                    cache.taproot_signature_hash(
+                        index,
+                        &Prevouts::One(index, DUMMY_TXOUT),
+                        None,
+                        None,
+                        sighash_type
+                    ),
+                    want
+                );
+            }
+
+            assert!(cache.taproot_signature_hash(0, &prevouts, None, None, sighash_type).is_ok());
+        }
+    }
+
+    #[test]
+    fn taproot_encode_signing_data_writes_nothing_for_bad_input_index() {
+        let tx = Transaction {
+            version: transaction::Version::TWO,
+            lock_time: absolute::LockTime::ZERO,
+            inputs: vec![TxIn::EMPTY_COINBASE],
+            outputs: vec![DUMMY_TXOUT],
+        };
+        let mut cache = SighashCache::new(&tx);
+        let utxos = [DUMMY_TXOUT];
+
+        for sighash_type in TAP_SIGHASH_TYPES {
+            let mut written = Vec::new();
+
+            let res = cache.taproot_encode_signing_data_to(
+                &mut written,
+                1,
+                &Prevouts::All(&utxos),
+                None,
+                None,
+                sighash_type,
+            );
+
+            assert!(matches!(res, Err(SigningDataError::Sighash(TaprootError::InputsIndex(_)))));
+            assert!(written.is_empty());
+        }
     }
 
     #[test]
