@@ -38,7 +38,6 @@ pub struct ByteVecDecoder {
     prefix_decoder: Option<CompactSizeDecoder>,
     buffer: Vec<u8>,
     bytes_expected: usize,
-    bytes_written: usize,
 }
 
 #[cfg(feature = "alloc")]
@@ -52,7 +51,6 @@ impl ByteVecDecoder {
             prefix_decoder: Some(CompactSizeDecoder::new_with_limit(limit)),
             buffer: Vec::new(),
             bytes_expected: 0,
-            bytes_written: 0,
         }
     }
 
@@ -67,10 +65,12 @@ impl ByteVecDecoder {
     /// > data to make us allocate X+1 MB of memory.
     ///
     /// ref: <https://github.com/bitcoin/bitcoin/blob/72511fd02e72b74be11273e97bd7911786a82e54/src/serialize.h#L669C2-L672C1>
-    fn reserve(&mut self) {
-        if self.buffer.len() == self.buffer.capacity() {
-            let bytes_remaining = self.bytes_expected - self.bytes_written;
-            let batch_size = bytes_remaining.min(MAX_VECTOR_ALLOCATE);
+    fn reserve(&mut self, available_bytes: usize) {
+        let bytes_remaining = self.bytes_expected - self.buffer.len();
+        let will_copy = bytes_remaining.min(available_bytes);
+        if will_copy > self.buffer.capacity() - self.buffer.len() {
+            let will_remain_afterwards = bytes_remaining - will_copy;
+            let batch_size = will_copy + will_remain_afterwards.min(MAX_VECTOR_ALLOCATE);
             self.buffer.reserve_exact(batch_size);
         }
     }
@@ -102,17 +102,15 @@ impl Decoder for ByteVecDecoder {
             // For DoS prevention, let's not allocate all memory upfront.
         }
 
-        self.reserve();
+        self.reserve(bytes.len());
 
-        let remaining = self.bytes_expected - self.bytes_written;
-        let available_capacity = self.buffer.capacity() - self.buffer.len();
-        let copy_len = bytes.len().min(remaining).min(available_capacity);
+        let remaining = self.bytes_expected - self.buffer.len();
+        let copy_len = bytes.len().min(remaining);
 
         self.buffer.extend_from_slice(&bytes[..copy_len]);
-        self.bytes_written += copy_len;
         *bytes = &bytes[copy_len..];
 
-        if self.bytes_written < self.bytes_expected {
+        if self.buffer.len() < self.bytes_expected {
             Ok(DecoderStatus::NeedsMore)
         } else {
             Ok(DecoderStatus::Ready)
@@ -125,8 +123,8 @@ impl Decoder for ByteVecDecoder {
 
         let missing = if let Some(ref prefix_decoder) = self.prefix_decoder {
             prefix_decoder.read_limit()
-        } else if self.bytes_written != self.bytes_expected {
-            self.bytes_expected - self.bytes_written
+        } else if self.buffer.len() != self.bytes_expected {
+            self.bytes_expected - self.buffer.len()
         } else {
             return Ok(self.buffer);
         };
@@ -137,7 +135,7 @@ impl Decoder for ByteVecDecoder {
     fn read_limit(&self) -> usize {
         self.prefix_decoder
             .as_ref()
-            .map_or(self.bytes_expected - self.bytes_written, CompactSizeDecoder::read_limit)
+            .map_or(self.bytes_expected - self.buffer.len(), CompactSizeDecoder::read_limit)
     }
 }
 
@@ -446,13 +444,11 @@ impl<const N: usize> Decoder for ArrayDecoder<N> {
         let remaining_space = N - self.bytes_written;
         let copy_len = bytes.len().min(remaining_space);
 
-        if copy_len > 0 {
-            self.buffer[self.bytes_written..self.bytes_written + copy_len]
-                .copy_from_slice(&bytes[..copy_len]);
-            self.bytes_written += copy_len;
-            // Advance the slice reference to consume the bytes.
-            *bytes = &bytes[copy_len..];
-        }
+        self.buffer[self.bytes_written..self.bytes_written + copy_len]
+            .copy_from_slice(&bytes[..copy_len]);
+        self.bytes_written += copy_len;
+        // Advance the slice reference to consume the bytes.
+        *bytes = &bytes[copy_len..];
 
         if self.bytes_written < N {
             Ok(DecoderStatus::NeedsMore)
@@ -997,47 +993,92 @@ mod tests {
     #[test]
     #[cfg(feature = "alloc")]
     fn byte_vec_decoder_reserves_in_batches() {
+        // Because reserve_exact is only guaranteeing that it will request exact size from the
+        // allocator but does not guarantee the allocator will not give more space anyway we can't
+        // simply check capacity against MAX_VECTOR_ALLOCATE. There is not guaranteed maximum but
+        // we guess/hope that no allocator will ever have a reason to give out more than one page
+        // of additional bytes. Even if it fails the worst that will happen is we will get a
+        // spurious test failure.
+        const ALLOCATION_SLACK: usize = 4096;
+
+        // track_caller to get more precise span if this panics
+        #[track_caller]
+        fn checked_decode(decoder: &mut ByteVecDecoder, mut bytes: &[u8]) {
+            assert!(!bytes.is_empty(), "bug in the test");
+            let orig_len = bytes.len();
+            let orig_cap = decoder.buffer.capacity();
+            let expected_len_after = if decoder.prefix_decoder.is_some() {
+                // This requires the test to never split the prefix but that is OK, it's not the
+                // point of this test to check that prefix decodes correctly but that the
+                // allocations work as expected.
+                let prefix_len = crate::compact_size::len_from_first_byte(bytes[0]);
+                orig_len - prefix_len
+            } else {
+                decoder.buffer.len() + orig_len
+            };
+            let status = decoder.push_bytes(&mut bytes).expect("we're feeding valid bytes");
+            match status {
+                DecoderStatus::NeedsMore => assert!(bytes.is_empty()),
+                DecoderStatus::Ready => assert!(bytes.len() < orig_len),
+            }
+            let spare_capacity = decoder.buffer.capacity() - decoder.buffer.len();
+            assert!(spare_capacity <= MAX_VECTOR_ALLOCATE + ALLOCATION_SLACK);
+            // The decoder should not uselessly reallocate
+            if orig_cap >= expected_len_after {
+                assert_eq!(decoder.buffer.capacity(), orig_cap);
+            } else {
+                // however, if it does allocate, it should allocate enough
+                let remaining = decoder.bytes_expected - decoder.buffer.len();
+                assert!(spare_capacity >= MAX_VECTOR_ALLOCATE.min(remaining));
+            }
+        }
+
         // A small number of extra bytes so we extend exactly by the remainder
         // instead of another full batch.
-        let tail_length: usize = 11;
+        // However, the number is still large enough to potentially break through ALLOCATION_SLACK.
+        const TAIL_LENGTH: usize = 5000;
 
-        let total_len = MAX_VECTOR_ALLOCATE + tail_length;
+        let total_len = MAX_VECTOR_ALLOCATE + TAIL_LENGTH;
         let total_len_le = u32::try_from(total_len).expect("total_len fits u32").to_le_bytes();
         let mut decoder = ByteVecDecoder::new();
 
-        let mut prefix = vec![0xFE]; // total_len_le is a compact size of four bytes.
-        prefix.extend_from_slice(&total_len_le);
-        prefix.push(0xAA);
-        let mut prefix_slice = prefix.as_slice();
-        decoder.push_bytes(&mut prefix_slice).expect("length plus first element");
-        assert!(prefix_slice.is_empty());
-
-        assert_eq!(decoder.buffer.capacity(), MAX_VECTOR_ALLOCATE);
-        assert_eq!(decoder.buffer.len(), 1);
+        let prefix = [0xFE, total_len_le[0], total_len_le[1], total_len_le[2], total_len_le[3], 0xAA];
+        checked_decode(&mut decoder, &prefix);
         assert_eq!(decoder.buffer[0], 0xAA);
 
+        // allocating this on heap is intentional to not put 1M of data on the stack
         let fill = vec![0xBB; MAX_VECTOR_ALLOCATE - 1];
-        let mut fill_slice = fill.as_slice();
-        decoder.push_bytes(&mut fill_slice).expect("fills to batch boundary, full capacity");
-        assert!(fill_slice.is_empty());
-
-        assert_eq!(decoder.buffer.capacity(), MAX_VECTOR_ALLOCATE);
-        assert_eq!(decoder.buffer.len(), MAX_VECTOR_ALLOCATE);
+        checked_decode(&mut decoder, &fill);
         assert_eq!(decoder.buffer[MAX_VECTOR_ALLOCATE - 1], 0xBB);
 
-        let mut tail = vec![0xCC];
-        tail.extend([0xDD].repeat(tail_length - 1));
-        let mut tail_slice = tail.as_slice();
-        decoder.push_bytes(&mut tail_slice).expect("fills the remaining bytes");
-        assert!(tail_slice.is_empty());
-
-        assert_eq!(decoder.buffer.capacity(), MAX_VECTOR_ALLOCATE + tail_length);
-        assert_eq!(decoder.buffer.len(), total_len);
+        let mut tail = [0xDD; TAIL_LENGTH];
+        tail[0] = 0xCC;
+        checked_decode(&mut decoder, &tail);
         assert_eq!(decoder.buffer[MAX_VECTOR_ALLOCATE], 0xCC);
 
         let result = decoder.end().unwrap();
         assert_eq!(result.len(), total_len);
         assert_eq!(result[total_len - 1], 0xDD);
+        assert!(result.capacity() <= total_len + ALLOCATION_SLACK);
+
+        // Check that capacity doesn't double
+        // claim that 4M is about to decode to uncap the test
+        let total_len_le = u32::try_from(MAX_VEC_SIZE).expect("total_len fits u32").to_le_bytes();
+        let prefix = [0xFE, total_len_le[0], total_len_le[1], total_len_le[2], total_len_le[3]];
+        let mut decoder = ByteVecDecoder::new();
+        checked_decode(&mut decoder, &prefix);
+        let fill = vec![42u8; MAX_VECTOR_ALLOCATE * 2];
+        checked_decode(&mut decoder, &fill);
+        // Consistency check
+        assert!(decoder.buffer.capacity() < MAX_VEC_SIZE, "the following test is meaningless");
+        let remaining = decoder.buffer.capacity() - decoder.buffer.len();
+        // Fill up the remaining capacity
+        for _ in 0..remaining {
+            checked_decode(&mut decoder, &[21]);
+        }
+        // Force reallocation of a huge buffer and check the capacity.
+        // If the vec's doubling strategy is used this should push it past MAX_VECTOR_ALLOCATE.
+        checked_decode(&mut decoder, &[24]);
     }
 
     #[cfg(feature = "alloc")]

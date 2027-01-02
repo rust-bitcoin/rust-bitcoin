@@ -17,7 +17,7 @@ jobs:
       - uses: taiki-e/install-action@86f7a0ffb25f40114606501a311ebcfaf882ea32 # v2.88.0
         with:
           tool: cargo-mutants
-      - run: cargo mutants --in-place --no-shuffle
+      - run: cargo +nightly mutants --in-place --no-shuffle
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
@@ -28,7 +28,7 @@ jobs:
         run: |
           if [ -s mutants.out/missed.txt ]; then
             echo "New missed mutants found"
-            MUTANTS_VERSION=$(cargo mutants --version)
+            MUTANTS_VERSION=$(cargo +nightly mutants --version)
             gh issue create \
             --title "New Mutants Found" \
             --body "$(cat <<EOF

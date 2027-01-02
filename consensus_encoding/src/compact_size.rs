@@ -234,6 +234,15 @@ impl Decoder for CompactSizeU64Decoder {
     fn read_limit(&self) -> usize { compact_size_read_limit(&self.buf) }
 }
 
+pub(crate) fn len_from_first_byte(first_byte: u8) -> usize {
+    match first_byte {
+        PREFIX_U64 => 9,
+        PREFIX_U32 => 5,
+        PREFIX_U16 => 3,
+        _ => 1,
+    }
+}
+
 /// Pushes bytes into a compact size buffer, returning the decoder status.
 fn compact_size_push_bytes(buf: &mut ArrayVec<u8, 9>, bytes: &mut &[u8]) -> DecoderStatus {
     if bytes.is_empty() {
@@ -244,12 +253,7 @@ fn compact_size_push_bytes(buf: &mut ArrayVec<u8, 9>, bytes: &mut &[u8]) -> Deco
         buf.push(bytes[0]);
         *bytes = &bytes[1..];
     }
-    let len = match buf[0] {
-        PREFIX_U64 => 9,
-        PREFIX_U32 => 5,
-        PREFIX_U16 => 3,
-        _ => 1,
-    };
+    let len = len_from_first_byte(buf[0]);
     let to_copy = bytes.len().min(len - buf.len());
     buf.extend_from_slice(&bytes[..to_copy]);
     *bytes = &bytes[to_copy..];
