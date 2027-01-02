@@ -129,15 +129,15 @@ impl encoding::Decode for Inventory {
 
 /// A block locator.
 ///
-/// Maximum number of hashes in a block locator, matching Bitcoin Core's `MAX_LOCATOR_SZ`.
-pub const MAX_LOCATOR_HASHES: usize = 101;
-
 /// An ordered list of block hashes from newest to oldest. Used in `getblocks` and
 /// `getheaders` messages to help a peer find the most recent common block.
 #[derive(PartialEq, Eq, Clone, Debug, Default)]
 pub struct BlockLocator(Vec<BlockHash>);
 
 impl BlockLocator {
+    // The first step after 42 (10 + 32 + 1) will cause the height to exceed u32::MAX`.
+    const MAX_LOCATOR_HASHES: usize = 43;
+
     /// Returns the locator hashes, ordered newest to oldest.
     pub fn hashes(&self) -> &[BlockHash] { &self.0 }
 
@@ -152,13 +152,14 @@ impl BlockLocator {
     where
         F: FnMut(u32) -> Result<BlockHash, E>,
     {
-        let mut hashes = Vec::with_capacity(MAX_LOCATOR_HASHES);
-        let mut step: u32 = 1;
+        let mut hashes = Vec::with_capacity(Self::MAX_LOCATOR_HASHES);
+        let mut step = 1;
         let mut height = tip_height;
 
         loop {
             hashes.push(get_ancestor(height)?);
-            if height == 0 || hashes.len() >= MAX_LOCATOR_HASHES {
+            debug_assert!(hashes.len() <= Self::MAX_LOCATOR_HASHES);
+            if height == 0 {
                 break;
             }
             height = height.saturating_sub(step);
@@ -471,9 +472,18 @@ impl<'a> Arbitrary<'a> for Inventory {
 
 #[cfg(test)]
 mod tests {
+    use core::convert::Infallible;
+
+    use hashes::sha256d;
     use hex::hex;
 
     use super::*;
+
+    fn hash(array: [u8; 32]) -> sha256d::Hash { sha256d::Hash::from_byte_array(array) }
+
+    fn ancestor(height: u32) -> BlockHash {
+        BlockHash::from_byte_array(hash([height as u8; 32]).to_byte_array())
+    }
 
     #[test]
     fn getblocks_message() {
@@ -505,5 +515,61 @@ mod tests {
         assert_eq!(real_decode.stop_hash, BlockHash::GENESIS_PREVIOUS_BLOCK_HASH);
 
         assert_eq!(encoding::encode_to_vec(&real_decode), from_sat);
+    }
+
+    #[test]
+    #[cfg(feature = "std")]
+    fn build_block_locator() {
+        let c = |h: u32| -> Result<BlockHash, Infallible> { Ok(ancestor(h)) };
+        let tip_height = 0;
+
+        let locator = BlockLocator::build(tip_height, c).unwrap();
+        let got = locator.hashes();
+
+        // only a genesis hash is included if the tip size is zero.
+        let want: Vec<BlockHash> = [tip_height].into_iter().map(ancestor).collect();
+        assert_eq!(got, want);
+    }
+
+    #[test]
+    #[cfg(feature = "std")]
+    fn build_sequential_block_locator() {
+        let c = |h: u32| -> Result<BlockHash, Infallible> { Ok(ancestor(h)) };
+        let tip_height = 12;
+
+        let locator = BlockLocator::build(tip_height, c).unwrap();
+        let got = locator.hashes();
+
+        // the size of the locator and the size of the chain are the same given that the first
+        // 10 steps are all of size 1.
+        let want: Vec<BlockHash> = (0..=tip_height).rev().map(ancestor).collect();
+        assert_eq!(got, want);
+    }
+
+    #[test]
+    #[cfg(feature = "std")]
+    fn build_non_sequential_block_locator() {
+        let c = |h: u32| -> Result<BlockHash, Infallible> { Ok(ancestor(h)) };
+        let tip_height = 13;
+
+        let locator = BlockLocator::build(tip_height, c).unwrap();
+        let got = locator.hashes();
+
+        // index [1] is not included due to logarithmic growth constraints after first 10 steps.
+        let want: Vec<BlockHash> =
+            [13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 0].into_iter().map(ancestor).collect();
+        assert_eq!(got, want);
+    }
+
+    #[test]
+    fn build_full_block_locator() {
+        let c = |h: u32| -> Result<BlockHash, Infallible> { Ok(ancestor(h)) };
+        // largest possible chain.
+        let tip_height = u32::MAX;
+
+        let locator = BlockLocator::build(tip_height, c).unwrap();
+        let got = locator.hashes().len();
+        let want = 43;
+        assert_eq!(got, want);
     }
 }
