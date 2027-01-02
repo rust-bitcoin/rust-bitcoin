@@ -32,6 +32,9 @@ pub struct Address {
 const ONION: [u16; 3] = [0xFD87, 0xD87E, 0xEB43];
 #[cfg(feature = "encoding")]
 const IPV4_EMBEDDED_IPV6: [u16; 6] = [0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0xFFFF];
+// Internal-in-IPv6 prefix (0xFD + sha256("bitcoin")[0:5]), see
+// [BIP-0155](https://github.com/bitcoin/bips/blob/master/bip-0155.mediawiki).
+const INTERNAL_IN_IPV6: [u16; 3] = [0xFD6B, 0x88C0, 0x8724];
 
 impl Address {
     /// Create an address message for a socket
@@ -301,6 +304,11 @@ impl Decodable for AddrV2 {
                         "IPV4 wrapped address sent with IPv6 network id",
                     ));
                 }
+                if addr[0..3] == INTERNAL_IN_IPV6 {
+                    return Err(encode::Error::ParseFailed(
+                        "Internal-in-IPV6 address sent with IPv6 network id",
+                    ));
+                }
                 AddrV2::Ipv6(Ipv6Addr::new(
                     addr[0], addr[1], addr[2], addr[3], addr[4], addr[5], addr[6], addr[7],
                 ))
@@ -558,6 +566,9 @@ impl encoding::Decoder for AddrV2Decoder {
                 if segments[0..6] == IPV4_EMBEDDED_IPV6 {
                     return Err(AddrV2DecoderError::WrappedIpv4);
                 }
+                if segments[0..3] == INTERNAL_IN_IPV6 {
+                    return Err(AddrV2DecoderError::InternalInIpv6);
+                }
 
                 Ok(AddrV2::Ipv6(Self::ipv6_from_bytes(addr)))
             }
@@ -602,6 +613,8 @@ pub enum AddrV2DecoderError {
     WrappedOnionCat,
     /// Wrapped IPV4 sent as IPV6 is invalid.
     WrappedIpv4,
+    /// Internal-in-IPv6 address is invalid.
+    InternalInIpv6,
 }
 
 #[cfg(feature = "encoding")]
@@ -619,6 +632,8 @@ impl fmt::Display for AddrV2DecoderError {
             Self::NotCjdns => write!(f, "CJDNS address must start with a reserved byte."),
             Self::WrappedOnionCat => write!(f, "OnionCat address sent as IPv6 is invalid."),
             Self::WrappedIpv4 => write!(f, "wrapped IPv4 sent as IPv6 is invalid."),
+            Self::InternalInIpv6 =>
+                write!(f, "internal-in-IPv6 address sent as IPv6 is invalid."),
         }
     }
 }
@@ -631,7 +646,8 @@ impl std::error::Error for AddrV2DecoderError {
             Self::InvalidAddressLength { .. }
             | Self::NotCjdns
             | Self::WrappedOnionCat
-            | Self::WrappedIpv4 => None,
+            | Self::WrappedIpv4
+            | Self::InternalInIpv6 => None,
         }
     }
 }
@@ -940,6 +956,18 @@ mod test {
         // Invalid IPv6, contains embedded TORv2.
         assert!(deserialize::<AddrV2>(&hex!("0210fd87d87eeb430102030405060708090a")).is_err());
 
+        // Invalid IPv6, internal-in-IPv6 prefix (BIP155 NET_INTERNAL, see #6924).
+        let internal = hex!("0210fd6b88c0872400040005000600070008");
+        assert!(deserialize::<AddrV2>(&internal).is_err());
+
+        // Valid IPv6, unique-local address outside the internal-in-IPv6 prefix.
+        let ula = hex!("0210fc000001000200030004000500060007");
+        let ip: AddrV2 = deserialize(&ula).unwrap();
+        assert_eq!(
+            ip,
+            AddrV2::Ipv6(Ipv6Addr::from_str("fc00:1:2:3:4:5:6:7").unwrap())
+        );
+
         // Valid TORv2.
         let ip: AddrV2 = deserialize(&hex!("030af1f2f3f4f5f6f7f8f9fa")).unwrap();
         assert_eq!(ip, AddrV2::TorV2(FromHex::from_hex("f1f2f3f4f5f6f7f8f9fa").unwrap()));
@@ -1003,6 +1031,25 @@ mod test {
         // Unknown, with zero length.
         let ip: AddrV2 = deserialize(&hex!("aa00")).unwrap();
         assert_eq!(ip, AddrV2::Unknown(170, vec![]));
+    }
+
+    #[cfg(feature = "encoding")]
+    #[test]
+    fn decode_addrv2_encoding_test() {
+        // Invalid IPv6, internal-in-IPv6 prefix (BIP155 NET_INTERNAL, see #6924).
+        let internal = hex!("0210fd6b88c0872400040005000600070008");
+        assert_eq!(
+            encoding::decode_from_slice::<AddrV2>(&internal),
+            Err(encoding::DecodeError::Parse(super::AddrV2DecoderError::InternalInIpv6))
+        );
+
+        // Valid IPv6, unique-local address outside the internal-in-IPv6 prefix.
+        let ula = hex!("0210fc000001000200030004000500060007");
+        let ip: AddrV2 = encoding::decode_from_slice(&ula).unwrap();
+        assert_eq!(
+            ip,
+            AddrV2::Ipv6(Ipv6Addr::from_str("fc00:1:2:3:4:5:6:7").unwrap())
+        );
     }
 
     #[test]
