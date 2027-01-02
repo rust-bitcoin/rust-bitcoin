@@ -236,13 +236,12 @@ impl Decoder for CompactSizeU64Decoder {
 
 /// Pushes bytes into a compact size buffer, returning the decoder status.
 fn compact_size_push_bytes(buf: &mut ArrayVec<u8, 9>, bytes: &mut &[u8]) -> DecoderStatus {
-    if bytes.is_empty() {
-        return DecoderStatus::NeedsMore;
-    }
-
     if buf.is_empty() {
-        buf.push(bytes[0]);
-        *bytes = &bytes[1..];
+        let Some((first, rest)) = bytes.split_first() else {
+            return DecoderStatus::NeedsMore;
+        };
+        buf.push(*first);
+        *bytes = rest;
     }
     let len = match buf[0] {
         PREFIX_U64 => 9,
@@ -368,6 +367,31 @@ mod tests {
         encoded_value_9_byte_lower_bound, 9, 0x0000_0001_0000_0000u64, [0xFF, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00];
         encoded_value_9_byte_endianness, 9, 0x0123_4567_89AB_CDEFu64, [0xFF, 0xEF, 0xCD, 0xAB, 0x89, 0x67, 0x45, 0x23, 0x01];
         encoded_value_9_byte_upper_bound, 9, u64::MAX, [0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF];
+    }
+
+    #[test]
+    fn compact_size_decoder_stays_ready() {
+        fn check<D: Decoder>(mut decoder: D, mut encoded: &[u8])
+        where
+            D::Error: core::fmt::Debug,
+        {
+            assert!(decoder.push_bytes(&mut encoded).unwrap().is_ready());
+            assert!(decoder.push_bytes(&mut [].as_slice()).unwrap().is_ready());
+
+            let mut extra = [0xFF].as_slice();
+            assert!(decoder.push_bytes(&mut extra).unwrap().is_ready());
+            assert_eq!(extra, [0xFF]);
+        }
+
+        for encoded in [
+            [0xFC].as_slice(),
+            &[0xFD, 0xFD, 0x00],
+            &[0xFE, 0x00, 0x00, 0x01, 0x00],
+            &[0xFF, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00],
+        ] {
+            check(CompactSizeDecoder::new(), encoded);
+            check(CompactSizeU64Decoder::new(), encoded);
+        }
     }
 
     #[test]
