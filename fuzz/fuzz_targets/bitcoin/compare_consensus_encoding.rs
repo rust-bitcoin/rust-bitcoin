@@ -127,19 +127,47 @@ fn addrv2_message_should_skip(data: &[u8]) -> bool {
     .unwrap_or(false)
 }
 
+/// Returns `true` if `err` was caused by an address that the new `AddrV2Payload` decoder ignores:
+/// OnionCat and IPv4-mapped addresses sent with the IPv6 network ID, internal-in-IPv6, and CJDNS
+/// outside `fc00::/8`. Bitcoin 0.32 rejects the whole payload for these addresses, so payloads
+/// containing them are never compared.
+fn is_ignored_addr_v2_error(err: &p2p::address::AddrV2MessageDecoderError) -> bool {
+    use p2p::address::AddrV2DecoderError;
+
+    let mut source: Option<&(dyn std::error::Error + 'static)> = Some(err);
+    while let Some(e) = source {
+        if let Some(addr_err) = e.downcast_ref::<AddrV2DecoderError>() {
+            return matches!(
+                addr_err,
+                AddrV2DecoderError::WrappedOnionCat
+                    | AddrV2DecoderError::WrappedIpv4
+                    | AddrV2DecoderError::InternalInIpv6
+                    | AddrV2DecoderError::NotCjdns
+            );
+        }
+        source = e.source();
+    }
+    false
+}
+
 /// Returns `true` if `data`, interpreted as an `AddrV2Payload` (`Vec<AddrV2Message>`),
 /// contains any message that should be skipped.
 ///
 /// Skips if any message has:
 /// - A TorV2 (network_id 0x03) address, which was removed in bitcoin 0.33+.
 /// - A services field greater than 0x0200_0000, which the old decoder does not support.
+/// - An address ignored by the new decoder (see `is_ignored_addr_v2_error`).
 fn addrv2_payload_should_skip(data: &[u8]) -> bool {
     (|| -> Option<bool> {
         let mut rest = data;
         let count = read_compact_size(&mut rest)?;
         for _ in 0..count {
             let message: p2p::address::AddrV2Message =
-                bitcoin::encoding::decode_from_slice_unbounded(&mut rest).ok()?;
+                match bitcoin::encoding::decode_from_slice_unbounded(&mut rest) {
+                    Ok(message) => message,
+                    Err(e) if is_ignored_addr_v2_error(&e) => return Some(true),
+                    Err(_) => return None,
+                };
             if let p2p::address::AddrV2::Unknown(addr_type, _) = message.addr {
                 if addr_type == 0x03 {
                     return Some(true);

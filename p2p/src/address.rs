@@ -654,6 +654,87 @@ impl encoding::Decode for AddrV2Message {
     type Decoder = AddrV2MessageDecoder;
 }
 
+/// Returns `true` if `err` is the error for an address that is well formed on the wire but is in
+/// a reserved range or is otherwise invalid as an address.
+///
+/// BIP-155 says clients SHOULD ignore two of these when they come with the `IPv6` network ID:
+///
+/// - `OnionCat`: "Clients SHOULD ignore `OnionCat` (`fd87:d87e:eb43::/48`) addresses on receive if
+///   they come with the IPV6 network ID." (Appendix A, Tor v2 address encoding)
+/// - `IPv4`-in-IPv6: "Clients SHOULD ignore IPV6 addresses that fall into these reserved ranges
+///   on receive, since the same address received under two network IDs would otherwise be
+///   treated as two distinct peers." (Specification, reserved ranges)
+///
+/// The other two are not in BIP-155: internal-in-IPv6 (`fd6b:88c0:8724::/48`) is Bitcoin Core's
+/// internal encoding, and `CJDNS` addresses outside `fc00::/8` are not valid `CJDNS` addresses
+/// (BIP-155 Appendix D). Bitcoin Core accepts the message and keeps such entries invalid; btcd
+/// drops them. Either way one such entry must not cause the rest of the message to be discarded.
+fn is_ignored_address(err: &AddrV2DecoderError) -> bool {
+    matches!(
+        err,
+        AddrV2DecoderError::WrappedOnionCat
+            | AddrV2DecoderError::WrappedIpv4
+            | AddrV2DecoderError::InternalInIpv6
+            | AddrV2DecoderError::NotCjdns
+    )
+}
+
+/// The decoder for an [`AddrV2`] inside an `addrv2` payload.
+///
+/// Decodes to `None` instead of failing when the address should be ignored (see
+/// `is_ignored_address`).
+#[derive(Debug, Default, Clone)]
+pub(crate) struct IgnoredAddrV2Decoder(AddrV2Decoder);
+
+impl encoding::Decoder for IgnoredAddrV2Decoder {
+    type Output = Option<AddrV2>;
+    type Error = AddrV2DecoderError;
+
+    fn push_bytes(&mut self, bytes: &mut &[u8]) -> Result<encoding::DecoderStatus, Self::Error> {
+        self.0.push_bytes(bytes)
+    }
+
+    fn end(self) -> Result<Self::Output, Self::Error> {
+        match self.0.end() {
+            Ok(addr) => Ok(Some(addr)),
+            Err(err) if is_ignored_address(&err) => Ok(None),
+            Err(err) => Err(err),
+        }
+    }
+
+    fn read_limit(&self) -> usize { self.0.read_limit() }
+}
+
+type IgnoredAddrV2MessageInnerDecoder =
+    Decoder4<ArrayDecoder<4>, CompactSizeU64Decoder, IgnoredAddrV2Decoder, ArrayDecoder<2>>;
+
+/// The decoder for an [`AddrV2Message`] inside an `addrv2` payload.
+///
+/// Same as [`AddrV2MessageDecoder`] except that entries whose address should be ignored (see
+/// `is_ignored_address`) decode to `None` instead of failing.
+#[derive(Debug, Default, Clone)]
+pub(crate) struct IgnoredAddrV2MessageDecoder(IgnoredAddrV2MessageInnerDecoder);
+
+impl encoding::Decoder for IgnoredAddrV2MessageDecoder {
+    type Output = Option<AddrV2Message>;
+    type Error = AddrV2MessageDecoderError;
+
+    fn push_bytes(&mut self, bytes: &mut &[u8]) -> Result<encoding::DecoderStatus, Self::Error> {
+        self.0.push_bytes(bytes).map_err(AddrV2MessageDecoderError)
+    }
+
+    fn end(self) -> Result<Self::Output, Self::Error> {
+        let (time, services, addr, port) = self.0.end().map_err(AddrV2MessageDecoderError)?;
+        let Some(addr) = addr else { return Ok(None) };
+        let services = ServiceFlags(services);
+        let time = u32::from_le_bytes(time);
+        let port = u16::from_be_bytes(port);
+        Ok(Some(AddrV2Message { time, services, addr, port }))
+    }
+
+    fn read_limit(&self) -> usize { self.0.read_limit() }
+}
+
 /// Error types for address messages.
 pub mod error {
     use core::convert::Infallible;
@@ -1087,6 +1168,7 @@ impl<'a> Arbitrary<'a> for AddrV2Message {
 
 #[cfg(test)]
 mod test {
+    use alloc::string::String;
     use alloc::{format, vec};
     use std::net::IpAddr;
 
@@ -1387,6 +1469,120 @@ mod test {
         let raw = hex!("010a0000000000000000");
         let addresses: AddrV2Payload = encoding::decode_from_slice(&raw).unwrap();
         assert_eq!(encoding::encode_to_vec(&addresses), raw);
+    }
+
+    /// A valid public `IPv6` entry: time 0x6553f100, no services, port 8333.
+    const ADDRV2_PUBLIC_ENTRY: &str = "00f1536500021020014860486000000000000000008888208d";
+
+    /// Entries with an address that BIP-155 says to ignore: `OnionCat` and `IPv4`-mapped sent
+    /// with the `IPv6` network ID, internal-in-IPv6, and `CJDNS` outside `fc00::/8`.
+    const ADDRV2_IGNORED_ADDRESSES: [&str; 4] = [
+        "0210fd87d87eeb4300000000000000000001", // OnionCat sent with the IPv6 network ID.
+        "021000000000000000000000ffff01020304", // IPv4-mapped sent with the IPv6 network ID.
+        "0210fd6b88c0872400000000000000000001", // Internal-in-IPv6.
+        "0610fd000000000000000000000000000001", // CJDNS outside fc00::/8.
+    ];
+
+    /// Prefixes `address` (network ID, length, address bytes) with time 0x6553f100, no services,
+    /// and port 8333 to make a complete addrv2 entry.
+    fn addrv2_entry(address: &str) -> String { format!("00f1536500{address}208d") }
+
+    fn addrv2_public_message() -> AddrV2Message {
+        AddrV2Message {
+            time: 0x6553_f100,
+            services: ServiceFlags::NONE,
+            addr: AddrV2::Ipv6("2001:4860:4860::8888".parse::<Ipv6Addr>().unwrap()),
+            port: 8333,
+        }
+    }
+
+    #[test]
+    fn addrv2_payload_ignores_reserved_addresses() {
+        // One problematic entry followed by a valid public IPv6 entry (issue #7484).
+        let public = addrv2_public_message();
+
+        for bad in ADDRV2_IGNORED_ADDRESSES {
+            let bad_entry = addrv2_entry(bad);
+
+            // Decoding the address or a single entry on its own still rejects the address.
+            let addr = hex::decode_to_vec(bad).unwrap();
+            assert!(encoding::decode_from_slice::<AddrV2>(&addr).is_err());
+            let entry = hex::decode_to_vec(&bad_entry).unwrap();
+            assert!(encoding::decode_from_slice::<AddrV2Message>(&entry).is_err());
+
+            // [bad, valid] decodes to just the valid entry.
+            let raw = hex::decode_to_vec(&format!("02{bad_entry}{ADDRV2_PUBLIC_ENTRY}")).unwrap();
+            let payload: AddrV2Payload = encoding::decode_from_slice(&raw).unwrap();
+            assert_eq!(payload.0, vec![public.clone()]);
+
+            // Re-encoding writes only the valid entry and decodes back to the same payload.
+            let reencoded = encoding::encode_to_vec(&payload);
+            assert_eq!(reencoded, hex::decode_to_vec(&format!("01{ADDRV2_PUBLIC_ENTRY}")).unwrap());
+            assert_eq!(encoding::decode_from_slice::<AddrV2Payload>(&reencoded).unwrap(), payload);
+
+            // [valid, bad, valid]: decoding resumes after the dropped entry.
+            let raw = hex::decode_to_vec(&format!(
+                "03{ADDRV2_PUBLIC_ENTRY}{bad_entry}{ADDRV2_PUBLIC_ENTRY}"
+            ))
+            .unwrap();
+            let payload: AddrV2Payload = encoding::decode_from_slice(&raw).unwrap();
+            assert_eq!(payload.0, vec![public.clone(), public.clone()]);
+
+            // [bad]: a payload holding only an ignored entry decodes to an empty list.
+            let raw = hex::decode_to_vec(&format!("01{bad_entry}")).unwrap();
+            let payload: AddrV2Payload = encoding::decode_from_slice(&raw).unwrap();
+            assert!(payload.0.is_empty());
+        }
+    }
+
+    #[test]
+    fn addrv2_payload_ignores_only_problematic_entries() {
+        // IPv4, valid CJDNS, and the public IPv6 entry mixed with two ignored entries.
+        let ipv4 = addrv2_entry("010401020304");
+        let cjdns = addrv2_entry("0610fc000000000000000000000000000001");
+        let onioncat = addrv2_entry(ADDRV2_IGNORED_ADDRESSES[0]);
+        let bad_cjdns = addrv2_entry(ADDRV2_IGNORED_ADDRESSES[3]);
+
+        let raw = hex::decode_to_vec(&format!(
+            "05{ipv4}{onioncat}{cjdns}{bad_cjdns}{ADDRV2_PUBLIC_ENTRY}"
+        ))
+        .unwrap();
+        let payload: AddrV2Payload = encoding::decode_from_slice(&raw).unwrap();
+
+        assert_eq!(
+            payload.0,
+            vec![
+                AddrV2Message {
+                    time: 0x6553_f100,
+                    services: ServiceFlags::NONE,
+                    addr: AddrV2::Ipv4(Ipv4Addr::new(1, 2, 3, 4)),
+                    port: 8333,
+                },
+                AddrV2Message {
+                    time: 0x6553_f100,
+                    services: ServiceFlags::NONE,
+                    addr: AddrV2::Cjdns("fc00::1".parse::<Ipv6Addr>().unwrap()),
+                    port: 8333,
+                },
+                addrv2_public_message(),
+            ]
+        );
+    }
+
+    #[test]
+    fn addrv2_payload_still_errors_on_malformed_entry() {
+        // An address size that does not match the network ID is a structural error.
+        let ipv6_len_4 = addrv2_entry("020401020304");
+        let raw = hex::decode_to_vec(&format!("02{ipv6_len_4}{ADDRV2_PUBLIC_ENTRY}")).unwrap();
+        assert!(encoding::decode_from_slice::<AddrV2Payload>(&raw).is_err());
+
+        // A truncated entry (port missing) still errors.
+        let raw = hex::decode_to_vec("0100f1536500021020014860486000000000000000008888").unwrap();
+        assert!(encoding::decode_from_slice::<AddrV2Payload>(&raw).is_err());
+
+        // Fewer entries than the count prefix claims still errors.
+        let raw = hex::decode_to_vec(&format!("02{ADDRV2_PUBLIC_ENTRY}")).unwrap();
+        assert!(encoding::decode_from_slice::<AddrV2Payload>(&raw).is_err());
     }
 
     #[test]

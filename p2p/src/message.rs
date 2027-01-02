@@ -14,14 +14,16 @@ use core::{fmt, mem};
 use arbitrary::{Arbitrary, Unstructured};
 use encoding::{
     self, ArrayDecoder, ArrayEncoder, BytesEncoder, Decoder2, Encoder2, EncoderStatus,
-    PrefixedSliceEncoder, VecDecoder, VecDecoderError,
+    PrefixedSliceEncoder, VecDecoder, VecDecoderError, VecDecoderWith,
 };
 use hashes::{sha256d, HashEngine};
 use primitives::block::{self, Header, HeaderDecoder, HeaderEncoder};
 use primitives::{transaction, Amount, FeeRate};
 
 use self::error::{NetworkMessageDecoderErrorInner, V1NetworkMessageDecoderErrorInner};
-use crate::address::{AddrV1Message, AddrV2Message, AddrV2MessageDecoderError};
+use crate::address::{
+    AddrV1Message, AddrV2Message, AddrV2MessageDecoderError, IgnoredAddrV2MessageDecoder,
+};
 use crate::bip434::{Feature, FeatureDecoder};
 use crate::merkle_tree::MerkleBlock;
 use crate::message_erlay::{SendTxRcnCl, SendTxRcnClDecoder};
@@ -368,6 +370,13 @@ impl encoding::Decode for AddrPayload {
 }
 
 /// A list of v2 address messages.
+///
+/// When decoded, entries whose address is in a reserved range or otherwise invalid (`OnionCat`
+/// addresses sent with the `IPv6` network ID, `IPv4`-mapped addresses sent with the `IPv6`
+/// network ID, internal-in-IPv6 addresses, and `CJDNS` addresses outside `fc00::/8`) are dropped
+/// instead of failing the whole payload. BIP-155 says clients SHOULD ignore the first two on
+/// receive; dropping the other two matches Bitcoin Core, which keeps such entries invalid and
+/// continues reading the next addresses from the stream.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct AddrV2Payload(pub Vec<AddrV2Message>);
 
@@ -388,17 +397,23 @@ impl encoding::Encode for AddrV2Payload {
     }
 }
 
-type AddrV2PayloadInnerDecoder = VecDecoder<AddrV2Message>;
+type AddrV2PayloadInnerDecoder = VecDecoderWith<IgnoredAddrV2MessageDecoder>;
 
 crate::decoder_newtype! {
     /// Decoder type for [`AddrV2Payload`].
+    ///
+    /// Entries with an invalid or reserved address are dropped, see [`AddrV2Payload`].
     #[derive(Debug, Default, Clone)]
     pub struct AddrV2PayloadDecoder(AddrV2PayloadInnerDecoder);
 
     fn end(
-        result: Result<Vec<AddrV2Message>, VecDecoderError<AddrV2MessageDecoderError>>
+        result: Result<
+            Vec<Option<AddrV2Message>>,
+            VecDecoderError<AddrV2MessageDecoderError>,
+        >
     ) -> Result<AddrV2Payload, AddrV2PayloadDecoderError> {
-        Ok(AddrV2Payload(result.map_err(AddrV2PayloadDecoderError)?))
+        let messages = result.map_err(AddrV2PayloadDecoderError)?;
+        Ok(AddrV2Payload(messages.into_iter().flatten().collect()))
     }
 }
 
